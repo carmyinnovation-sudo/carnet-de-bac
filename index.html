@@ -526,6 +526,23 @@ table.tab td.n { text-align: right; font-variant-numeric: tabular-nums; }
 .plan-det { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: var(--r-s); background: var(--papier); border-left: 4px solid var(--marge); }
 .plan-det p { margin: 0; }
 
+/* ---------- Après une erreur : compris ? ---------- */
+.compris { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: var(--r-s); background: var(--papier); border: 1px solid var(--ligne-forte); }
+.compris p { margin: 0; }
+.btn.pouce { font-size: 1.05rem; min-height: 52px; }
+.raisons { display: flex; flex-direction: column; gap: 6px; }
+.raisons button { text-align: left; padding: 10px 14px; border-radius: var(--r-s); border: 1px solid var(--ligne-forte); background: var(--feuille); color: var(--encre); font: inherit; min-height: 44px; }
+.raisons button[aria-pressed="true"] { background: var(--bic); color: var(--sur-bic); border-color: var(--bic); }
+.carte-expl { display: flex; flex-direction: column; gap: 6px; }
+.carte-expl p { margin: 0; }
+.carte-expl ul, .carte-expl ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.contraste { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.contraste > p { grid-column: 1 / -1; margin: 0; }
+.contraste .c-mauvais, .contraste .c-bon { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: var(--r-s); }
+.contraste .c-mauvais { background: var(--rouge-doux); color: var(--rouge); }
+.contraste .c-bon { background: var(--vert-doux); color: var(--vert); }
+.incompris-liste li.bloque .jm { color: var(--rouge); font-weight: 700; }
+
 </style>
 </head>
 <body>
@@ -2392,7 +2409,9 @@ const erreursNonRelues = () => [...S.erreurs.values()].filter((e) => !e.revu).so
 const typeErreur = (id) => ERREUR_TYPES.find((t) => t.id === id) || ERREUR_TYPES[0];
 function ajouterErreur(e) {
   const id = uid();
-  Store.ecrire("erreurs", id, { date: todayKey(), mat: e.mat || null, chap: e.chap || null, type: e.type || "cours", description: e.description || "", aRetenir: e.aRetenir || "", revu: false, source: e.source || "manuel" });
+  const plus = {};
+  for (const k of ["raison", "texte", "donnee", "resolu", "origine"]) if (e[k] != null) plus[k] = e[k];
+  Store.ecrire("erreurs", id, Object.assign({ date: todayKey(), mat: e.mat || null, chap: e.chap || null, type: e.type || "cours", description: e.description || "", aRetenir: e.aRetenir || "", revu: false, source: e.source || "manuel" }, plus));
   return id;
 }
 
@@ -2547,6 +2566,143 @@ function prochaineEcheance() {
 }
 
 /* ============================================================
+   APRÈS UNE ERREUR : « Tu as compris pourquoi ? »
+   👍 → la question revient à la fin du quiz pour vérifier (un pouce
+   ne coûte rien : on contrôle). 👎 → il choisit ce qui bloque, l’écrit
+   avec ses mots, et reçoit une explication tirée de son cours selon
+   la raison et les mots qu’il a employés. Tout est gardé dans le
+   carnet d’erreurs (source « incompris ») pour être relu.
+   ============================================================ */
+const RAISONS_INCOMPRIS = [
+  ["mot", "Un mot que je ne connais pas"],
+  ["confusion", "Je confonds avec ma réponse"],
+  ["cours", "Je ne connais pas ce cours"],
+  ["explication", "L’explication est trop compliquée"],
+  ["autre", "Autre chose"]
+];
+const libelleRaison = (k) => (RAISONS_INCOMPRIS.find(([v]) => v === k) || [k, k])[1];
+
+// Les cartes du cours qui parlent de ces textes (mots communs, notion citée en entier)
+function cartesLiees(textes, chap, max, strict) {
+  const cible = " " + normaliserReponse(textes.filter(Boolean).join(" ")) + " ";
+  const mots = new Set(cible.trim().split(" ").filter((m) => m.length >= 5));
+  const mat = (CHAP[chap] || {}).mat;
+  return toutesCartes().filter((c) => !mat || (CHAP[c.chap] || {}).mat === mat).map((c) => {
+    const r = normaliserReponse(c.recto);
+    const mr = r.split(" ").filter((m) => m.length >= 5);
+    const communs = mr.filter((m) => mots.has(m)).length;
+    let s = communs * 2 + (r.length >= 4 && cible.includes(" " + r + " ") ? 10 : 0) + (mr.length && communs === mr.length ? 3 : 0);
+    if (!strict && c.chap === chap) s += 1;
+    return { c, s };
+  }).filter((o) => o.s >= (strict ? 4 : 3)).sort((a, b) => b.s - a.s).slice(0, max).map((o) => o.c);
+}
+const sansDoublon = (cartes) => cartes.filter((c, k) => cartes.findIndex((d) => d.id === c.id) === k);
+const blocCartes = (titre, cartes) => h("div", { class: "carte-expl" }, h("p", null, h("b", null, titre)),
+  h("ul", null, cartes.map((c) => h("li", null, h("b", null, c.recto), " : ", c.verso))));
+const phraseCle = (x) => h("div", { class: "sujet" }, h("div", { class: "petit" }, "À retenir en une phrase"), h("div", { class: "t" }, `${String(x.q).replace(/\s*\?$/, "")} → ${x.r}`));
+// L’autre question dont sa réponse est la bonne réponse (une date voisine, un acteur du même camp…)
+function questionDeLaReponse(x, donnee) {
+  const n = normaliserReponse(donnee);
+  if (!n || n === normaliserReponse(x.r)) return null;
+  const mat = (CHAP[x.chap] || {}).mat;
+  for (const c of CHAPITRES) {
+    if (mat && c.mat !== mat) continue;
+    const t = questionsDuChap(c.id).find((y) => y.q !== x.q && normaliserReponse(y.r) === n);
+    if (t) return t;
+  }
+  return null;
+}
+function contrasteReponses(x, donnee) {
+  if (!donnee) return h("p", null, x.e || `La bonne réponse : ${x.r}.`);
+  const autre = questionDeLaReponse(x, donnee);
+  const ecart = x.t === "d" && /^\d{3,4}$/.test(String(donnee).trim()) ? Math.abs(Number(donnee) - Number(x.r)) : null;
+  return h("div", { class: "contraste" },
+    h("div", { class: "c-mauvais" }, h("span", { class: "petit" }, "Ta réponse"), h("b", null, String(donnee))),
+    h("div", { class: "c-bon" }, h("span", { class: "petit" }, "La bonne"), h("b", null, String(x.r))),
+    autre ? h("p", null, `« ${donnee} », c’est la réponse à une autre question : « ${autre.q} » Tu as mélangé les deux.`) :
+      ecart ? h("p", null, `${pluriel(ecart, "an")} d’écart. Accroche la bonne date à son événement, pas à un chiffre.`) :
+        h("p", null, "Ta réponse ressemble à la bonne, mais elle décrit autre chose : compare les deux mot à mot."),
+    x.e ? h("p", null, x.e) : null);
+}
+function etapesExplication(x) {
+  const morceaux = String(x.e || "").split(/(?<=[.;:!?])\s+/).map((s) => s.trim()).filter(Boolean);
+  return h("div", { class: "carte-expl" }, h("p", null, h("b", null, "Pas à pas")),
+    h("ol", null, h("li", null, `La question : ${x.q}`), h("li", null, `La réponse : ${x.r}.`), ...morceaux.map((m) => h("li", null, m))));
+}
+function expliquerSelon(x, raison, texte, donnee) {
+  const deSesMots = cartesLiees([texte], x.chap, 2, true);
+  const duSujet = cartesLiees([x.q, x.e, x.r], x.chap, 3, false);
+  const out = [h("p", { class: "petit" }, `Tu as écrit : « ${texte.trim()} »`)];
+  if (raison === "mot") {
+    const l = sansDoublon([...deSesMots, ...duSujet]).slice(0, 3);
+    out.push(l.length ? blocCartes("Les mots à connaître", l) : h("p", null, "Ce mot n’est pas encore dans tes cartes : ta question est gardée, elle sera relue."), phraseCle(x));
+  } else if (raison === "confusion") {
+    out.push(contrasteReponses(x, donnee));
+    if (deSesMots.length) out.push(blocCartes("Dans ce que tu as écrit, je reconnais", deSesMots));
+  } else if (raison === "cours") {
+    const l = sansDoublon([...deSesMots, ...duSujet, ...cartesDuChap(x.chap)]).slice(0, 4);
+    out.push(l.length ? blocCartes(`Le cours en bref${CHAP[x.chap] ? ` · ${CHAP[x.chap].court}` : ""}`, l) : phraseCle(x),
+      h("p", { class: "petit" }, "Ce chapitre est noté dans ton carnet : il reviendra dans tes prochaines séances."));
+  } else if (raison === "explication") {
+    out.push(etapesExplication(x));
+    const l = sansDoublon([...deSesMots, ...duSujet]).slice(0, 2);
+    if (l.length) out.push(blocCartes("Les mots importants", l));
+  } else {
+    if (deSesMots.length) out.push(blocCartes("Dans ce que tu as écrit, je reconnais", deSesMots));
+    out.push(donnee ? contrasteReponses(x, donnee) : etapesExplication(x), h("p", { class: "petit" }, "Ta question est gardée : si ça ne suffit pas, elle sera relue et expliquée autrement."));
+  }
+  return out;
+}
+
+// Le bloc « compris ? » : onFini({ compris, raison, texte, clair })
+function blocCompris({ x, donnee, force, onFini }) {
+  const zone = h("div", { class: "compris", "aria-live": "polite" });
+  let fini = false;
+  const terminer = (r) => { if (!fini) { fini = true; onFini(r); } };
+  const formulaire = () => {
+    let raison = null;
+    const msg = h("p", { class: "erreur-champ" });
+    const ta = h("textarea", { id: "incompris-txt", class: "copie courte", placeholder: "Par exemple : je ne sais pas ce que veut dire… / je croyais que…", oninput: () => { msg.textContent = ""; } });
+    const boutons = RAISONS_INCOMPRIS.map(([v, lab]) => h("button", { type: "button", "aria-pressed": "false", onclick: () => {
+      raison = v; boutons.forEach((b) => b.setAttribute("aria-pressed", String(b === boutonDe[v]))); msg.textContent = "";
+    } }, lab));
+    const boutonDe = Object.fromEntries(RAISONS_INCOMPRIS.map(([v], k) => [v, boutons[k]]));
+    vider(zone).append(
+      h("p", null, h("b", null, force ? "Tu avais dit avoir compris, mais tu t’es encore trompé. Qu’est-ce qui bloque ?" : "Qu’est-ce que tu ne comprends pas ?")),
+      h("div", { class: "raisons", role: "group", "aria-label": "Ce qui bloque" }, ...boutons),
+      h("label", { class: "champ", for: "incompris-txt" }, "Écris avec tes mots ce qui bloque"), ta, msg,
+      h("button", { class: "btn primaire", type: "button", onclick: () => {
+        const n = motsDe(ta.value).length;
+        if (!raison) { msg.textContent = "Choisis d’abord ce qui bloque."; return; }
+        if (n < 4) { msg.textContent = `Écris au moins une phrase (4 mots, tu en as ${n}).`; ta.focus(); return; }
+        expliquer(raison, ta.value);
+      } }, "Explique-moi"));
+  };
+  const expliquer = (raison, texte) => {
+    const fin = (clair) => terminer({ compris: false, raison, texte: texte.trim().slice(0, 1000), clair });
+    vider(zone).append(...expliquerSelon(x, raison, texte, donnee),
+      h("p", null, h("b", null, "Et maintenant ?")),
+      h("div", { class: "rangee etire" },
+        h("button", { class: "btn pouce", type: "button", onclick: () => fin(true) }, "👍 C’est clair"),
+        h("button", { class: "btn pouce", type: "button", onclick: () => fin(false) }, "👎 Toujours pas")));
+  };
+  if (force) formulaire();
+  else zone.append(
+    h("p", null, h("b", null, "Tu as compris pourquoi ?")),
+    h("div", { class: "rangee etire" },
+      h("button", { class: "btn pouce", type: "button", onclick: () => terminer({ compris: true }) }, "👍 J’ai compris"),
+      h("button", { class: "btn pouce", type: "button", onclick: formulaire }, "👎 Pas compris")),
+    h("p", { class: "petit" }, "Si tu dis compris, la question revient à la fin du quiz pour vérifier."));
+  return zone;
+}
+// Une incompréhension va au carnet d’erreurs avec ses propres mots
+function noterIncompris(x, res, donnee, source) {
+  ajouterErreur({ mat: (CHAP[x.chap] || {}).mat, chap: x.chap, type: "cours", description: `Pas compris : ${x.q}`,
+    aRetenir: x.e ? (String(x.e).includes(String(x.r)) ? x.e : `${x.r} — ${x.e}`) : String(x.r),
+    source: "incompris", raison: res.raison, texte: res.texte, donnee: donnee || "", resolu: !!res.clair, origine: source || "quiz" });
+}
+
+/* ============================================================
    ACTIVITÉS : cartes, quiz, exercice, explique-le, minuteur, erreurs
    Chaque activité dessine dans `zone` et appelle ctx.fini(resultat).
    ============================================================ */
@@ -2642,34 +2798,73 @@ Réponds uniquement avec un objet JSON valide de la forme : {"questions":[{"q":"
     }
   };
   function jouer(questions) {
-    let i = 0, score = 0, passages = 0;
+    let i = 0, score = 0, passages = 0, insertions = 0, connuesOk = 0, verifs = 0, verifsOk = 0, incompris = 0;
     const ratees = [];
+    // des questions qu’il sait déjà, glissées juste après une erreur pour ne pas rester sur un échec (3 au plus)
+    const dejaIci = new Set(questions.map((q) => q.x.id).filter(Boolean));
+    const connues = melanger(CHAPITRES.filter((c) => c.mat === ch.mat).flatMap((c) => questionsDuChap(c.id))
+      .filter((x) => { const p = x.id && !dejaIci.has(x.id) && etatQuestion(x); return !!p && p.dernier === true && (p.niv || 0) >= 2; }))
+      .sort((a, b) => (b.chap === ch.id) - (a.chap === ch.id));
+    const roleDe = (q) => q.role || "normal";
+    const glisserConnue = () => {
+      if (insertions >= 3 || !connues.length || roleDe(questions[i + 1] || {}) === "connue") return;
+      const item = preparer(connues.shift()); item.role = "connue";
+      questions.splice(i + 1, 0, item); insertions++;
+    };
+    const verifierPlusTard = (q) => { const item = preparer(q.x); item.role = "reprise"; item.origine = q; questions.push(item); };
     const suivant = () => { i++; if (i < questions.length) afficher(); else finir(); };
     const afficher = () => {
-      const q = questions[i], x = q.x;
+      const q = questions[i], x = q.x, role = roleDe(q);
       const expl = h("div", { class: "pile", "aria-live": "polite" });
       const corriger = (juste, exact) => {
-        if (juste) score++; else ratees.push(q);
-        const avant = (etatQuestion(x) || {}).niv || 0;
-        const niv = repondreQuestion(x, juste, q.ecrit || q.juger);
-        const passe = !q.ecrit && !q.juger && juste && !x.carte && x.id && avant < seuilSansProp(x) && niv >= seuilSansProp(x);
-        if (passe) passages++;
+        if (role === "normal") { if (juste) score++; else ratees.push(q); }
+        if (role === "connue" && juste) connuesOk++;
+        if (role === "reprise") { verifs++; if (juste) verifsOk++; }
+        let passe = false;
+        if (role !== "reprise") { // une vérification juste après l’explication ne fait pas monter de niveau
+          const avant = (etatQuestion(x) || {}).niv || 0;
+          const niv = repondreQuestion(x, juste, q.ecrit || q.juger);
+          passe = !q.ecrit && !q.juger && juste && !x.carte && x.id && avant < seuilSansProp(x) && niv >= seuilSansProp(x);
+          if (passe) passages++;
+        }
         const rep = String(x.r);
         const titre = q.juger
           ? (juste ? `Bien jugé. La bonne réponse : ${rep}.` : `Raté. La bonne réponse : ${rep}.`)
           : juste
             ? (exact ? "Bonne réponse." : x.t === "d" ? `Accepté, mais retiens ${rep}.` : `Accepté. Orthographe exacte : ${rep}.`)
-            : (q.ecrit ? `${q.saisie ? "Raté." : "À apprendre."} La réponse : ${rep}.` : "Raté.");
-        const bouton = h("button", { class: "btn primaire", type: "button", onclick: suivant }, i + 1 < questions.length ? "Question suivante" : "Voir le résultat");
+            : (q.ecrit ? `Raté. La réponse : ${rep}.` : `Raté. La bonne réponse : ${rep}.`);
         expl.append(
           h("p", { class: "retour-q" }, h("b", null, titre), x.e ? " " + x.e : ""),
-          passe ? h("p", { class: "petit" }, x.t === "c" ? "La prochaine fois, plus de QCM : tu jugeras des réponses tirées au hasard, une par une." : "Deux fois de suite : la prochaine fois, plus de propositions, il faudra l’écrire.") : null,
-          bouton);
-        bouton.focus({ preventScroll: true });
-        try { bouton.scrollIntoView({ block: "nearest" }); } catch (e) { /* ignoré */ }
+          passe ? h("p", { class: "petit" }, x.t === "c" ? "La prochaine fois, plus de QCM : tu jugeras des réponses tirées au hasard, une par une." : "Deux fois de suite : la prochaine fois, plus de propositions, il faudra l’écrire.") : null);
+        const boutonSuite = () => {
+          const b = h("button", { class: "btn primaire", type: "button", onclick: suivant }, i + 1 < questions.length ? "Question suivante" : "Voir le résultat");
+          expl.append(b);
+          b.focus({ preventScroll: true });
+          try { b.scrollIntoView({ block: "nearest" }); } catch (e) { /* ignoré */ }
+        };
+        if (juste) return boutonSuite();
+        const bilan = (res) => { q.incompris = true; incompris++; noterIncompris(x, res, q.donnee, "quiz"); };
+        if (role === "reprise") {
+          if (!q.origine.compris) { expl.append(h("p", { class: "petit" }, "Elle revient en premier au prochain quiz.")); return boutonSuite(); }
+          // il avait dit « compris » : il doit maintenant dire ce qui bloque
+          const bloc = blocCompris({ x, donnee: q.donnee, force: true, onFini: (res) => { bilan(res); suivant(); } });
+          expl.append(bloc);
+          try { bloc.scrollIntoView({ block: "nearest" }); } catch (e) { /* ignoré */ }
+          return;
+        }
+        const bloc = blocCompris({ x, donnee: q.donnee, onFini: (res) => {
+          if (res.compris) { q.compris = true; verifierPlusTard(q); toast("Elle revient à la fin du quiz pour vérifier."); }
+          else { bilan(res); if (res.clair) verifierPlusTard(q); }
+          if (role === "normal") glisserConnue();
+          suivant();
+        } });
+        expl.append(bloc);
+        try { bloc.scrollIntoView({ block: "nearest" }); } catch (e) { /* ignoré */ }
       };
+      const normales = questions.filter((y) => roleDe(y) === "normal").length;
+      const rang = questions.slice(0, i + 1).filter((y) => roleDe(y) === "normal").length;
       vider(zone).append(
-        h("div", { class: "compteur" }, h("span", null, `Question ${i + 1} sur ${questions.length}`), h("span", { class: "tnum" }, `${score} bonne${score > 1 ? "s" : ""}`)),
+        h("div", { class: "compteur" }, h("span", null, role === "connue" ? "Question de révision" : role === "reprise" ? "Vérification" : `Question ${rang} sur ${normales}`), h("span", { class: "tnum" }, `${score} bonne${score > 1 ? "s" : ""}`)),
         h("div", { class: "flash quiz-q" },
           q.ecrit ? h("div", { class: "puces" }, h("span", { class: "puce bac" }, x.t === "d" ? "Sans propositions : écris l’année" : "Sans propositions : écris le nom")) : null,
           q.juger ? h("div", { class: "puces" }, h("span", { class: "puce bac" }, "Sans QCM : juge chaque réponse")) : null,
@@ -2692,6 +2887,7 @@ Réponds uniquement avec un objet JSON valide de la forme : {"questions":[{"q":"
           if (valider.dataset.fait || choix.some((c) => c === null)) return;
           valider.dataset.fait = "1"; valider.disabled = true;
           let toutJuste = true;
+          q.donnee = q.paires.filter((st, k) => choix[k] !== st.juste).map((st) => `« ${st.texte} » jugée ${st.juste ? "fausse" : "juste"}`).join(" ; ");
           q.paires.forEach((st, k) => {
             const ok = choix[k] === st.juste; if (!ok) toutJuste = false;
             lignes[k].el.classList.add(ok ? "bon" : "mauvais");
@@ -2708,6 +2904,7 @@ Réponds uniquement avec un objet JSON valide de la forme : {"questions":[{"q":"
         q.choix.forEach((txt, k) => liste.append(h("button", { type: "button", onclick: () => {
           liste.querySelectorAll("button").forEach((b, j) => { b.disabled = true; if (j === q.bonne) b.classList.add("bon"); });
           if (k !== q.bonne) liste.children[k].classList.add("mauvais");
+          q.donnee = txt;
           corriger(k === q.bonne, true);
         } }, txt)));
         zone.append(liste, expl);
@@ -2716,35 +2913,37 @@ Réponds uniquement avec un objet JSON valide de la forme : {"questions":[{"q":"
       const champ = h("input", { type: "text", id: "rep-quiz", class: "saisie-quiz", autocomplete: "off", autocapitalize: "off", autocorrect: "off", spellcheck: "false", enterkeyhint: "done",
         inputmode: x.t === "d" ? "numeric" : "text", maxlength: x.t === "d" ? "4" : "80", placeholder: x.t === "d" ? "4 chiffres" : "Le nom" });
       const bValider = h("button", { class: "btn primaire", type: "submit" }, "Valider");
-      const bPasse = h("button", { class: "btn", type: "button" }, "Je ne sais pas");
       const terminer = (juste, exact, saisie) => {
-        q.saisie = saisie;
-        champ.disabled = true; bValider.disabled = true; bPasse.disabled = true;
+        q.saisie = saisie; q.donnee = saisie;
+        champ.disabled = true; bValider.disabled = true;
         champ.classList.add(juste ? "bon" : "mauvais");
         corriger(juste, exact);
       };
-      bPasse.addEventListener("click", () => terminer(false, false, ""));
+      // pas de « je ne sais pas » : il tente toujours ; si c’est faux, on lui explique
       const form = h("form", { class: "pile", novalidate: true, onsubmit: (e) => {
         e.preventDefault();
         if (champ.disabled) return;
         const res = corrigerSaisie(x, champ.value);
-        if (res.vide) { toast("Écris ta réponse, ou touche « Je ne sais pas »."); champ.focus(); return; }
+        if (res.vide) { toast("Écris une réponse. Pas sûr ? Tente quand même : si c’est faux, on t’explique."); champ.focus(); return; }
         terminer(res.juste, res.exact, champ.value.trim());
-      } }, h("label", { class: "champ", for: "rep-quiz" }, x.t === "d" ? "L’année" : "Le nom", champ), h("div", { class: "rangee etire" }, bPasse, bValider));
+      } }, h("label", { class: "champ", for: "rep-quiz" }, x.t === "d" ? "L’année" : "Le nom", champ), h("p", { class: "petit" }, "Pas sûr ? Tente quand même."), bValider);
       zone.append(form, expl);
       setTimeout(() => { try { champ.focus({ preventScroll: true }); } catch (e) { /* ignoré */ } }, 60);
     };
     const aRetenir = (x) => { const r = String(x.r); return !x.e ? r : x.e.includes(r) ? x.e : `${r} — ${x.e}`; };
     const finir = () => {
-      const n = questions.length;
-      const ecrites = questions.filter((q) => q.ecrit).length;
-      const coches = ratees.map((q) => ({ q, ok: true }));
+      const n = questions.filter((q) => roleDe(q) === "normal").length;
+      const ecrites = questions.filter((q) => q.ecrit && roleDe(q) === "normal").length;
+      const coches = ratees.filter((q) => !q.incompris && !questions.some((r) => r.origine === q && r.incompris)).map((q) => ({ q, ok: true }));
       vider(zone).append(
         h("div", { class: "tampon-zone" },
           h("div", { class: "tampon" + (score >= n * 0.7 ? " bleu" : "") }, `${score} / ${n}`),
           h("p", null, score === n ? "Sans faute." : score >= n * 0.7 ? "Solide. Les ratées reviendront en premier au prochain quiz." : "Pas encore su. Les ratées reviendront en premier au prochain quiz."),
-          passages ? h("p", { class: "sous" }, `${pluriel(passages, "question")} ${passages > 1 ? "passent" : "passe"} à l’écrit : au prochain quiz, plus de propositions.`) : null),
-        ratees.length ? h("div", { class: "carte" }, h("h3", { class: "h2" }, "Ajouter tes erreurs au carnet ?"),
+          passages ? h("p", { class: "sous" }, `${pluriel(passages, "question")} ${passages > 1 ? "passent" : "passe"} à l’écrit : au prochain quiz, plus de propositions.`) : null,
+          verifs ? h("p", { class: "sous" }, `Vérifications : ${verifsOk} sur ${verifs} réussie${verifsOk > 1 ? "s" : ""}.`) : null,
+          connuesOk ? h("p", { class: "sous" }, `${pluriel(connuesOk, "question")} de révision réussie${connuesOk > 1 ? "s" : ""}.`) : null,
+          incompris ? h("p", { class: "sous" }, `${pluriel(incompris, "incompréhension")} notée${incompris > 1 ? "s" : ""} avec tes mots dans ton carnet d’erreurs.`) : null),
+        coches.length ? h("div", { class: "carte" }, h("h3", { class: "h2" }, "Ajouter tes erreurs au carnet ?"),
           ...coches.map((c) => h("label", { class: "case" }, h("input", { type: "checkbox", checked: true, onchange: (e) => { c.ok = e.target.checked; } }),
             h("span", null, c.q.x.q, h("span", { class: "petit", style: "display:block" }, "Réponse : " + c.q.x.r))))) : null,
         h("button", { class: "btn grand primaire", type: "button", onclick: () => {
@@ -2954,16 +3153,13 @@ function actExplique(zone, p, ctx) {
       h("div", { class: "pile" },
         S.ia ? h("button", { class: "btn grand primaire", type: "button", onclick: () => verifierIA(c, texte) }, icone("ia"), "Vérifier avec Claude") : null,
         h("button", { class: "btn grand" + (S.ia ? "" : " primaire"), type: "button", onclick: () => {
-          if ((texte.trim().match(/\S+/g) || []).length < 8) { toast("Écris au moins une vraie phrase (8 mots) avant de comparer. Sinon, touche « Je ne sais pas »."); ta.focus(); return; }
+          if ((texte.trim().match(/\S+/g) || []).length < 8) { toast("Écris au moins une vraie phrase (8 mots) avant de comparer, même si tu n’es pas sûr."); ta.focus(); return; }
+          texteCompare = texte.trim();
           comparer(c);
         } }, "Comparer avec la carte"),
-        h("button", { class: "btn fantome", type: "button", onclick: () => {
-          noter(c, 0);
-          ajouterErreur({ mat: ch.mat, chap: ch.id, type: "cours", description: `Notion pas sue : ${c.recto}`, aRetenir: c.verso, source: "explique" });
-          vider(zone).append(h("div", { class: "flash" }, h("div", { class: "q" }, c.recto), h("div", { class: "r" }, c.verso)),
-            bandeau("info", "Lis la carte deux fois, puis redis-la à voix haute sans regarder. Elle est dans ton carnet d’erreurs et reviendra bientôt."), apres());
-        } }, "Je ne sais pas : montre-moi la carte")));
+        h("p", { class: "petit" }, "Pas sûr ? Écris ce que tu en sais : si c’est à côté, on t’explique.")));
   };
+  let texteCompare = "";
   const noter = (c, niveau) => { repondreCarte(c, niveau >= 2); n++; total += niveau; };
   const apres = () => h("div", { class: "rangee etire" },
     h("button", { class: "btn", type: "button", onclick: suivant }, "Une autre notion"),
@@ -2971,7 +3167,17 @@ function actExplique(zone, p, ctx) {
   const comparer = (c) => {
     vider(zone).append(h("div", { class: "flash" }, h("div", { class: "q" }, c.recto), h("div", { class: "r" }, c.verso)),
       h("p", null, "Ton explication contenait l’essentiel ?"),
-      h("div", { class: "segment" }, NIVEAUX_EXPLIQUE.map((lab, k) => h("button", { type: "button", "data-m": String(k), onclick: () => { noter(c, k); vider(zone).append(h("div", { class: "tampon-zone" }, h("div", { class: "tampon bleu" }, lab)), apres()); } }, h("span", { class: "pt" }), lab))));
+      h("div", { class: "segment" }, NIVEAUX_EXPLIQUE.map((lab, k) => h("button", { type: "button", "data-m": String(k), onclick: () => {
+        noter(c, k);
+        if (k > 0) { vider(zone).append(h("div", { class: "tampon-zone" }, h("div", { class: "tampon bleu" }, lab)), apres()); return; }
+        // à côté : comme une erreur au quiz, « tu as compris ? »
+        const x = { q: c.recto, r: c.verso, e: "", chap: c.chap || ch.id, t: "c" };
+        vider(zone).append(h("div", { class: "flash" }, h("div", { class: "q" }, c.recto), h("div", { class: "r" }, c.verso)),
+          blocCompris({ x, donnee: texteCompare, onFini: (res) => {
+            if (!res.compris) noterIncompris(x, res, texteCompare, "explique");
+            vider(zone).append(res.compris ? bandeau("info", "Cette notion revient bientôt dans tes cartes : redis-la à voix haute sans regarder.") : null, apres());
+          } }));
+      } }, h("span", { class: "pt" }), lab))));
   };
   const verifierIA = async (c, texte) => {
     if (texte.trim().length < 20) { toast("Écris au moins deux phrases avant de vérifier."); return; }
@@ -4520,6 +4726,8 @@ function vueProgres() {
   grille.append(cartePlanning());
   /* Le programme imposé : missions faites, ratées, copies à lire */
   grille.append(carteProgrammeSuivi());
+  /* Ce qu’il dit ne pas comprendre, avec ses mots */
+  grille.append(carteIncompris());
 
   /* Minutes + TikTok */
   const tableMin = h("div", { class: "tab-zone", style: UI.vueTableau ? "" : "display:none" });
@@ -4881,6 +5089,23 @@ function cartePlanning() {
     grille,
     !tout ? h("button", { class: "btn fantome petit-btn", type: "button", onclick: (ev) => { tout = true; dessiner(); ev.currentTarget.remove(); } }, "Voir depuis le début") : null,
     det);
+}
+
+/* ---------- Ce qu’il dit ne pas comprendre (ses mots, après une erreur) ---------- */
+function carteIncompris() {
+  const liste = [...S.erreurs.values()].filter((e) => e && e.source === "incompris").sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  const bloque = liste.filter((e) => !e.resolu).length;
+  return h("section", { class: "carte large", "aria-labelledby": "t-incompris" },
+    h("div", { class: "carte-titre" }, h("h2", { id: "t-incompris" }, "Ce qu’il dit ne pas comprendre")),
+    liste.length ? h("p", { class: "sous" }, `${pluriel(liste.length, "question")} où il a dit « pas compris » et écrit pourquoi. ${bloque ? `${bloque} toujours pas claire${bloque > 1 ? "s" : ""} après l’explication : à reprendre avec lui.` : "Toutes claires après l’explication."}`) : null,
+    liste.length ? h("ul", { class: "journal incompris-liste" }, liste.slice(0, 12).map((e) => h("li", { class: e.resolu ? "" : "bloque" },
+      h("span", { class: "jd" }, fmtDate(e.date)),
+      h("span", null,
+        h("span", { class: "jt" }, String(e.description || "").replace(/^Pas compris : /, "")),
+        h("span", { class: "petit", style: "display:block" }, `${libelleRaison(e.raison)} : « ${e.texte || ""} »`),
+        e.donnee ? h("span", { class: "petit", style: "display:block" }, `Sa réponse : ${e.donnee}`) : null),
+      h("span", { class: "jm" }, e.resolu ? "clair après" : "toujours pas")))) :
+      h("div", { class: "vide" }, icone("quiz"), h("p", null, "Rien pour l’instant. Après chaque erreur, il dit s’il a compris ; s’il dit non, il écrit pourquoi, et ça apparaît ici.")));
 }
 
 /* ============================================================
