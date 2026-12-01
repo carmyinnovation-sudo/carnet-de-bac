@@ -559,6 +559,8 @@ table.tab td.n { text-align: right; font-variant-numeric: tabular-nums; }
 .coco-tete > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .coco-tete h2 { margin: 0; }
 .coco-carte { border: 2px solid var(--vert); }
+.coco-regle { margin: 0; font-weight: 700; color: var(--encre); }
+.coco-nom input[type="text"] { flex: 1; min-width: 0; }
 .barre-niveau { height: 10px; border-radius: 999px; background: var(--vert-doux); overflow: hidden; }
 .barre-niveau i { display: block; height: 100%; background: var(--vert); border-radius: 999px; }
 .coco-bulle { display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 6px; border-radius: var(--r-s); background: var(--vert-doux); }
@@ -3971,30 +3973,37 @@ function ligneGainCoco(gain) {
 // une bulle : Coco qui parle (petit, dans le quiz et les pauses)
 const bulleCoco = (texte, taille) => h("div", { class: "coco-bulle", role: "note" }, avatarCoco(taille || 48), h("p", null, h("b", null, `${nomCoco()} : `), texte));
 
-/* ---------- La carte de Coco (Ce soir) ---------- */
+/* ---------- La carte de Coco (Ce soir) ----------
+   Une seule règle à retenir ; les autres plumes (mission, anciennes erreurs, « pas compris »)
+   se découvrent en les gagnant, avec leur message. */
 function carteCoco() {
   const e = etatCoco(), niv = niveauCoco(e.plumes || 0), dort = cocoDort();
   const vers = niv.suivant ? Math.round(((e.plumes - niv.seuil) / (niv.suivant.seuil - niv.seuil)) * 100) : 100;
+  const reste = niv.suivant ? niv.suivant.seuil - (e.plumes || 0) : 0;
   const mots = (e.mots || []).length;
-  const champNom = h("input", { type: "text", id: "nom-coco", maxlength: "20", placeholder: "Coco", autocomplete: "off" });
+  const objectif = !niv.suivant ? "Le plus haut niveau : perroquet du bac." : niv.k === 0 ? `Encore ${pluriel(reste, "plume")} pour qu’il sorte de l’œuf.` : `Encore ${pluriel(reste, "plume")} pour devenir ${niv.suivant.nom.toLowerCase()}.`;
+  const zoneNom = h("div", { class: "coco-nom" });
+  const ouvrirNom = () => {
+    const champNom = h("input", { type: "text", id: "nom-coco", maxlength: "20", placeholder: "Coco", autocomplete: "off", "aria-label": "Son nom" });
+    const valider = () => {
+      const nom = champNom.value.trim().replace(/\s+/g, " ").slice(0, 20);
+      if (!nom) { toast("Écris un nom d’abord."); champNom.focus(); return; }
+      Store.ecrire("progres", "perroquet", Object.assign(etatCoco(), { nom })); toast(`🦜 ${nom}, enchanté.`); rendre();
+    };
+    champNom.addEventListener("keydown", (ev) => { if (ev.key === "Enter") valider(); });
+    vider(zoneNom).append(h("div", { class: "rangee", style: "gap:8px" }, champNom, h("button", { class: "btn", type: "button", onclick: valider }, "Valider")));
+    champNom.focus();
+  };
+  if (!e.nom) zoneNom.append(h("button", { class: "btn fantome petit-btn", type: "button", onclick: ouvrirNom }, "Lui donner un nom"));
   return h("section", { class: "carte coco-carte", "aria-labelledby": "titre-coco" },
     h("div", { class: "coco-tete" }, avatarCoco(88, dort),
       h("div", null,
         h("h2", { id: "titre-coco" }, `${nomCoco()} · ${niv.nom.toLowerCase()}`),
-        h("p", { class: "sous" }, dort ? `${nomCoco()} s’est endormi hier soir. Un sprint de ${RYTHME_COURT.bloc} minutes le réveille.` : `${pluriel(e.plumes || 0, "plume")}${niv.suivant ? ` · encore ${niv.suivant.seuil - (e.plumes || 0)} pour devenir ${niv.suivant.nom.toLowerCase()}` : " · le plus haut niveau"}`),
-        h("div", { class: "barre-niveau", role: "progressbar", "aria-label": "Plumes vers le niveau suivant", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(vers) }, h("i", { style: `width:${vers}%` })))),
-    mots ? h("p", null, `${nomCoco()} connaît ${pluriel(mots, "mot")} : tes anciennes erreurs, maintenant sues.`) : null,
-    h("details", { class: "repli" }, h("summary", null, "Comment gagner des plumes"),
-      h("ul", null, h("li", null, "1 plume par sprint fini, s’il y a du travail dedans"), h("li", null, "3 plumes quand la séance est complète"), h("li", null, "5 plumes par mission accomplie"),
-        h("li", null, `2 plumes par ancienne erreur que tu réussis un autre jour : ${nomCoco()} apprend un mot`), h("li", null, "1 plume quand tu dis « pas compris » et que tu expliques pourquoi (3 par jour au plus)"),
-        h("li", null, "Rien pour le temps passé sans rien faire. Et rien ne se perd : un soir raté, il s’endort, c’est tout."))),
-    !e.nom ? h("div", { class: "rangee", style: "gap:8px;align-items:flex-end" },
-      h("label", { class: "champ", for: "nom-coco", style: "flex:1" }, "Donne-lui un nom", champNom),
-      h("button", { class: "btn", type: "button", onclick: () => {
-        const nom = champNom.value.trim().replace(/\s+/g, " ").slice(0, 20);
-        if (!nom) { toast("Écris un nom d’abord."); champNom.focus(); return; }
-        Store.ecrire("progres", "perroquet", Object.assign(etatCoco(), { nom })); toast(`🦜 ${nom}, enchanté.`); rendre();
-      } }, "Valider")) : null);
+        h("p", { class: "coco-regle" }, dort ? "Il dort depuis hier soir. Un sprint le réveille." : "Chaque sprint où tu travailles = 1 plume."),
+        h("div", { class: "barre-niveau", role: "progressbar", "aria-label": "Plumes vers le niveau suivant", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(vers) }, h("i", { style: `width:${vers}%` })),
+        h("p", { class: "petit" }, objectif))),
+    mots ? h("p", { class: "petit" }, `Il connaît ${pluriel(mots, "mot")} : tes anciennes erreurs, maintenant sues.`) : null,
+    e.nom ? null : zoneNom);
 }
 // pour le grand frère (Progrès) : plumes, niveau, mots appris
 function carteCocoSuivi() {
