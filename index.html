@@ -1884,8 +1884,10 @@ const Store = {
       planifierRendu();
     }
   },
-  ecrire(coll, id, data) {
-    if ((coll === "progres" && id !== "perroquet") || coll === "erreurs" || coll === "exercices") S.nbEcritures = (S.nbEcritures || 0) + 1;
+  ecrire(coll, id, data, opts) {
+    // compteur du vrai travail (une réponse, une carte, un mot écrit) : c’est lui qui donne la plume d’un sprint
+    const travail = !(opts && opts.travail === false);
+    if (travail && ((coll === "progres" && id !== "perroquet") || coll === "erreurs" || coll === "exercices")) S.nbEcritures = (S.nbEcritures || 0) + 1;
     const propre = JSON.parse(JSON.stringify(data));
     if (coll === "app") S.config = fusionConfig(propre);
     else S[coll].set(id, Object.assign({ id }, propre));
@@ -2562,7 +2564,7 @@ const ROLES_BLOC = {
   entrainer2: { nom: "Erreurs et quiz", court: "Erreurs", detail: "tes erreurs, puis un quiz d’un autre chapitre" },
   philo2: { nom: "Explique-le et repères", court: "Philo", detail: "explique une notion, puis quiz sur les repères" }
 };
-// Un bloc = une file d’activités, puis des révisions en boucle jusqu’à la fin des 25 min
+// Un sprint (ou un bloc de 25 min, avant le 1er déc.) = une file d’activités, puis des révisions en boucle jusqu’à la fin du temps
 function planSeance(nb, opts) {
   nb = nb || nbBlocsDuJour();
   opts = opts || {};
@@ -2644,7 +2646,7 @@ function blocMission(M, k, dernier, { X, P, revH, revP }, nbM) {
   return { role: "mission", mat: def.mat, chap: chapM, mission: M.type, file: [["mission"], ...suite],
     revisions: def.mat === "philo" ? [chapM, ...revP.filter((c) => c !== chapM)] : [chapM, ...revH.filter((c) => c !== chapM)],
     titre: M.faite ? `Suite de la mission · ${CHAP[chapM] ? CHAP[chapM].court : def.court}` : `Mission · ${titreMission(M)}${nbM > 1 ? ` (${k}/${nbM})` : ""}`,
-    detail: M.faite ? "mission accomplie : quiz et explique-le sur son chapitre" : def.detail };
+    detail: M.faite ? "mission accomplie : quiz et explique-le sur son chapitre" : k > 1 ? "suite : tu reprends ton brouillon là où tu t’es arrêté" : def.detail };
 }
 
 /* ---------- Échéances ---------- */
@@ -2731,20 +2733,20 @@ function expliquerSelon(x, raison, texte, donnee) {
   } else if (raison === "cours") {
     const l = sansDoublon([...deSesMots, ...duSujet, ...cartesDuChap(x.chap)]).slice(0, 4);
     out.push(l.length ? blocCartes(`Le cours en bref${CHAP[x.chap] ? ` · ${CHAP[x.chap].court}` : ""}`, l) : phraseCle(x),
-      h("p", { class: "petit" }, "Ce chapitre est noté dans ton carnet : il reviendra dans tes prochaines séances."));
+      h("p", { class: "petit" }, "C’est noté dans ton carnet d’erreurs : tu le reliras dans une prochaine séance."));
   } else if (raison === "explication") {
     out.push(etapesExplication(x));
     const l = sansDoublon([...deSesMots, ...duSujet]).slice(0, 2);
     if (l.length) out.push(blocCartes("Les mots importants", l));
   } else {
     if (deSesMots.length) out.push(blocCartes("Dans ce que tu as écrit, je reconnais", deSesMots));
-    out.push(donnee ? contrasteReponses(x, donnee) : etapesExplication(x), h("p", { class: "petit" }, "Ta question est gardée : si ça ne suffit pas, elle sera relue et expliquée autrement."));
+    out.push(donnee ? contrasteReponses(x, donnee) : etapesExplication(x), h("p", { class: "petit" }, "Ta question est gardée dans ton carnet d’erreurs : tu la reliras dans une prochaine séance."));
   }
   return out;
 }
 
 // Le bloc « compris ? » : onFini({ compris, raison, texte, clair })
-function blocCompris({ x, donnee, force, onFini }) {
+function blocCompris({ x, donnee, force, aide, onFini }) {
   const zone = h("div", { class: "compris", "aria-live": "polite" });
   let fini = false;
   const terminer = (r) => { if (!fini) { fini = true; onFini(r); } };
@@ -2781,7 +2783,7 @@ function blocCompris({ x, donnee, force, onFini }) {
     h("div", { class: "rangee etire" },
       h("button", { class: "btn pouce", type: "button", onclick: () => terminer({ compris: true }) }, "👍 J’ai compris"),
       h("button", { class: "btn pouce", type: "button", onclick: formulaire }, "👎 Pas compris")),
-    h("p", { class: "petit" }, "Si tu dis compris, la question revient à la fin du quiz pour vérifier."));
+    h("p", { class: "petit" }, aide || "Si tu dis compris, la question revient à la fin du quiz pour vérifier."));
   return zone;
 }
 // Une incompréhension va au carnet d’erreurs avec ses propres mots
@@ -2935,12 +2937,12 @@ Réponds uniquement avec un objet JSON valide de la forme : {"questions":[{"q":"
         const avantRate = raterPrec;
         raterPrec = !juste && role !== "reprise";
         if (juste) {
-          if (avantRate) expl.append(bulleCoco(cocoDit("rebond"), 32));
+          if (avantRate) expl.append(bulleCoco(cocoDit("rebond"), 44));
           return boutonSuite();
         }
         if (role !== "reprise") {
           const connueSuit = role === "normal" && insertions < 3 && connues.length > 0;
-          expl.append(bulleCoco(cocoDit(avantRate ? (connueSuit ? "deuxConnue" : "deux") : "erreur"), 40));
+          expl.append(bulleCoco(cocoDit(avantRate ? (connueSuit ? "deuxConnue" : "deux") : "erreur"), 44));
         }
         const bilan = (res) => { q.incompris = true; incompris++; noterIncompris(x, res, q.donnee, "quiz"); };
         if (role === "reprise") {
@@ -3272,7 +3274,7 @@ function actExplique(zone, p, ctx) {
         // à côté : comme une erreur au quiz, « tu as compris ? »
         const x = { q: c.recto, r: c.verso, e: "", chap: c.chap || ch.id, t: "c" };
         vider(zone).append(h("div", { class: "flash" }, h("div", { class: "q" }, c.recto), h("div", { class: "r" }, c.verso)),
-          blocCompris({ x, donnee: texteCompare, onFini: (res) => {
+          blocCompris({ x, donnee: texteCompare, aide: "Si tu dis compris, cette notion revient bientôt dans tes cartes.", onFini: (res) => {
             if (!res.compris) noterIncompris(x, res, texteCompare, "explique");
             vider(zone).append(res.compris ? bandeau("info", "Cette notion revient bientôt dans tes cartes : redis-la à voix haute sans regarder.") : null, apres());
           } }));
@@ -3304,13 +3306,13 @@ const NIVEAUX_EXPLIQUE = ["À côté", "Partiel", "Bien", "Parfait"];
 
 /* ---------- Minuteur concentration ---------- */
 function actMinuteur(zone, p, ctx) {
-  let duree = p.duree || 25, mat = p.mat && MATIERES[p.mat] ? p.mat : "hggsp", libelle = "";
+  let duree = p.duree || RYTHME_COURT.bloc, mat = p.mat && MATIERES[p.mat] ? p.mat : "hggsp", libelle = "";
   let verrou = null, inter = null;
   const reglage = () => {
     vider(zone).append(
       h("p", null, "Pour travailler sur ton cahier, ton manuel ou des fiches : lance le chrono, pose le téléphone, écran vers le bas."),
       h("label", { class: "champ" }, "Durée"),
-      choixUnique([[15, "15 min"], [25, "25 min"], [45, "45 min"], [60, "1 h"]], duree, (v) => { duree = Number(v); }),
+      choixUnique([[RYTHME_COURT.bloc, `${RYTHME_COURT.bloc} min`], [15, "15 min"], [25, "25 min"], [45, "45 min"]], duree, (v) => { duree = Number(v); }),
       h("label", { class: "champ" }, "Matière", h("select", { id: "min-mat", onchange: (e) => { mat = e.target.value; } }, Object.values(MATIERES).map((m) => h("option", { value: m.id, selected: m.id === mat }, m.long)))),
       h("label", { class: "champ" }, "Sur quoi tu travailles ?", h("input", { type: "text", id: "min-lib", placeholder: "ex. fiche sur le patrimoine", oninput: (e) => { libelle = e.target.value; } })),
       bandeau("info", "Si l’écran se met en veille, le chrono se met en pause. À ton retour, l’appli te demande si tu travaillais : réponds honnêtement."),
@@ -3435,15 +3437,14 @@ function ouvrirActivite(type, params) {
     }
   });
 }
+// une activité libre compte dans les minutes, mais ne valide pas la soirée : seule la séance (sprints + mission) le fait
 function afficherFin(zone, minutes, resume, fermer) {
-  const auj = minutesDuJour(todayKey());
-  const obj = objectifDuJour();
-  const atteint = auj >= obj;
+  const auj = todayKey(), nb = nbBlocsDuJour(auj), faits = Math.min(blocsFaitsDuJour(auj), nb), mot = motDuJour(auj);
   vider(zone).append(
     h("div", { class: "tampon-zone" },
-      h("div", { class: "tampon" + (atteint ? "" : " bleu") }, atteint ? "Objectif validé" : `+${fmtMin(minutes)}`),
+      h("div", { class: "tampon bleu" }, `+${fmtMin(minutes)}`),
       h("p", null, resume || ""),
-      h("p", { class: "sous" }, atteint ? `${fmtMin(auj)} ce soir. L’objectif de ${fmtMin(obj)} est atteint.` : `${fmtMin(auj)} sur ${fmtMin(obj)} ce soir. Encore ${fmtMin(obj - auj)}.`)),
+      h("p", { class: "sous" }, jourValide(auj) ? "Ta séance du soir est déjà validée : ça, c’est du bonus." : `Ça compte dans tes minutes, mais ça ne remplace pas ta séance du soir (${faits} ${mot}${faits > 1 ? "s" : ""} sur ${nb}) : c’est elle qui valide la soirée.`)),
     h("button", { class: "btn grand primaire", type: "button", onclick: fermer }, "Fermer"));
 }
 
@@ -3571,11 +3572,11 @@ function programmeSemaine(auj) {
   });
 }
 function bandeSemaine(sem, aria) {
-  const lib = { fait: "faite", rate: "ratée", auj: "ce soir", futur: "prévue", libre: "libre", rattrapage: "rattrapage", avant: "" };
+  const lib = { fait: "faite", rate: "ratée", auj: "ce soir", futur: "prévue", libre: "pas de mission, séance de révisions", rattrapage: "rattrapage", avant: "" };
   return h("div", { class: "prog-semaine", role: "list", "aria-label": aria || "Programme de la semaine" }, sem.map((e) =>
     h("div", { class: "pj " + e.statut, role: "listitem", "aria-label": `${e.jour} : ${e.type ? MISSIONS[e.type].nom + ", " : ""}${lib[e.statut]}` },
       h("span", { class: "pj-j" }, e.jour),
-      h("span", { class: "pj-m" + (e.type && MISSIONS[e.type].court.length > 6 ? " long" : "") }, e.type ? MISSIONS[e.type].court : e.statut === "libre" ? "Libre" : "—"),
+      h("span", { class: "pj-m" + (e.type && MISSIONS[e.type].court.length > 6 ? " long" : "") }, e.type ? MISSIONS[e.type].court : e.statut === "libre" ? "Révisions" : "—"),
       h("span", { class: "pj-s", "aria-hidden": "true" }, e.statut === "fait" ? "✓" : e.statut === "rate" ? "✗" : e.statut === "auj" ? "●" : e.statut === "rattrapage" ? "↺" : ""))));
 }
 // avant le début du programme : la première semaine, sans jour « ce soir »
@@ -3615,11 +3616,11 @@ function actMission(zone, p, ctx) {
   const etat = Object.assign({ mission: true, n: M.n, type: M.type, etape: 0, reponses: {}, debut: jour, fait: false }, docMission(M.n) || {});
   etat.contenu = etat.contenu || M.contenu;
   let minuterie = null;
-  const ecrireEtat = () => { minuterie = null; Store.ecrire("progres", id, Object.assign({}, etat, { maj: Date.now() })); };
-  const sauver = (vite) => { clearTimeout(minuterie); if (vite) ecrireEtat(); else minuterie = setTimeout(ecrireEtat, 1200); };
+  const ecrireEtat = (travail) => { minuterie = null; Store.ecrire("progres", id, Object.assign({}, etat, { maj: Date.now() }), { travail: travail !== false }); };
+  const sauver = (vite, travail) => { clearTimeout(minuterie); if (vite) ecrireEtat(travail); else minuterie = setTimeout(ecrireEtat, 1200); };
   const vider2 = () => { const c = zone.closest(".feuille-corps"); if (c) c.scrollTop = 0; };
   ctx.surNettoyage = () => { if (minuterie) { clearTimeout(minuterie); ecrireEtat(); } };
-  sauver(true); // le contenu imposé est fixé dès l’ouverture
+  sauver(true, false); // le contenu imposé est fixé dès l’ouverture (ce n’est pas du travail : pas de plume pour ça)
 
   const chap = chapitreMission(etat);
   const mat = (CHAP[chap] || {}).mat || def.mat;
@@ -3627,14 +3628,14 @@ function actMission(zone, p, ctx) {
   const entete = (etapes, k) => h("div", { class: "mission-tete" },
     h("div", { class: "puces" }, h("span", { class: "puce bac" }, "Mission imposée"), M.retard ? h("span", { class: "puce retard" }, "En retard : passe en premier") : null),
     h("ol", { class: "etapes-mission" }, [...etapes.map((e) => e.titre), "Corrigé"].map((t, j) => h("li", { class: j < k ? "fini" : j === k ? "encours" : "" }, `${j + 1}. ${t}`))),
-    k < etapes.length ? h("p", { class: "petit" }, `Étape ${k + 1} sur ${etapes.length} · ${etapes[k].duree}. Ton brouillon est gardé à chaque mot : si le bloc se termine, tu reprendras ici. Astuce : le micro de ton clavier permet de dicter.`) : null);
+    k < etapes.length ? h("p", { class: "petit" }, `Étape ${k + 1} sur ${etapes.length} · ${etapes[k].duree}. Ton brouillon est gardé à chaque mot : si le ${motDuJour(jour)} se termine, tu reprendras ici. Astuce : le micro de ton clavier permet de dicter.`) : null);
 
-  const celebrer = (note, resume) => {
+  const celebrer = (note, resume, nbErr) => {
     const suivante = typeMission(M.n + 1);
     vider(zone).append(
       h("div", { class: "tampon-zone" }, h("div", { class: "tampon" }, "Mission accomplie"),
         note != null ? h("p", null, `Note estimée : ${fmtNote(note)}/20.`) : null,
-        h("p", { class: "sous" }, `Ce qui te manquait est dans ton carnet d’erreurs : il reviendra.${suivante ? ` Prochaine mission : ${MISSIONS[suivante].nom}.` : ""}`)),
+        h("p", { class: "sous" }, `${nbErr ? `${pluriel(nbErr, "point")} à retravailler ${nbErr > 1 ? "sont" : "est"} dans ton carnet d’erreurs : tu ${nbErr > 1 ? "les" : "le"} reliras. ` : ""}${suivante ? `Prochaine mission : ${MISSIONS[suivante].nom}.` : ""}`)),
       h("button", { class: "btn grand primaire", type: "button", onclick: () => ctx.fini({ type: "mission", chap, mat, note, resume }) }, ctx.libelleSuite || "Continuer"));
     vider2();
   };
@@ -3648,7 +3649,7 @@ function actMission(zone, p, ctx) {
     Object.assign(etat, { fait: true, date: jour, note: note ?? null, fin: Date.now() });
     ecrireEtat();
     cocoGagner(5, "mission");
-    celebrer(note, `Mission accomplie · ${titreMission(etat)}${note != null ? ` · ${fmtNote(note)}/20` : ""}`);
+    celebrer(note, `Mission accomplie · ${titreMission(etat)}${note != null ? ` · ${fmtNote(note)}/20` : ""}`, (erreurs || []).length);
   };
 
   /* Assistant : des étapes courtes, des champs obligatoires, puis le corrigé */
@@ -3680,7 +3681,7 @@ function actMission(zone, p, ctx) {
         etat.etape = k + 1; sauver(true); afficher(); vider2();
       } }, k + 1 < etapes.length ? `Étape suivante : ${etapes[k + 1].titre}` : "Voir le corrigé");
       vider(zone).append(entete(etapes, k), ...(E.avant ? E.avant() : []), ...champs.map((x) => x.el), suite,
-        k > 0 ? h("button", { class: "btn fantome", type: "button", onclick: () => { etat.etape = k - 1; sauver(true); afficher(); vider2(); } }, "Revenir à l’étape précédente") : null);
+        k > 0 ? h("button", { class: "btn fantome", type: "button", onclick: () => { etat.etape = k - 1; sauver(true, false); afficher(); vider2(); } }, "Revenir à l’étape précédente") : null);
     };
     afficher();
   };
@@ -3720,7 +3721,7 @@ function actMission(zone, p, ctx) {
           { id: "idee3", label: "Idée 3 du document", aide: "Une troisième citation, expliquée.", min: 20, citation: true },
           { id: "limite", label: "Le regard critique", aide: "Le point de vue de l’auteur, ce que le document ne dit pas, ou ce qui s’est passé ensuite.", min: 15 }
         ] },
-      { titre: "Plan rédigé", duree: "environ 25 min", avant: () => [consigne(), blocDoc(false), bRelire(),
+      { titre: "Plan rédigé", duree: "environ 20 min", avant: () => [consigne(), blocDoc(false), bRelire(),
         h("details", { class: "repli" }, h("summary", null, "Ton analyse (étape 1)"), h("div", { class: "copie-relue" }, ["question", "idee1", "idee2", "idee3", "limite"].map((k) => h("p", null, etat.reponses[k] || ""))))],
         champs: [
           { id: "intro", label: "Ton introduction", aide: "Présente le document en deux phrases, pose ta problématique, annonce ton plan.", min: 50, long: true },
@@ -3824,7 +3825,7 @@ function actMission(zone, p, ctx) {
       if (questionsRatees().length >= 3) etat.sous.push({ type: "quiz", titre: "Les questions que tu as ratées", p: { chap: chapQ, ratees: true, direct: true } });
       if (chapQ) etat.sous.push({ type: "quiz", titre: `Quiz à pièges · ${CHAP[chapQ].court}`, p: { chap: chapQ, direct: true } });
       etat.resumes = [];
-      sauver(true);
+      sauver(true, false);
     }
     const sous = etat.sous;
     const lancer = () => {
@@ -3957,8 +3958,8 @@ function carteCoco() {
     mots ? h("p", null, `${nomCoco()} connaît ${pluriel(mots, "mot")} : tes anciennes erreurs, maintenant sues.`) : null,
     h("details", { class: "repli" }, h("summary", null, "Comment gagner des plumes"),
       h("ul", null, h("li", null, "1 plume par sprint fini, s’il y a du travail dedans"), h("li", null, "3 plumes quand la séance est complète"), h("li", null, "5 plumes par mission accomplie"),
-        h("li", null, `2 plumes par ancienne erreur que tu réussis un autre jour : ${nomCoco()} apprend un mot`), h("li", null, "1 plume quand tu dis « pas compris » et que tu expliques pourquoi"),
-        h("li", null, "Rien pour le temps passé, ni pour refaire un quiz déjà su. Et rien ne se perd : un soir raté, il s’endort, c’est tout."))),
+        h("li", null, `2 plumes par ancienne erreur que tu réussis un autre jour : ${nomCoco()} apprend un mot`), h("li", null, "1 plume quand tu dis « pas compris » et que tu expliques pourquoi (3 par jour au plus)"),
+        h("li", null, "Rien pour le temps passé sans rien faire. Et rien ne se perd : un soir raté, il s’endort, c’est tout."))),
     !e.nom ? h("div", { class: "rangee", style: "gap:8px;align-items:flex-end" },
       h("label", { class: "champ", for: "nom-coco", style: "flex:1" }, "Donne-lui un nom", champNom),
       h("button", { class: "btn", type: "button", onclick: () => {
@@ -4076,7 +4077,7 @@ const RECRE = [
 function carteRecre() {
   const auj = todayKey();
   const min = (S.jours.get(auj) || {}).recre || 0;
-  const seanceFaite = blocsFaitsDuJour(auj) >= nbBlocsDuJour(auj);
+  const seanceFaite = jourValide(auj); // sprints et mission faits
   return h("section", { class: "carte recre-carte", "aria-labelledby": "titre-recre" },
     h("div", { class: "carte-titre" }, h("h2", { id: "titre-recre" }, "Récré · culture générale"), h("span", { class: "puce" }, "Pas du travail")),
     h("p", { class: "sous" }, "Vrai ou faux, avec l’histoire derrière. C’est pour te cultiver : ça ne compte jamais dans ta séance, même si tu y passes des heures."),
@@ -4086,7 +4087,7 @@ function carteRecre() {
 
 function ouvrirRecre() {
   const auj = todayKey();
-  const seanceFaite = blocsFaitsDuJour(auj) >= nbBlocsDuJour(auj);
+  const seanceFaite = jourValide(auj); // sprints et mission faits
   let vus = [];
   try { vus = JSON.parse(localStorage.getItem("carnet.recreVus") || "[]"); } catch (e) { vus = []; }
   const ordre = melanger(RECRE.map((x, i) => i)).sort((a, b) => vus.indexOf(a) - vus.indexOf(b)); // jamais vues d’abord
@@ -4135,11 +4136,11 @@ function ouvrirRecre() {
 }
 
 /* ============================================================
-   LA SÉANCE DU SOIR EN BLOCS
-   25 min de travail · 5 min de pause · 25 min… Un bloc ne s’arrête
-   pas quand une activité finit : l’appli enchaîne la suivante jusqu’au
-   bout des 25 minutes. La séance est enregistrée après chaque bloc et
-   reprend là où elle en était si l’appli a été fermée.
+   LA SÉANCE DU SOIR EN SPRINTS (en « blocs » de 25 min avant le 1er déc. 2026)
+   8 min de travail · 3 min de pause · 8 min… jusqu’à 45 min de travail.
+   Un sprint ne s’arrête pas quand une activité finit : l’appli enchaîne
+   la suivante jusqu’au bout du temps. La séance est enregistrée après
+   chaque sprint et reprend là où elle en était si l’appli a été fermée.
    ============================================================ */
 const cleSeance = () => "carnet.seance." + (CLE_CARNET || "local");
 function lireSeanceEnCours() {
@@ -4497,7 +4498,7 @@ function lancerSoiree(opts) {
     const M = missionDuJour(etat.date);
     const dep = somme(etat.pauses.map((x) => x.depasse || 0));
     const minutes = Math.round(somme(etat.msBlocs) / 60000);
-    const plumesSeance = ok && !etat.bonus ? cocoGagner(3, "seance", { silencieux: true }) : 0;
+    const plumesSeance = ok ? cocoGagner(3, "seance", { silencieux: true }) : 0; // une fois par soir (plafond du jour)
     vider(f.corps).append(
       bulleCoco(plumesSeance ? `${cocoDit("fin")} +${plumesSeance} plumes pour la séance complète.` : ok ? cocoDit("fin") : "Pas fini ce soir. Rien n’est perdu : demain, on reprend là où tu t’es arrêté.", 64),
       plumesSeance ? ligneGainCoco(plumesSeance) : null,
@@ -4616,8 +4617,9 @@ function aideInstallation(compacte) {
 /* ---------- CE SOIR ---------- */
 function vueCeSoir() {
   const auj = todayKey();
-  const obj = objectifDuJour(auj);
   const fait = minutesDuJour(auj);
+  // l’anneau suit ce qui valide la soirée : les sprints de la séance (et la mission), pas les minutes d’activités libres
+  const nbS = nbBlocsDuJour(auj), faitsS = Math.min(blocsFaitsDuJour(auj), nbS), valide = jourValide(auj), motS = motDuJour(auj);
   const ser = series();
   const jPhilo = daysBetween(auj, DATE_PHILO);
   const heure = new Date().getHours();
@@ -4628,17 +4630,17 @@ function vueCeSoir() {
   out.push(h("div", { class: "entete" }, h("div", null, h("div", { class: "date-du-jour" }, fmtDateLongue(auj)), h("div", { class: "salut" }, salut)), etatSync()));
 
   /* Compte à rebours + anneau */
-  const R = 54, C = 2 * Math.PI * R, ratio = clamp(fait / obj, 0, 1);
+  const R = 54, C = 2 * Math.PI * R, ratio = valide ? 1 : clamp(faitsS / nbS, 0, 1);
   out.push(h("section", { class: "hero", "aria-label": "Compte à rebours et objectif du soir" },
     h("div", null,
       jPhilo > 0 ? h("div", { class: "compte" }, `J-${jPhilo}`) : h("div", { class: "compte" }, jPhilo === 0 ? "Jour J" : "Bac passé"),
       sv("svg", { class: "trait", viewBox: "0 0 220 10", preserveAspectRatio: "none", "aria-hidden": "true" }, sv("path", { d: "M2 7 C 50 2, 90 9, 130 5 S 200 3, 218 6", fill: "none", stroke: "var(--rouge)", "stroke-width": 2.5, "stroke-linecap": "round" })),
       h("div", { class: "compte-sous" }, jPhilo > 0 ? ["avant la philo, ", h("strong", null, "lundi 14 juin 2027"), ". Spécialités les 16 et 17 juin."] : "Bon courage pour la suite.")),
-    h("div", { class: "anneau", role: "img", "aria-label": `${fait} minutes sur ${obj} ce soir` },
+    h("div", { class: "anneau", role: "img", "aria-label": `${pluriel(faitsS, motS)} sur ${nbS} ce soir${valide ? ", soir validé" : ""}` },
       sv("svg", { viewBox: "0 0 128 128" },
         sv("circle", { cx: 64, cy: 64, r: R, fill: "none", stroke: "var(--ligne-forte)", "stroke-width": 11 }),
-        sv("circle", { cx: 64, cy: 64, r: R, fill: "none", stroke: ratio >= 1 ? "var(--vert)" : "var(--bic)", "stroke-width": 11, "stroke-linecap": "round", "stroke-dasharray": C, "stroke-dashoffset": C * (1 - ratio) })),
-      h("div", { class: "val" }, h("b", { class: "tnum" }, String(Math.round(fait))), h("span", null, `sur ${obj} min`)))));
+        sv("circle", { cx: 64, cy: 64, r: R, fill: "none", stroke: valide ? "var(--vert)" : "var(--bic)", "stroke-width": 11, "stroke-linecap": "round", "stroke-dasharray": C, "stroke-dashoffset": C * (1 - ratio) })),
+      h("div", { class: "val" }, h("b", { class: "tnum" }, String(faitsS)), h("span", null, valide ? `${motS}s · validé` : `sur ${nbS} ${motS}s`)))));
 
   /* Semaine */
   const lundi = lundiDe(auj); const mpj = minutesParJour();
@@ -4670,7 +4672,7 @@ function vueCeSoir() {
   const nonRelues = erreursNonRelues().length;
   out.push(h("section", { class: "raccourcis", "aria-label": "Raccourcis" },
     h("button", { class: "raccourci", type: "button", onclick: () => ouvrirActivite("cartes", { mode: "dues" }) }, icone("cartes"), h("b", null, "Cartes à revoir"), h("span", null, dues ? pluriel(dues, "carte") : "À jour")),
-    h("button", { class: "raccourci", type: "button", onclick: () => ouvrirActivite("minuteur", {}) }, icone("chrono"), h("b", null, "Minuteur"), h("span", null, "25 min sans téléphone")),
+    h("button", { class: "raccourci", type: "button", onclick: () => ouvrirActivite("minuteur", {}) }, icone("chrono"), h("b", null, "Minuteur"), h("span", null, `${RYTHME_COURT.bloc} min sans téléphone`)),
     h("button", { class: "raccourci", type: "button", onclick: () => formNote() }, icone("note"), h("b", null, "Ajouter une note"), h("span", null, "DS, DM, bac blanc")),
     h("button", { class: "raccourci", type: "button", onclick: () => formErreur() }, icone("erreur"), h("b", null, "Noter une erreur"), h("span", null, nonRelues ? `${nonRelues} à relire` : "Carnet à jour"))));
 
@@ -4696,7 +4698,7 @@ function carteMission() {
   }
   const M = missionDuJour(auj), sem = programmeSemaine(auj);
   let titre, texte;
-  if (!M) { titre = "Dimanche libre : cartes et quiz"; texte = "Aucune mission en retard : ce soir, la séance revoit tes cartes et tes quiz à pièges."; }
+  if (!M) { titre = "Dimanche : pas de mission"; texte = "Aucune mission en retard : ce soir, ta séance revoit tes cartes et tes quiz à pièges. Elle compte comme les autres soirs."; }
   else if (M.faite) { titre = "Mission accomplie"; texte = `${titreMission(M)}${M.note != null ? ` · note estimée ${fmtNote(M.note)}/20` : ""}. Prochaine : ${MISSIONS[typeMission(M.n + 1)].nom}.`; }
   else {
     titre = `Mission du soir · ${titreMission(M)}`;
@@ -4763,7 +4765,7 @@ function vueReviser() {
     tuile("quiz", "Quiz", "Vérifier ce que tu sais vraiment.", ch.court, () => choisirChapitrePuis("quiz")),
     tuile("stylo", "Exercice type bac", "Produire une vraie réponse, corrigée.", S.ia ? "Correction par Claude" : "Auto-correction guidée", () => choisirChapitrePuis("exercice")),
     tuile("bulle", "Explique-le", "Dire avec tes mots, voir ce qui manque.", S.dictee ? "À l’écrit ou à l’oral" : null, () => choisirChapitrePuis("explique")),
-    tuile("chrono", "Minuteur", "25 min sur ton cahier, téléphone posé.", null, () => ouvrirActivite("minuteur", {})),
+    tuile("chrono", "Minuteur", `${RYTHME_COURT.bloc} min sur ton cahier, téléphone posé.`, null, () => ouvrirActivite("minuteur", {})),
     tuile("erreur", "Carnet d’erreurs", "Ne plus refaire les mêmes fautes.", erreursNonRelues().length ? `${erreursNonRelues().length} à relire` : "À jour", () => ouvrirActivite("erreurs", {}))));
 
   out.push(h("section", { class: "carte" }, h("div", { class: "carte-titre" }, h("h2", null, "Méthodes du bac")),
@@ -4945,7 +4947,7 @@ function formMot() {
    PROGRÈS (vue de suivi, aussi pour le frère sur PC) + graphiques
    ============================================================ */
 function vueProgres() {
-  const auj = todayKey(); const obj = objectifDuJour(auj);
+  const auj = todayKey();
   const lundi = lundiDe(auj); const mpj = minutesParJour();
   let semaine = 0, joursOk = 0, vise = 0;
   for (let k = 0; k < 7; k++) { const d = addDays(lundi, k), m = mpj.get(d) || 0; semaine += m; vise += objectifDuJour(d); if (d <= auj && jourValide(d, mpj)) joursOk++; }
@@ -4971,7 +4973,7 @@ function vueProgres() {
   let clsMoy = "";
   if (moy != null && prev) { const ecart = moy - prev; dMoy = `${ecart >= 0 ? "+" : "−"}${fmtNote(Math.abs(ecart))} par rapport à l’an dernier (${fmtNote(prev)})`; clsMoy = ecart >= 0 ? "haut" : "bas"; }
   out.push(h("section", { class: "tuiles", "aria-label": "Résumé" },
-    tuile("Cette semaine", fmtMin(semaine), `${pluriel(joursOk, "soir")} validé${joursOk > 1 ? "s" : ""} (blocs + mission) · visé : ${fmtMin(vise)}`),
+    tuile("Cette semaine", fmtMin(semaine), `${pluriel(joursOk, "soir")} validé${joursOk > 1 ? "s" : ""} (séance + mission) · visé : ${fmtMin(vise)}`),
     tuile("Série en cours", pluriel(ser.actuelle, "soir"), `Record : ${pluriel(ser.record, "soir")}`),
     tuile("Moyenne générale", moy != null ? fmtNote(moy) : "—", dMoy, clsMoy),
     tuile("TikTok par jour (7 j)", tkMoy != null ? `≈ ${fmtMin(tkMoy)}` : "—", tk.length ? `${pluriel(tk.length, "jour")} renseigné${tk.length > 1 ? "s" : ""}` : "Pas encore renseigné")));
@@ -4996,8 +4998,8 @@ function vueProgres() {
       h("button", { class: "btn fantome petit-btn", type: "button", onclick: () => { UI.vueTableau = !UI.vueTableau; planifierRendu(); } }, UI.vueTableau ? "Voir le graphique" : "Voir les chiffres")),
     UI.vueTableau ? tableMin : h("div", { class: "graphe", id: "g-minutes", role: "img", "aria-label": "Minutes de travail par jour et temps TikTok déclaré sur 28 jours" }),
     UI.vueTableau ? null : h("div", { class: "legende" },
-      h("span", null, h("span", { class: "k", style: "background:var(--barre)" }), `Objectif atteint (${obj} min ce soir)`),
-      h("span", null, h("span", { class: "k", style: "background:var(--barre-part)" }), "En dessous"),
+      h("span", null, h("span", { class: "k", style: "background:var(--barre)" }), "Soir validé (séance + mission)"),
+      h("span", null, h("span", { class: "k", style: "background:var(--barre-part)" }), "Pas validé"),
       h("span", null, "TikTok déclaré :"),
       ...TIKTOK.slice(1).map(([v, lab], k) => h("span", null, h("span", { class: "k", style: `background:var(--tk${k + 1})` }), lab)),
       h("span", null, h("span", { class: "k", style: "background:transparent;border:1px solid var(--axe)" }), "0")),
@@ -5098,6 +5100,8 @@ function grapheMinutes(el) {
   const jours = []; for (let k = 27; k >= 0; k--) jours.push(addDays(auj, -k));
   const vals = jours.map((d) => mpj.get(d) || 0);
   const objs = jours.map((d) => objectifDuJour(d));
+  // la couleur dit si la soirée est validée (séance complète + mission), pas seulement si les minutes y sont
+  const valides = jours.map((d) => jourValide(d, mpj));
   const W = Math.max(300, el.clientWidth || 600), H = 230;
   const m = { l: 36, r: 10, t: 26, b: 62 };
   const iw = W - m.l - m.r, ih = H - m.t - m.b;
@@ -5115,7 +5119,7 @@ function grapheMinutes(el) {
   svg.append(sv("text", { x: m.l - 6, y: m.t - 14, "text-anchor": "end" }, "min"));
   jours.forEach((d, i) => {
     const v = vals[i]; const x = m.l + i * bande + (bande - bw) / 2;
-    if (v > 0) svg.append(sv("path", { d: barreArrondie(x, y(v), bw, base), fill: v >= objs[i] ? "var(--barre)" : "var(--barre-part)" }));
+    if (v > 0) svg.append(sv("path", { d: barreArrondie(x, y(v), bw, base), fill: valides[i] ? "var(--barre)" : "var(--barre-part)" }));
     const j = S.jours.get(d);
     const yS = base + 26;
     if (j && j.tiktok != null) {
@@ -5135,7 +5139,7 @@ function grapheMinutes(el) {
     const zone = sv("rect", { x: m.l + i * bande, y: m.t, width: bande, height: ih + 44, fill: "transparent", style: "cursor:pointer" });
     const montrer = () => {
       const j = S.jours.get(d) || {};
-      b.montrer(m.l + i * bande + bande / 2, Math.min(y(vals[i]), y(objs[i])), h("b", null, fmtDate(d)), h("div", null, `${fmtMin(vals[i])} de travail sur ${fmtMin(objs[i])}`), h("div", null, `TikTok : ${j.tiktok != null ? TIKTOK_LIB[j.tiktok] : "non renseigné"}`));
+      b.montrer(m.l + i * bande + bande / 2, Math.min(y(vals[i]), y(objs[i])), h("b", null, fmtDate(d)), h("div", null, `${fmtMin(vals[i])} de travail · ${valides[i] ? "soir validé" : "pas validé"}`), h("div", null, `TikTok : ${j.tiktok != null ? TIKTOK_LIB[j.tiktok] : "non renseigné"}`));
     };
     zone.addEventListener("pointerenter", montrer); zone.addEventListener("pointerdown", montrer);
     zone.addEventListener("pointerleave", () => b.cacher());
@@ -5344,7 +5348,7 @@ function cartePlanning() {
       h("div", { class: "ok" }, h("b", { class: "tnum" }, `${nb("ok")} sur ${passes.length}`), h("span", null, "soirs complets")),
       h("div", { class: "mi" }, h("b", { class: "tnum" }, String(nb("mi"))), h("span", null, "commencés, pas finis")),
       h("div", { class: "ko" }, h("b", { class: "tnum" }, String(nb("ko"))), h("span", null, "sans rien"))),
-    h("p", { class: "petit" }, "✓ séance complète (tous les blocs, et la mission depuis le programme) · ◐ commencée, pas finie · ✗ rien. Touche un jour pour le détail."),
+    h("p", { class: "petit" }, "✓ séance complète (tous les sprints, et la mission depuis le programme) · ◐ commencée, pas finie · ✗ rien. Touche un jour pour le détail."),
     grille,
     !tout ? h("button", { class: "btn fantome petit-btn", type: "button", onclick: (ev) => { tout = true; dessiner(); ev.currentTarget.remove(); } }, "Voir depuis le début") : null,
     det);
@@ -5372,14 +5376,14 @@ function carteIncompris() {
    ============================================================ */
 function vuePlus() {
   const c = S.config; const auj = todayKey();
-  const ligne = (lab, val, action) => h("div", { class: "rangee", style: "justify-content:space-between;border-top:1px solid var(--ligne);padding-top:10px" },
-    h("span", null, h("span", { class: "petit", style: "display:block" }, lab), h("b", null, val)), action ? h("button", { class: "btn petit-btn", type: "button", onclick: action }, "Modifier") : null);
+  const ligne = (lab, val, action, bouton) => h("div", { class: "rangee", style: "justify-content:space-between;border-top:1px solid var(--ligne);padding-top:10px" },
+    h("span", null, h("span", { class: "petit", style: "display:block" }, lab), h("b", null, val)), action ? h("button", { class: "btn petit-btn", type: "button", onclick: action }, bouton || "Modifier") : null);
   const out = [];
   out.push(h("div", { class: "page-titre" }, h("h1", null, "Plus"), h("p", null, "Réglages, épreuves, dates du bac et méthode.")));
 
   out.push(h("section", { class: "carte", "aria-labelledby": "t-profil" }, h("h2", { id: "t-profil", class: "h2" }, "Profil et objectif"),
     ligne("Prénom", c.prenom || "Pas renseigné", formProfil),
-    ligne("Séance du soir", (() => { const nb = nbBlocsDuJour(), sem = semaineMontee(); return `${libelleBlocs(nb)} · ${fmtMin(dureeSeance(nb))} avec les pauses${sem ? ` · montée, semaine ${sem} sur 3` : ""}`; })(), formRythme),
+    ligne("Séance du soir", (() => { const nb = nbBlocsDuJour(), sem = semaineMontee(); return `${libelleBlocs(nb)} · ${fmtMin(dureeSeance(nb))} avec les pauses${sem ? ` · montée, semaine ${sem} sur 3` : ""}`; })(), formRythme, enRythmeCourt() ? "Voir" : "Modifier"),
     ligne("Moyenne générale de l’an dernier", c.moyennePrecedente ? fmtNote(c.moyennePrecedente) : "—", formProfil),
     ligne("Langues vivantes", `${c.lva} · ${c.lvb}`, formProfil)));
 
@@ -5411,7 +5415,7 @@ function vuePlus() {
       [["soir", "Un rendez-vous fixe", `Chaque soir, ${RYTHME_COURT.travail} minutes de travail en sprints de ${RYTHME_COURT.bloc} minutes, avec ${RYTHME_COURT.pause} minutes de pause entre deux : la pause n’est jamais loin. La séance commence par la mission du soir, imposée. La série compte les soirs où tous les sprints et la mission sont faits.`],
        ["chrono", "Le sprint va jusqu’au bout", `Quand une activité est finie avant la fin du sprint, la suivante démarre : cartes, quiz à pièges, explique-le, révision d’un autre chapitre. Les pauses trop longues sont notées.`],
        ["coche", "Après une erreur, on comprend", "Plus de « je ne sais pas » : tu tentes toujours. Après une erreur, tu dis si tu as compris ; si oui, la question revient à la fin pour vérifier ; si non, tu dis ce qui bloque et l’appli t’explique."],
-       ["etoile", `${nomCoco()}, le perroquet`, "Il gagne des plumes pour chaque sprint travaillé, chaque mission, chaque ancienne erreur que tu réussis un autre jour, et chaque « pas compris » expliqué. Jamais pour le temps passé. Il ne perd rien : un soir raté, il s’endort."],
+       ["etoile", `${nomCoco()}, le perroquet`, "Il gagne des plumes pour chaque sprint travaillé, chaque séance complète, chaque mission, chaque ancienne erreur que tu réussis un autre jour, et chaque « pas compris » expliqué. Jamais pour le temps passé. Il ne perd rien : un soir raté, il s’endort."],
        ["cartes", "Se tester plutôt que relire", "Les cartes reviennent après 1, 2, 4, 8 puis 16 jours : la répétition espacée fixe les connaissances."],
        ["courbe", "Alterner les matières", "Le chapitre du soir change selon ton niveau, la date de ta dernière révision et le poids de l’épreuve."],
        ["stylo", "Produire comme au bac", "Les exercices type bac entraînent à rédiger. Chaque erreur va dans le carnet."],
