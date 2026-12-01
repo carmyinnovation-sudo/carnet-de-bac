@@ -328,9 +328,9 @@ textarea.copie {
 .chrono-barre .barre { flex: 1; height: 8px; border-radius: 4px; background: var(--ligne); overflow: hidden; }
 .chrono-barre .barre i { display: block; height: 100%; background: var(--bic); border-radius: 4px; transition: width .5s linear; }
 .etapes { display: flex; gap: 6px; flex-wrap: wrap; }
-.etapes span { font-size: var(--t-xs); padding: 3px 8px; border-radius: 999px; border: 1px solid var(--ligne-forte); color: var(--encre-2); background: var(--feuille); }
-.etapes span.encours { background: var(--bic); color: var(--sur-bic); border-color: var(--bic); }
-.etapes span.fini { text-decoration: line-through; }
+.etapes > span { font-size: var(--t-xs); padding: 3px 8px; border-radius: 999px; border: 1px solid var(--ligne-forte); color: var(--encre-2); background: var(--feuille); }
+.etapes > span.encours { background: var(--bic); color: var(--sur-bic); border-color: var(--bic); }
+.etapes > span.fini { text-decoration: line-through; }
 .pause-zone { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 28px 0 8px; }
 .pause-temps { font-family: var(--f-display); font-size: 4.5rem; font-weight: 700; line-height: 1; color: var(--bic); }
 .pause-temps.depasse { color: var(--rouge); }
@@ -552,9 +552,35 @@ table.tab td.n { text-align: right; font-variant-numeric: tabular-nums; }
 /* ---------- Coco, le perroquet ---------- */
 .coco-avatar { position: relative; display: inline-flex; align-items: flex-end; justify-content: center; flex: none; line-height: 0; }
 .coco-img { height: 100%; width: auto; max-width: 100%; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(26, 36, 64, .18)); user-select: none; -webkit-user-drag: none; }
-.coco-avatar.dort .coco-img { filter: saturate(.3) brightness(.85); }
-.coco-coquille { position: absolute; left: 2%; bottom: -5%; width: 96%; height: auto; }
+.coco-avatar.triste .coco-img, .coco-avatar.faim .coco-img { filter: saturate(.3) brightness(.88); }
+.coco-bol { position: absolute; right: -4%; bottom: -2%; width: 42%; height: auto; }
+.coco-avatar.nid .coco-img { height: 84%; }
+.coco-nid { position: absolute; left: -10%; bottom: -3%; width: 120%; height: auto; }
 .coco-zz { position: absolute; top: -4%; right: -8%; width: 40%; height: auto; color: var(--encre-2); }
+.coco-avatar.vol { animation: coco-vol 1.6s ease-in-out infinite; }
+@keyframes coco-vol { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-5px) rotate(3deg); } }
+/* le voyage du soir : graines → arbre à fruits → nid */
+.voyage { display: flex; flex-direction: column; gap: 4px; width: 100%; }
+.voyage-piste { position: relative; height: 86px; margin: 0 30px; }
+.v-ligne, .v-fait { position: absolute; left: 0; top: 52px; height: 0; border-top: 3px dashed var(--ligne-forte); }
+.v-ligne { right: 0; }
+.v-fait { border-top: 3px solid var(--vert); }
+.v-etape { position: absolute; top: 38px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.v-etape svg { display: block; height: 28px; width: auto; }
+.v-graines { left: 0; } .v-arbre { left: 50%; } .v-nid { left: 100%; }
+.v-lab { font-size: var(--t-xs); line-height: 1.15; color: var(--encre-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.v-couche { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.v-etape.v-nid { z-index: 2; } /* au nid, Coco est dedans : le nid passe devant */
+.v-coco { position: absolute; top: 0; transform: translateX(-50%); transition: left .8s ease; }
+.v-coco.e-manger { top: 8px; }
+.v-coco.e-nid { top: 20px; }
+.voyage-txt { margin: 0; font-size: var(--t-s); color: var(--encre); text-align: center; }
+.pause-zone .voyage { max-width: 420px; }
+/* Coco en direct dans la rangée des sprints */
+.etapes > .coco-mini { display: inline-flex; align-items: center; gap: 4px; padding: 1px 9px 1px 3px; border-color: var(--vert); background: var(--vert-doux); color: var(--vert); }
+.etapes > .coco-mini.e-manger { border-color: var(--orange); background: var(--orange-doux); color: var(--orange); }
+.coco-mini b { font-weight: 700; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .coco-avatar.vol { animation: none; } .v-coco { transition: none; } }
 .coco-tete { display: flex; align-items: center; gap: 14px; }
 .coco-tete > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .coco-tete h2 { margin: 0; }
@@ -3590,6 +3616,8 @@ function actMission(zone, p, ctx) {
   let minuterie = null;
   const ecrireEtat = (travail) => { minuterie = null; Store.ecrire("progres", id, Object.assign({}, etat, { maj: Date.now() }), { travail: travail !== false }); };
   const sauver = (vite, travail) => { clearTimeout(minuterie); if (vite) ecrireEtat(travail); else minuterie = setTimeout(() => ecrireEtat(travail), 1200); };
+  // le jour où chaque case a été remplie : ce sont les graines de Coco ce jour-là (un brouillon d’hier ne compte pas deux fois)
+  const noterJourChamp = (cid) => { etat.jourChamp = Object.assign({}, etat.jourChamp, { [cid]: todayKey() }); };
   const vider2 = () => { const c = zone.closest(".feuille-corps"); if (c) c.scrollTop = 0; };
   ctx.surNettoyage = () => { if (minuterie) { clearTimeout(minuterie); ecrireEtat(); } };
   sauver(true, false); // le contenu imposé est fixé dès l’ouverture (ce n’est pas du travail : pas de plume pour ça)
@@ -3641,6 +3669,7 @@ function actMission(zone, p, ctx) {
             if (c.multiple) { if (choisis.has(lab)) choisis.delete(lab); else choisis.add(lab); } else { choisis.clear(); choisis.add(lab); }
             boutons.forEach((b) => b.setAttribute("aria-pressed", String(choisis.has(b.textContent))));
             etat.reponses[c.id] = c.choix.filter((x) => choisis.has(x)).join(" + ");
+            noterJourChamp(c.id);
             if (msg.textContent) { msg.textContent = ""; el.classList.remove("ko"); }
             sauver(false, false); // un bouton touché, ce n’est pas encore du travail écrit
           } }, lab));
@@ -3650,7 +3679,7 @@ function actMission(zone, p, ctx) {
           return { c, ta: boutons[0], msg, el };
         }
         const majCompte = (v) => { const n = motsDe(v).length; compte.textContent = c.min ? `${n} / ${c.min} mots${c.facultatif ? " (facultatif)" : ""}` : `${n} mots`; };
-        const surSaisie = (e) => { etat.reponses[c.id] = e.target.value; majCompte(e.target.value); if (msg.textContent) { msg.textContent = ""; el.classList.remove("ko"); } sauver(); };
+        const surSaisie = (e) => { etat.reponses[c.id] = e.target.value; noterJourChamp(c.id); majCompte(e.target.value); if (msg.textContent) { msg.textContent = ""; el.classList.remove("ko"); } sauver(); };
         const ta = c.ligne ? h("input", { type: "text", id: "m-" + c.id, autocomplete: "off", placeholder: c.exemple || "", oninput: surSaisie })
           : h("textarea", { id: "m-" + c.id, class: "copie" + (c.long ? "" : " courte"), placeholder: c.exemple || "", oninput: surSaisie });
         ta.value = etat.reponses[c.id] || "";
@@ -3891,11 +3920,14 @@ ICONES_ACT.mission = "stylo";
    une ancienne erreur devenue juste (« il apprend un mot »), et le
    courage de dire « pas compris » en expliquant pourquoi.
    Rien pour le temps passé, les quiz déjà sus ou les activités sautées.
-   Il ne retire jamais rien : un soir raté, il s’endort ; un sprint le réveille.
+   Il ne retire jamais de plumes : un soir raté, il est triste et affamé le lendemain.
+   Chaque soir, un voyage : il mange (1 réponse = 1 graine, 10 pour décoller),
+   vole vers l’arbre à fruits puis rentre (chaque sprint travaillé le fait avancer),
+   et se pose au nid quand la soirée est validée (tous les sprints + la mission).
    Il parle aux moments où Mathieu lâche d’habitude : après une erreur,
    à chaque pause, à la fin de la séance.
    ============================================================ */
-const COCO_NIVEAUX = [[0, "Œuf"], [5, "Poussin"], [25, "Petit perroquet"], [70, "Perroquet"], [150, "Perroquet savant"], [300, "Maître perroquet"], [500, "Perroquet du bac"]];
+const COCO_NIVEAUX = [[0, "Poussin"], [10, "Petit perroquet"], [40, "Perroquet"], [120, "Perroquet savant"], [300, "Maître perroquet"], [600, "Perroquet du bac"]];
 const COCO_PLAFONDS = { bloc: 8, seance: 3, mission: 5, transformee: 10, incompris: 3 }; // plumes par jour, au plus (« pas compris » : 3, pour qu’il ne se farme pas)
 const COCO_MOTIFS = { bloc: "sprint fini", seance: "séance complète", mission: "mission accomplie", transformee: "ancienne erreur maîtrisée", incompris: "« pas compris » expliqué" };
 const etatCoco = () => Object.assign({ plumes: 0, mots: [], journal: [] }, S.progres.get("perroquet") || {});
@@ -3906,12 +3938,58 @@ function niveauCoco(plumes) {
   const suivant = COCO_NIVEAUX[k + 1];
   return { k, nom: COCO_NIVEAUX[k][1], seuil: COCO_NIVEAUX[k][0], suivant: suivant ? { seuil: suivant[0], nom: suivant[1] } : null };
 }
-// endormi : le soir d’hier n’a pas été validé, et aucun vrai sprint (avec du travail dedans) n’est fait aujourd’hui
-function cocoDort() {
+/* ---------- Le voyage du soir ----------
+   Les graines : tout ce qu’il fait vraiment aujourd’hui (une question, une carte, une erreur relue,
+   un « pas compris » expliqué, une case de mission remplie). Recalculé depuis les données : rien ne se perd. */
+const GRAINES_DECOLLAGE = 10;
+// une case écrite : 1 graine par phrase (environ 10 mots), 3 au plus par case ; un choix coché : 1
+const grainesTexte = (v) => { const n = motsDe(v).length; return n ? Math.min(3, Math.max(1, Math.floor(n / 10))) : 0; };
+function grainesDuJour(d) {
+  d = d || todayKey();
+  let n = 0;
+  for (const p of S.progres.values()) {
+    if (!p || p.id === "perroquet") continue;
+    // mission : seulement les cases remplies ce jour-là (un brouillon d’hier ne nourrit pas deux fois)
+    if (p.mission) { for (const [k, j] of Object.entries(p.jourChamp || {})) if (j === d) n += grainesTexte((p.reponses || {})[k]); continue; }
+    if (p.last === d) n++; // une question ou une carte : une fois par jour, même revue dix fois
+  }
+  for (const e of S.erreurs.values()) {
+    if (!e) continue;
+    if (e.revuLe === d) n++;
+    if (e.date === d && (e.source === "incompris" || e.source === "manuel")) n++;
+  }
+  for (const x of S.exercices.values()) if (x && x.date === d && x.source !== "mission") n += grainesTexte(x.reponse);
+  return n;
+}
+// les sprints où il a vraiment travaillé (ceux qui ont rapporté une plume)
+const sprintsTravailles = (d) => (etatCoco().journal || []).filter((j) => j.d === (d || todayKey()) && j.r === "bloc").reduce((a, j) => a + j.n, 0);
+function voyageDuSoir(d) {
+  d = d || todayKey();
+  const graines = grainesDuJour(d), nb = Math.max(1, nbBlocsDuJour(d)), fait = Math.min(sprintsTravailles(d), nb);
+  if (jourValide(d)) return { etape: "nid", p: 1, graines, texte: "Il est rentré au nid, le ventre plein. Bonne nuit !" };
+  if (graines < GRAINES_DECOLLAGE) return { etape: "manger", p: 0, graines, texte: `Il mange : ${graines} / ${GRAINES_DECOLLAGE} graines pour décoller. 1 réponse = 1 graine.` };
+  if (fait >= nb) { const M = missionDuJour(d); return { etape: "retour", p: 0.95, graines, texte: `Il voit le nid : finis ${M && !M.faite ? "la mission" : "la séance"} pour qu’il se pose.` }; }
+  // le vol se partage entre les sprints qui restaient au décollage : l’arbre à mi-chemin, le nid au bout
+  const jour = etatCoco().jour || {};
+  const dec = Math.min(jour.d === d && jour.decolle != null ? jour.decolle : fait, fait);
+  const p = 0.1 + 0.85 * (fait - dec) / Math.max(1, nb - dec);
+  return p < 0.5 ? { etape: "aller", p, graines, texte: "Il a décollé : il vole vers l’arbre à fruits. Chaque sprint le rapproche." }
+    : { etape: "retour", p, graines, texte: "Il a ses fruits : il rentre au nid. Chaque sprint le rapproche." };
+}
+// le décollage est noté une fois (combien de sprints étaient déjà faits) : le vol se cale dessus
+function noterDecollage(d, sprintsAvant) {
+  const e = etatCoco();
+  const jour = e.jour && e.jour.d === d ? Object.assign({}, e.jour) : { d };
+  if (jour.decolle != null) return;
+  jour.decolle = Math.max(0, sprintsAvant);
+  Store.ecrire("progres", "perroquet", Object.assign(e, { jour }));
+}
+// triste et affamé : le soir d’hier n’a pas été validé, et il n’a pas encore assez mangé aujourd’hui.
+// Rien avant le début du voyage (1er déc.) : pas de reproche pour un soir où il n’existait pas.
+function cocoTriste() {
   const auj = todayKey(), hier = addDays(auj, -1);
-  if (hier < premierJourTravail()) return false;
-  const j = etatCoco().jour;
-  return !jourValide(hier) && !(j && j.d === auj && (j.bloc || j.mission));
+  if (hier < RYTHME_COURT.depuis || hier < premierJourTravail()) return false;
+  return !jourValide(hier) && grainesDuJour(auj) < GRAINES_DECOLLAGE;
 }
 function cocoGagner(n, raison, opts) {
   opts = opts || {};
@@ -3943,27 +4021,49 @@ const COCO_REPLIQUES = {
   deuxConnue: ["Deux d’affilée. Respire : la prochaine, tu la connais."],
   deux: ["Deux d’affilée. Respire et continue : c’est exactement là qu’on progresse."],
   rebond: ["Bien rattrapé.", "Et voilà : tu t’es relevé.", "Ça, c’est rebondir."],
-  pause: ["Sprint fini. Lève-toi, TikTok attendra.", "Bien joué. Bois un verre d’eau, je garde ta place.", "Pause ! Pas de vidéo : 3 minutes, ça passe vite, 30 aussi."],
-  pauseVide: ["Pas de plume ce sprint : il faut répondre à quelque chose pour la gagner."],
-  depart: ["Huit minutes. Pas une de plus. Go.", "Juste un sprint, et on souffle.", "Un sprint, une plume. C’est parti."],
-  reveil: ["Bon retour ! Je m’étais endormi. On reprend, sans rancune."],
-  fin: ["Séance finie. Je suis fier de toi.", "C’est ça, le niveau terminale."],
+  pauseVide: ["Rien mangé ce sprint, je n’ai pas bougé : réponds à quelque chose, et j’avance."],
+  depart: ["10 graines pour décoller : chaque réponse en est une. Go.", "Nourris-moi, et on s’envole.", "Une réponse, une graine. C’est parti."],
+  faim: ["J’ai trop faim… Chaque réponse me donne une graine."],
+  reveil: ["Merci, j’avais trop faim. Ça va mieux : je décolle !"],
+  decolle: ["Assez mangé : je décolle !", "10 graines : on s’envole !"],
+  surPlace: ["Je n’ai pas avancé ce sprint. Une vraie réponse, et je repars."],
+  aller: ["Je vole vers l’arbre à fruits.", "L’arbre approche. Continue comme ça."],
+  retour: ["J’ai mes fruits : je rentre au nid.", "Le nid n’est plus très loin."],
+  bonus: ["Je suis déjà au nid. Un sprint bonus, et tu prends de l’avance."],
+  fin: ["Rentré au nid, le ventre plein. Bonne nuit !", "Au nid. Je suis fier de toi."],
   incompris: ["Merci de l’avoir dit : c’est comme ça qu’on finit par comprendre."]
 };
 const cocoDit = (cle) => { const l = COCO_REPLIQUES[cle] || [""]; return l[Math.floor(Math.random() * l.length)]; };
 
 /* ---------- Le portrait ----------
    L’image choisie par Will (perroquet détouré, src/coco.webp, insérée au build).
-   Niveau « œuf » : il sort à peine de sa coquille. Endormi : image éteinte et « z z ». */
+   Triste et affamé : image grise et bol vide. Au nid : posé dans son nid, il dort. En vol : il plane. */
 const COCO_IMG = "data:image/webp;base64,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";
-const COCO_COQUILLE = `<svg class="coco-coquille" viewBox="0 0 100 100" aria-hidden="true"><path d="M12 62 L21 53 L29 62 L38 52 L47 61 L56 51 L65 61 L74 52 L82 62 L89 54 C95 80 80 99 50 99 C20 99 5 80 12 62 Z" fill="#FFF4DA" stroke="#E2C88F" stroke-width="2" stroke-linejoin="round"/><circle cx="30" cy="80" r="4" fill="#9BD4A6"/><circle cx="62" cy="88" r="5" fill="#9BD4A6"/><circle cx="75" cy="71" r="3" fill="#9BD4A6"/></svg>`;
+const COCO_NID = `<svg class="coco-nid" viewBox="0 0 100 40" aria-hidden="true"><path d="M2 6 Q50 62 98 6 Z" fill="#9A6B3A"/><path d="M4 8 Q50 44 96 8" stroke="#6E4823" stroke-width="3" fill="none"/><path d="M10 13 Q50 38 90 13" stroke="#C08A4F" stroke-width="2" fill="none"/><path d="M2 6 Q50 18 98 6" stroke="#6E4823" stroke-width="3" fill="none"/></svg>`;
+const COCO_BOL = `<svg class="coco-bol" viewBox="0 0 40 20" aria-hidden="true"><path d="M2 4 H38 Q36 18 20 18 Q4 18 2 4 Z" fill="#C9CED8" stroke="#8A93A6" stroke-width="1.5"/></svg>`;
 const COCO_ZZ = `<svg class="coco-zz" viewBox="0 0 30 26" aria-hidden="true"><text x="2" y="22" font-size="14" font-weight="700" fill="currentColor" font-family="sans-serif">z</text><text x="15" y="11" font-size="10" font-weight="700" fill="currentColor" font-family="sans-serif">z</text></svg>`;
-function avatarCoco(taille, dort) {
+// etat : "triste", "nid", "vol" ou rien
+function avatarCoco(taille, etat) {
   const t = taille || 40;
-  const oeuf = niveauCoco(etatCoco().plumes || 0).k === 0;
-  const el = h("span", { class: `coco-avatar${dort ? " dort" : ""}${oeuf ? " oeuf" : ""}`, style: `width:${t}px;height:${t}px` });
-  el.innerHTML = `<img class="coco-img" src="${COCO_IMG}" alt="" width="${Math.round(t * 0.8)}" height="${t}" decoding="async" draggable="false">${oeuf ? COCO_COQUILLE : ""}${dort ? COCO_ZZ : ""}`;
+  const el = h("span", { class: `coco-avatar${etat ? " " + etat : ""}`, style: `width:${t}px;height:${t}px` });
+  el.innerHTML = `<img class="coco-img" src="${COCO_IMG}" alt="" width="${Math.round(t * 0.8)}" height="${t}" decoding="async" draggable="false">${etat === "nid" ? COCO_NID + COCO_ZZ : ""}${etat === "triste" ? COCO_BOL : ""}`;
   return el;
+}
+// le trajet du soir : graines → arbre à fruits → nid, et Coco dessus
+const ICONE_GRAINES = `<svg viewBox="0 0 40 24" aria-hidden="true"><ellipse cx="12" cy="16" rx="5" ry="3" fill="#D9A441"/><ellipse cx="20" cy="11" rx="5" ry="3" fill="#E8B85A"/><ellipse cx="28" cy="16" rx="5" ry="3" fill="#C98F2E"/><ellipse cx="20" cy="19" rx="5" ry="3" fill="#D9A441"/></svg>`;
+const ICONE_ARBRE = `<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="17" y="24" width="6" height="14" rx="2" fill="#8B5A2B"/><circle cx="20" cy="17" r="14" fill="#3FA65A"/><circle cx="13" cy="14" r="2.8" fill="#E0453A"/><circle cx="25" cy="10" r="2.8" fill="#E0453A"/><circle cx="24" cy="21" r="2.8" fill="#F29B26"/></svg>`;
+const ICONE_NID = `<svg viewBox="0 0 48 24" aria-hidden="true"><path d="M3 6 Q24 34 45 6 Z" fill="#9A6B3A"/><path d="M5 8 Q24 26 43 8" stroke="#6E4823" stroke-width="2" fill="none"/><path d="M3 6 Q24 13 45 6" stroke="#6E4823" stroke-width="2" fill="none"/></svg>`;
+// opts.texte : la phrase sous le trajet (seulement sur la carte, ailleurs Coco parle déjà) ; opts.triste : Coco gris
+function voyageCoco(v, opts) {
+  v = v || voyageDuSoir(); opts = opts || {};
+  const etape = (cle, ico, lab) => h("span", { class: "v-etape v-" + cle, html: ico + `<span class="v-lab">${lab}</span>` });
+  const pc = `${Math.round(v.p * 1000) / 10}%`;
+  const coco = h("span", { class: "v-coco e-" + v.etape, style: `left:${pc}` }, avatarCoco(34, opts.triste ? "faim" : v.etape === "aller" || v.etape === "retour" ? "vol" : null));
+  const piste = h("div", { class: "voyage-piste", role: "img", "aria-label": v.texte },
+    h("span", { class: "v-ligne" }), h("span", { class: "v-fait", style: `width:${pc}` }),
+    etape("graines", ICONE_GRAINES, v.etape === "manger" ? `${v.graines}/${GRAINES_DECOLLAGE}` : "Manger"), etape("arbre", ICONE_ARBRE, "Les fruits"), etape("nid", ICONE_NID, "Le nid"),
+    h("span", { class: "v-couche" }, coco));
+  return h("div", { class: "voyage" }, piste, opts.texte ? h("p", { class: "voyage-txt" }, v.texte) : null);
 }
 // la plume gagnée, et où elle mène : visible tout de suite, sinon la récompense ne sert à rien
 function ligneGainCoco(gain) {
@@ -3971,17 +4071,14 @@ function ligneGainCoco(gain) {
   return h("p", { class: "coco-gain" }, `🪶 +${pluriel(gain, "plume")} · ${e.plumes || 0} en tout${niv.suivant ? ` · encore ${niv.suivant.seuil - (e.plumes || 0)} pour devenir ${niv.suivant.nom.toLowerCase()}` : ""}`);
 }
 // une bulle : Coco qui parle (petit, dans le quiz et les pauses)
-const bulleCoco = (texte, taille) => h("div", { class: "coco-bulle", role: "note" }, avatarCoco(taille || 48), h("p", null, h("b", null, `${nomCoco()} : `), texte));
+const bulleCoco = (texte, taille, etat) => h("div", { class: "coco-bulle", role: "note" }, avatarCoco(taille || 48, etat), h("p", null, h("b", null, `${nomCoco()} : `), texte));
 
 /* ---------- La carte de Coco (Ce soir) ----------
-   Une seule règle à retenir ; les autres plumes (mission, anciennes erreurs, « pas compris »)
-   se découvrent en les gagnant, avec leur message. */
+   Le voyage du soir d’abord (ce qu’il doit faire maintenant), le niveau en petit dessous. */
 function carteCoco() {
-  const e = etatCoco(), niv = niveauCoco(e.plumes || 0), dort = cocoDort();
-  const vers = niv.suivant ? Math.round(((e.plumes - niv.seuil) / (niv.suivant.seuil - niv.seuil)) * 100) : 100;
+  const e = etatCoco(), niv = niveauCoco(e.plumes || 0), v = voyageDuSoir(), triste = cocoTriste();
   const reste = niv.suivant ? niv.suivant.seuil - (e.plumes || 0) : 0;
   const mots = (e.mots || []).length;
-  const objectif = !niv.suivant ? "Le plus haut niveau : perroquet du bac." : niv.k === 0 ? `Encore ${pluriel(reste, "plume")} pour qu’il sorte de l’œuf.` : `Encore ${pluriel(reste, "plume")} pour devenir ${niv.suivant.nom.toLowerCase()}.`;
   const zoneNom = h("div", { class: "coco-nom" });
   const ouvrirNom = () => {
     const champNom = h("input", { type: "text", id: "nom-coco", maxlength: "20", placeholder: "Coco", autocomplete: "off", "aria-label": "Son nom" });
@@ -3995,13 +4092,15 @@ function carteCoco() {
     champNom.focus();
   };
   if (!e.nom) zoneNom.append(h("button", { class: "btn fantome petit-btn", type: "button", onclick: ouvrirNom }, "Lui donner un nom"));
+  const etatAvatar = triste ? "triste" : v.etape === "nid" ? "nid" : null;
   return h("section", { class: "carte coco-carte", "aria-labelledby": "titre-coco" },
-    h("div", { class: "coco-tete" }, avatarCoco(88, dort),
+    h("div", { class: "coco-tete" }, avatarCoco(88, etatAvatar),
       h("div", null,
         h("h2", { id: "titre-coco" }, `${nomCoco()} · ${niv.nom.toLowerCase()}`),
-        h("p", { class: "coco-regle" }, dort ? "Il dort depuis hier soir. Un sprint le réveille." : "Chaque sprint où tu travailles = 1 plume."),
-        h("div", { class: "barre-niveau", role: "progressbar", "aria-label": "Plumes vers le niveau suivant", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(vers) }, h("i", { style: `width:${vers}%` })),
-        h("p", { class: "petit" }, objectif))),
+        triste ? h("p", { class: "coco-regle" }, "Triste et affamé : il n’a pas mangé hier soir.") : null,
+        h("p", { class: "petit" }, `${pluriel(e.plumes || 0, "plume")}${niv.suivant ? ` · encore ${reste} pour devenir ${niv.suivant.nom.toLowerCase()}` : " · le plus haut niveau"}`))),
+    h("p", { class: "petit", style: "margin:2px 0 -4px" }, "Ce soir avec " + nomCoco()),
+    voyageCoco(v, { texte: true, triste }),
     mots ? h("p", { class: "petit" }, `Il connaît ${pluriel(mots, "mot")} : tes anciennes erreurs, maintenant sues.`) : null,
     e.nom ? null : zoneNom);
 }
@@ -4014,7 +4113,8 @@ function carteCocoSuivi() {
   return h("section", { class: "carte large", "aria-labelledby": "t-coco" },
     h("div", { class: "carte-titre" }, h("h2", { id: "t-coco" }, `${nomCoco()}, le perroquet`)),
     h("div", { class: "coco-tete" }, avatarCoco(64),
-      h("p", null, `${niv.nom} · ${pluriel(e.plumes || 0, "plume")}. Cette semaine : ${parMotif.length ? parMotif.map(([k, n]) => `${n} pour ${COCO_MOTIFS[k]}`).join(", ") : "aucune plume"}.`)),
+      h("div", null, h("p", null, `${niv.nom} · ${pluriel(e.plumes || 0, "plume")}. Cette semaine : ${parMotif.length ? parMotif.map(([k, n]) => `${n} pour ${COCO_MOTIFS[k]}`).join(", ") : "aucune plume"}.`),
+        h("p", { class: "petit" }, `Ce soir : ${voyageDuSoir().texte}${cocoTriste() ? " (triste et affamé : la séance d’hier n’a pas été faite)" : ""}`))),
     (e.mots || []).length ? h("div", null, h("p", { class: "petit" }, `${pluriel(e.mots.length, "ancienne erreur", "anciennes erreurs")} maintenant ${e.mots.length > 1 ? "sues" : "sue"} :`),
       h("ul", { class: "liste-corrige" }, e.mots.slice(-8).reverse().map((m) => h("li", null, `${m.q} → ${m.r}`)))) : h("p", { class: "petit" }, "Pas encore d’ancienne erreur maîtrisée : elles comptent quand il réussit, un autre jour, une question ratée."));
 }
@@ -4243,6 +4343,12 @@ function lancerSoiree(opts) {
       duesFait: false, encours: null, derniere: null, sorties: 0, decroches: 0, quitteA: null
     };
   }
+  // le voyage de Coco au début de la séance : pour fêter, en pause, le décollage et la fin de sa faim
+  if (etat.etapeVoyage == null) {
+    etat.etapeVoyage = voyageDuSoir(etat.date).etape;
+    etat.tristeAuDebut = cocoTriste();
+    if (etat.etapeVoyage === "aller" || etat.etapeVoyage === "retour") noterDecollage(etat.date, sprintsTravailles(etat.date));
+  }
   const somme = (t) => t.reduce((a, b) => a + b, 0);
   const chrono = new Chrono();
   chrono.debut = etat.debut;
@@ -4252,7 +4358,7 @@ function lancerSoiree(opts) {
   chrono.surRetour = (ms) => demanderRetour(chrono, ms, plafondRetour());
   chrono.crediter(somme(etat.msBlocs) + (etat.phase === "bloc" ? etat.msEnCours || 0 : 0));
   let debutBlocMs = somme(etat.msBlocs), chronoLance = false, alerte = false, jeton = 0, tours = 0;
-  let inter = null, nettoyage = null, verrou = null, pauseEls = null, f = null, barre = null, chips = null;
+  let inter = null, nettoyage = null, verrou = null, pauseEls = null, f = null, barre = null, chips = null, pastille = null;
 
   const blocActuel = () => etat.plan.blocs[Math.min(etat.iBloc, etat.plan.blocs.length - 1)];
   const dureeBloc = (b) => (b || blocActuel()).duree || DUREE_BLOC;   // minutes
@@ -4304,9 +4410,20 @@ function lancerSoiree(opts) {
     if (nettoyage) { nettoyage(); nettoyage = null; }
   };
 
+  // Coco en direct pendant la séance : ses graines, puis son vol
+  const majPastille = () => {
+    if (!pastille) return;
+    const v = voyageDuSoir(etat.date), nom = nomCoco();
+    const t = v.etape === "manger" ? `${nom} : ${v.graines}/${GRAINES_DECOLLAGE} graines` : v.etape === "nid" ? `${nom} au nid` : v.etape === "aller" ? `${nom} vole` : `${nom} rentre`;
+    if (pastille.dataset.t === t) return;
+    pastille.dataset.t = t; pastille.className = "coco-mini e-" + v.etape;
+    pastille.lastChild.textContent = t;
+  };
   const majChips = () => {
     if (!chips) return;
-    vider(chips).append(...etat.plan.blocs.map((b, k) => h("span", { class: k < etat.msBlocs.length ? "fini" : k === etat.iBloc && etat.phase === "bloc" ? "encours" : "" }, `${k + 1}. ${ROLES_BLOC[b.role].court}`)));
+    if (!pastille) pastille = h("span", { class: "coco-mini", role: "status" }, avatarCoco(18), h("b", null, ""));
+    vider(chips).append(...etat.plan.blocs.map((b, k) => h("span", { class: k < etat.msBlocs.length ? "fini" : k === etat.iBloc && etat.phase === "bloc" ? "encours" : "" }, `${k + 1}. ${ROLES_BLOC[b.role].court}`)), pastille);
+    majPastille();
   };
   function tick() {
     if (!barre) return;
@@ -4326,7 +4443,9 @@ function lancerSoiree(opts) {
       barre.lab.textContent = etat.phase === "bilan" ? "Bilan" : `${Mot} ${Math.min(etat.iBloc + 1, etat.plan.nb)}/${etat.plan.nb}`;
       barre.temps.textContent = etat.phase === "bilan" ? fmtMin(Math.round(somme(etat.msBlocs) / 60000)) : fmtChrono(dureeBloc() * 60000);
     }
-    if (++tours % 10 === 0) sauver();
+    tours++;
+    if (tours % 4 === 0) majPastille();
+    if (tours % 10 === 0) sauver();
   }
 
   const arreter = async () => {
@@ -4350,6 +4469,13 @@ function lancerSoiree(opts) {
     return true;
   };
 
+  const bulleAvant = () => {
+    const v = voyageDuSoir(etat.date);
+    if (cocoTriste()) return bulleCoco(cocoDit("faim"), 48, "triste");
+    if (v.etape === "manger") return bulleCoco(cocoDit("depart"), 48);
+    if (v.etape === "nid") return bulleCoco(cocoDit("bonus"), 48, "nid");
+    return bulleCoco(cocoDit(v.etape), 48, "vol");
+  };
   const ecranAvant = () => {
     const nb = etat.plan.nb;
     const rituel = ["TikTok fermé, notifications coupées (mode Ne pas déranger)", "Cahier, cours et stylo devant moi", "Pendant les pauses, je me lève : pas de TikTok"];
@@ -4364,7 +4490,7 @@ function lancerSoiree(opts) {
       h("p", null, h("b", null, "Avant de commencer (30 secondes) :")),
       h("div", { class: "carte" }, rituel.map((r) => h("label", { class: "case" }, h("input", { type: "checkbox" }), h("span", null, r)))),
       bandeau("info", `${dureeBloc(etat.plan.blocs[0]) < DUREE_BLOC ? `Des sprints courts : ${dureeBloc(etat.plan.blocs[0])} minutes, puis ${dureePause()} minutes de pause. La pause n’est jamais loin.` : `Chaque bloc dure ${DUREE_BLOC} minutes.`} Quand une activité est finie, la suivante démarre. Le chrono se met en pause si tu quittes l’appli, et les pauses trop longues sont notées.`),
-      bulleCoco(cocoDort() ? cocoDit("reveil") : cocoDit("depart"), 48),
+      bulleAvant(),
       h("button", { class: "btn grand primaire", type: "button", onclick: () => { preparerSon(); demarrerBloc(false); } }, icone("lecture"), "C’est parti"));
   };
   const ecranReprise = () => {
@@ -4379,7 +4505,8 @@ function lancerSoiree(opts) {
 
   function demarrerBloc(reprise) {
     etat.phase = "bloc"; alerte = false;
-    if (!reprise) { etat.iFile = 0; etat.kRempl = 0; etat.msEnCours = 0; etat.encours = null; etat.travailBloc = false; }
+    if (!reprise) { etat.iFile = 0; etat.kRempl = 0; etat.msEnCours = 0; etat.encours = null; etat.travailBloc = false; etat.grainesDebut = null; }
+    if (etat.grainesDebut == null) etat.grainesDebut = grainesDuJour(etat.date); // ce que Coco aura mangé pendant ce sprint
     if (!reprise || etat.ecrituresDebut == null || etat.ecrituresDebut > (S.nbEcritures || 0)) etat.ecrituresDebut = S.nbEcritures || 0;
     if (!chronoLance) { chrono.demarrer(); chronoLance = true; } else { chrono.manuel = false; chrono.reprendre(); }
     debutBlocMs = chrono.ms() - (reprise ? etat.msEnCours || 0 : 0);
@@ -4455,11 +4582,17 @@ function lancerSoiree(opts) {
   function finBloc() {
     jeton++;
     // une plume si le sprint contient du vrai travail (une réponse, une carte, un mot écrit dans la mission)
-    const dormait = cocoDort();
     majTravail();
     const travaille = !!etat.travailBloc;
     etat.plume = travaille ? cocoGagner(1, "bloc", { silencieux: true }) : 0;
-    etat.reveil = dormait && travaille;
+    // le voyage : ce qu’il a mangé pendant ce sprint, a-t-il décollé, sa faim d’hier est-elle passée ?
+    etat.grainesSprint = Math.max(0, grainesDuJour(etat.date) - (etat.grainesDebut ?? grainesDuJour(etat.date)));
+    const v = voyageDuSoir(etat.date);
+    etat.decolle = etat.etapeVoyage === "manger" && v.etape !== "manger" && v.etape !== "nid";
+    if (etat.decolle) noterDecollage(etat.date, sprintsTravailles(etat.date) - (etat.plume ? 1 : 0));
+    etat.etapeVoyage = v.etape;
+    etat.reveil = !!etat.tristeAuDebut && !cocoTriste();
+    if (etat.reveil) etat.tristeAuDebut = false;
     etat.msBlocs.push(Math.max(0, msBloc()));
     etat.encours = null; alerte = false;
     chrono.pauser(); chrono.manuel = true; lacherEcran();
@@ -4476,10 +4609,14 @@ function lancerSoiree(opts) {
     const temps = h("div", { class: "pause-temps tnum" }, fmtChrono(dureePause() * 60000));
     const msg = h("p", { class: "pause-msg" }, `Lève-toi, bois de l’eau, regarde par la fenêtre. Pas de TikTok : ${pluriel(dureePause(), "minute")} de vidéos deviennent vite 30.`);
     const bouton = h("button", { class: "btn grand", type: "button", onclick: () => finirPause(false) }, "Reprendre maintenant");
+    const v = voyageDuSoir(etat.date), triste = cocoTriste();
+    const dit = etat.reveil ? cocoDit("reveil") : etat.decolle ? cocoDit("decolle")
+      : v.etape === "manger" ? (etat.grainesSprint ? `Miam. Encore ${pluriel(GRAINES_DECOLLAGE - v.graines, "graine")} et je décolle.` : cocoDit("pauseVide"))
+        : v.etape === "nid" ? cocoDit("bonus") : etat.plume ? cocoDit(v.etape) : cocoDit("surPlace");
     vider(f.corps).append(h("div", { class: "pause-zone" },
       h("div", { class: "petit" }, `Pause ${etat.iBloc + 1} sur ${etat.plan.nb - 1} · ${MOT} ${etat.iBloc + 1} terminé`),
-      bulleCoco(etat.reveil ? cocoDit("reveil") : etat.plume ? cocoDit("pause") : cocoDit("pauseVide"), 56),
-      etat.plume ? ligneGainCoco(etat.plume) : null,
+      bulleCoco(dit, 56, triste ? "triste" : v.etape === "aller" || v.etape === "retour" ? "vol" : v.etape === "nid" ? "nid" : null),
+      voyageCoco(v, { triste }),
       temps, msg,
       h("p", { class: "sous" }, `Ensuite : ${MOT} ${etat.iBloc + 2} · ${titreDuBloc(suivant, etat.date)}${CHAP[suivant.chap] && suivant.role !== "mission" ? ` (${CHAP[suivant.chap].court})` : ""}`),
       bouton));
@@ -4514,8 +4651,7 @@ function lancerSoiree(opts) {
     let concentration = null, tiktok = (S.jours.get(todayKey()) || {}).tiktok ?? null, commentaire = "";
     vider(f.corps).append(
       h("h3", { class: "h2" }, etat.bonus ? `${Mot} bonus terminé` : "Bilan de la soirée"),
-      etat.plume ? bulleCoco(`Dernier ${MOT} : une plume de plus. Deux questions, et c’est fini.`, 48) : null,
-      etat.plume ? ligneGainCoco(etat.plume) : null,
+      bulleCoco(`Dernier ${MOT} fini. Deux questions, et c’est fini.`, 48),
       h("label", { class: "champ" }, "Ta concentration ce soir"),
       choixUnique([[1, "Très dispersé"], [2, "Dispersé"], [3, "Moyen"], [4, "Concentré"], [5, "À fond"]], null, (v) => { concentration = Number(v); }),
       h("label", { class: "champ" }, "Ton temps TikTok aujourd’hui", h("span", { class: "aide" }, "Regarde « Temps d’écran » (iPhone) ou « Bien-être numérique » (Android).")),
@@ -4535,12 +4671,14 @@ function lancerSoiree(opts) {
     const M = missionDuJour(etat.date);
     const dep = somme(etat.pauses.map((x) => x.depasse || 0));
     const minutes = Math.round(somme(etat.msBlocs) / 60000);
-    const plumesSeance = ok ? cocoGagner(3, "seance", { silencieux: true }) : 0; // une fois par soir (plafond du jour)
+    if (ok) cocoGagner(3, "seance", { silencieux: true }); // une fois par soir (plafond du jour)
+    const plumesSoir = (etatCoco().journal || []).filter((j) => j.d === etat.date).reduce((a, j) => a + j.n, 0);
     vider(f.corps).append(
-      bulleCoco(plumesSeance ? `${cocoDit("fin")} +${plumesSeance} plumes pour la séance complète.` : ok ? cocoDit("fin")
-        : M && !M.faite && faits >= prevus ? "Il ne manque que la mission : un sprint bonus ce soir, ou elle passe en premier demain. Ton brouillon t’attend."
-          : "Pas fini ce soir. Rien n’est perdu : demain, on reprend là où tu t’es arrêté.", 64),
-      plumesSeance ? ligneGainCoco(plumesSeance) : null,
+      ok ? bulleCoco(cocoDit("fin"), 64, "nid")
+        : M && !M.faite && faits >= prevus ? bulleCoco("Je vois le nid, mais il manque la mission : un sprint bonus ce soir, ou elle passe en premier demain. Ton brouillon t’attend.", 64, "vol")
+          : bulleCoco(`Pas rentré au nid ce soir. Demain, j’aurai faim : ${GRAINES_DECOLLAGE} graines, et je repars.`, 64),
+      voyageCoco(voyageDuSoir(etat.date)),
+      plumesSoir ? ligneGainCoco(plumesSoir) : null,
       h("div", { class: "tampon-zone" },
         h("div", { class: "tampon" + (ok ? "" : " bleu") }, ok ? "Validé" : `${faits}/${prevus}`),
         h("p", null, etat.bonus ? `${Mot} bonus : ${fmtMin(minutes)} de plus, ${fmtMin(auj)} ce soir.` : `${pluriel(faits, MOT)} sur ${prevus} · ${fmtMin(auj)} de travail ce soir.`),
@@ -5474,7 +5612,7 @@ function vuePlus() {
       [["soir", "Un rendez-vous fixe", `Chaque soir, ${RYTHME_COURT.travail} minutes de travail en sprints de ${RYTHME_COURT.bloc} minutes, avec ${RYTHME_COURT.pause} minutes de pause entre deux : la pause n’est jamais loin. La séance commence par la mission du soir, imposée. La série compte les soirs où tous les sprints et la mission sont faits.`],
        ["chrono", "Le sprint va jusqu’au bout", `Quand une activité est finie avant la fin du sprint, la suivante démarre : cartes, quiz à pièges, explique-le, révision d’un autre chapitre. Les pauses trop longues sont notées.`],
        ["coche", "Après une erreur, on comprend", "Plus de « je ne sais pas » : tu tentes toujours. Après une erreur, tu dis si tu as compris ; si oui, la question revient à la fin pour vérifier ; si non, tu dis ce qui bloque et l’appli t’explique."],
-       ["etoile", `${nomCoco()}, le perroquet`, "Il gagne des plumes pour chaque sprint travaillé, chaque séance complète, chaque mission, chaque ancienne erreur que tu réussis un autre jour, et chaque « pas compris » expliqué. Jamais pour le temps passé. Il ne perd rien : un soir raté, il s’endort."],
+       ["etoile", `${nomCoco()}, le perroquet`, "Chaque soir, un voyage : il mange (1 réponse = 1 graine, 10 pour décoller), vole vers l’arbre à fruits puis rentre (chaque sprint travaillé le fait avancer), et se pose au nid quand la soirée est validée. Un soir raté : le lendemain, il est triste et affamé jusqu’à ses 10 graines. Ses plumes, elles, ne se perdent jamais : sprints travaillés, séance complète, mission, ancienne erreur réussie, « pas compris » expliqué."],
        ["cartes", "Se tester plutôt que relire", "Les cartes reviennent après 1, 2, 4, 8 puis 16 jours : la répétition espacée fixe les connaissances."],
        ["courbe", "Alterner les matières", "Le chapitre du soir change selon ton niveau, la date de ta dernière révision et le poids de l’épreuve."],
        ["stylo", "Produire comme au bac", "Les exercices type bac entraînent à rédiger. Chaque erreur va dans le carnet."],
@@ -5558,7 +5696,7 @@ rendre();
 Store.init();
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
 // Accès réservé aux tests automatisés (navigateur piloté) : rien n’est exposé sur un vrai téléphone
-if (navigator.webdriver) window.__carnet = { questionsDuChap, choisirQuestions, ouvrirChapitre, ouvrirActivite, Store, S, missionDuJour, programmeSemaine, missionsAttendues, prochaineMissionN, planSeance, jourValide, questionsRatees, choisirContenu, cocoGagner, etatCoco, DOCUMENTS, TEXTES_PHILO, RECRE };
+if (navigator.webdriver) window.__carnet = { questionsDuChap, choisirQuestions, ouvrirChapitre, ouvrirActivite, Store, S, missionDuJour, programmeSemaine, missionsAttendues, prochaineMissionN, planSeance, jourValide, questionsRatees, choisirContenu, cocoGagner, etatCoco, voyageDuSoir, grainesDuJour, cocoTriste, DOCUMENTS, TEXTES_PHILO, RECRE };
 
 })();
 </script>
