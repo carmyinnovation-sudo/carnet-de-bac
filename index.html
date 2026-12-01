@@ -600,7 +600,6 @@ const DATES_CLES = [
   { date: "2027-07-06", fin: null,         titre: "Résultats du bac", type: "bac" }
 ];
 const DATE_PHILO = "2027-06-14";
-const DATE_SPE = "2027-06-16";
 
 /* Types d’erreurs du carnet */
 const ERREUR_TYPES = [
@@ -2475,17 +2474,6 @@ function chapitreDuSoir() {
   try { localStorage.setItem("carnet.chapSoir", JSON.stringify({ date: auj, id: choisi.id })); } catch (e) { /* ignoré */ }
   return choisi;
 }
-function typeExercicePour(mat) {
-  return { hggsp: "hggsp-dissert", philo: "philo-dissert", go: "go-jury" }[mat];
-}
-const POURQUOI = {
-  cartes: "Se tester fait retenir bien plus que relire : c’est l’effet test.",
-  quiz: "Le quiz montre ce que tu crois savoir… et ce que tu sais vraiment.",
-  exercice: "Le bac note des copies : il faut s’entraîner à produire, pas seulement à apprendre.",
-  explique: "Si tu sais l’expliquer simplement, tu l’as compris. Sinon, tu sais quoi revoir.",
-  erreurs: "Relire ses erreurs, c’est ce qui évite de les refaire le jour J.",
-  bilan: "Deux questions pour garder la trace de ta soirée."
-};
 /* ---------- Séance en blocs ----------
    Depuis le 1er décembre 2026 : des sprints de 8 min et 3 min de pause, jusqu’à 45 min
    de travail (5 sprints de 8 min, puis un dernier de 5 min) : la pause n’est jamais loin.
@@ -2548,15 +2536,6 @@ function chapitreDuSoirMat(mat) {
   try { localStorage.setItem("carnet.chapSoirMat", JSON.stringify(memo)); } catch (e) { /* ignoré */ }
   return c;
 }
-function changerChapitreMat(mat) {
-  const actuel = chapitreDuSoirMat(mat), liste = classementMat(mat);
-  if (!liste.length) return;
-  const i = liste.findIndex((c) => actuel && c.id === actuel.id);
-  const memo = lireMemoChap(); memo[mat] = liste[(i + 1) % liste.length].id;
-  try { localStorage.setItem("carnet.chapSoirMat", JSON.stringify(memo)); } catch (e) { /* ignoré */ }
-  planifierRendu();
-}
-
 const ROLES_BLOC = {
   apprendre: { nom: "Apprendre", court: "Apprendre", detail: "cartes, explique-le, quiz à pièges" },
   entrainer: { nom: "S’entraîner", court: "S’entraîner", detail: "erreurs, quiz à pièges, révision d’un autre chapitre" },
@@ -2582,37 +2561,10 @@ function planSeance(nb, opts) {
   const revP = P ? [...new Set([P.id, ...autres("philo", P, 1), ...(CHAP["ph-reperes"] ? ["ph-reperes"] : [])])] : [];
   const Y = revH[1] || (X && X.id);
   const bloc = (role, mat, chap, file, revisions) => ({ role, mat, chap, file, revisions, titre: `${MATIERES[mat].nom} · ${ROLES_BLOC[role].nom}` });
-  const A = () => bloc("apprendre", "hggsp", X.id, [["dues"], ["cartes", X.id], ["explique", X.id], ["quiz", X.id]], revH);
-  const E = () => bloc("entrainer", "hggsp", X.id, [["dues"], ["erreurs"], ["quiz", X.id], ["quiz", Y], ["explique", Y]], [Y, ...revH]);
-  const H2 = () => bloc("hggsp2", "hggsp", X.id, [["dues"], ["cartes", X.id], ["quiz", X.id], ["explique", X.id]], revH);
-  const Ph = () => bloc("philo", "philo", P.id, [["dues"], ["cartes", P.id], ["quiz", P.id], ["explique", P.id]], revP);
-  // la mission du soir (imposée) passe toujours en premier ; un bloc bonus la continue si elle n’est pas finie
+  // la mission du soir (imposée) passe toujours en premier ; un sprint bonus la continue si elle n’est pas finie
   const M = missionDuJour();
   const avecMission = M && (!opts.bonus || !M.faite);
-  if (enRythmeCourt()) return planSprints(nb, opts, { X, P, revH, revP, Y, M, avecMission, bloc });
-  let blocs = [];
-  if (avecMission) {
-    const def = MISSIONS[M.type], chapM = chapitreMission(M) || (def.mat === "philo" ? P && P.id : X && X.id);
-    const nbM = opts.bonus ? 1 : Math.min(def.blocs, nb);
-    for (let k = 1; k <= nbM; k++) {
-      const suite = k < def.blocs && !opts.bonus ? [] : def.mat === "philo" ? [["quiz", chapM], ["explique", chapM]] : M.type === "quiz" ? [["explique", chapM]] : [["quiz", chapM], ["explique", chapM]];
-      blocs.push({ role: "mission", mat: def.mat, chap: chapM, mission: M.type, file: [["mission"], ...suite],
-        revisions: def.mat === "philo" ? [chapM, ...revP.filter((c) => c !== chapM)] : [chapM, ...revH.filter((c) => c !== chapM)],
-        titre: M.faite ? `Suite de la mission · ${CHAP[chapM] ? CHAP[chapM].court : def.court}` : `Mission · ${titreMission(M)}${def.blocs > 1 && !opts.bonus ? ` (${k}/${def.blocs})` : ""}`,
-        detail: M.faite ? "mission accomplie : quiz et explique-le sur son chapitre" : def.detail });
-    }
-    const reste = nb - blocs.length;
-    if (reste > 0) {
-      if (def.mat === "philo") blocs.push(...(X ? [A, E, H2] : [Ph, Ph, Ph]).slice(0, reste).map((f) => f()));
-      else if (P) blocs.push(...(X ? [A, E] : []).slice(0, reste - 1).map((f) => f()), Ph());
-      else if (X) blocs.push(...[A, E, E].slice(0, reste).map((f) => f()));
-    }
-  } else if (opts.bonus) blocs = X ? [E()] : P ? [Ph()] : [];
-  // soir sans mission (dimanche libre, avant le programme) : cartes et quiz, pas d’exercice au choix
-  else if (X && P) blocs = nb >= 4 ? [A(), E(), H2(), Ph()] : nb === 3 ? [A(), E(), Ph()] : nb === 2 ? [H2(), Ph()] : [E()];
-  else if (X) blocs = [A(), E(), H2(), E()].slice(0, nb);
-  else if (P) blocs = Array.from({ length: nb }, Ph);
-  return { nb: blocs.length, blocs, chapH: X, chapP: P, duree: dureeSeance(blocs.length), mission: M };
+  return planSprints(nb, opts, { X, P, revH, revP, Y, M, avecMission, bloc });
 }
 
 // Rythme court : 6 sprints de 8 min (le dernier de 5), un sprint = une activité ou presque
@@ -2810,7 +2762,6 @@ function noterIncompris(x, res, donnee, source) {
 function actCartes(zone, p, ctx) {
   let paquet = p.mode === "chap" ? paquetChapitre(p.chap) : cartesDues().slice(0, 25);
   let i = 0, ok = 0, ko = 0, ratees = [], rattrapage = false;
-  const chapNom = p.chap ? CHAP[p.chap].court : null;
   if (!paquet.length) {
     vider(zone).append(
       h("div", { class: "vide" }, icone("coche"), h("b", null, p.mode === "chap" ? "Toutes les cartes de ce chapitre sont à jour." : "Aucune carte à revoir aujourd’hui."),
@@ -3456,13 +3407,14 @@ function afficherFin(zone, minutes, resume, fermer) {
 }
 
 /* ============================================================
-   LE PROGRAMME DE LA SEMAINE : une mission imposée chaque soir
-   Lun étude de documents · Mar quiz à pièges + erreurs · Mer dissertation
-   Jeu étude de documents · Ven quiz + erreurs · Sam philo · Dim rattrapage
+   LE PROGRAMME : une mission imposée chaque soir, du lundi au samedi
+   Dans l’ordre : étude de documents (l’enquête), quiz à pièges + erreurs,
+   dissertation, étude de documents, quiz + erreurs, philo. Le dimanche :
+   pas de mission, sauf rattrapage d’une mission en retard.
    La mission ouvre la séance, ne se saute pas et ne se change pas.
    Ratée, elle passe en premier le lendemain : le programme glisse d’un
    jour, les missions ne s’empilent jamais (une seule par soir).
-   Le brouillon est gardé à chaque frappe : rien ne se perd si le bloc
+   Le brouillon est gardé à chaque frappe : rien ne se perd si le sprint
    se termine ou si l’appli est fermée.
    ============================================================ */
 const PROGRAMME_DEBUT = "2026-11-30";
@@ -3635,7 +3587,7 @@ function actMission(zone, p, ctx) {
   etat.contenu = etat.contenu || M.contenu;
   let minuterie = null;
   const ecrireEtat = (travail) => { minuterie = null; Store.ecrire("progres", id, Object.assign({}, etat, { maj: Date.now() }), { travail: travail !== false }); };
-  const sauver = (vite, travail) => { clearTimeout(minuterie); if (vite) ecrireEtat(travail); else minuterie = setTimeout(ecrireEtat, 1200); };
+  const sauver = (vite, travail) => { clearTimeout(minuterie); if (vite) ecrireEtat(travail); else minuterie = setTimeout(() => ecrireEtat(travail), 1200); };
   const vider2 = () => { const c = zone.closest(".feuille-corps"); if (c) c.scrollTop = 0; };
   ctx.surNettoyage = () => { if (minuterie) { clearTimeout(minuterie); ecrireEtat(); } };
   sauver(true, false); // le contenu imposé est fixé dès l’ouverture (ce n’est pas du travail : pas de plume pour ça)
@@ -3688,7 +3640,7 @@ function actMission(zone, p, ctx) {
             boutons.forEach((b) => b.setAttribute("aria-pressed", String(choisis.has(b.textContent))));
             etat.reponses[c.id] = c.choix.filter((x) => choisis.has(x)).join(" + ");
             if (msg.textContent) { msg.textContent = ""; el.classList.remove("ko"); }
-            sauver();
+            sauver(false, false); // un bouton touché, ce n’est pas encore du travail écrit
           } }, lab));
           const el = h("div", { class: "champ-mission" }, groupe,
             h("p", { class: "champ" }, h("b", null, c.label), c.aide ? h("span", { class: "aide" }, c.aide) : null),
@@ -3965,22 +3917,22 @@ function cocoGagner(n, raison, opts) {
   const jour = e.jour && e.jour.d === auj ? Object.assign({}, e.jour) : { d: auj };
   const deja = jour[raison] || 0;
   const gain = Math.max(0, Math.min(n, (COCO_PLAFONDS[raison] ?? 99) - deja));
-  if (!gain) return 0;
+  if (!gain && !opts.mot) return 0; // plafond du jour atteint (mais un mot appris se garde quand même)
   jour[raison] = deja + gain;
   const avant = niveauCoco(e.plumes || 0);
   e.plumes = (e.plumes || 0) + gain; e.jour = jour;
-  e.journal = [...(e.journal || []), { d: auj, n: gain, r: raison }].slice(-120);
+  if (gain) e.journal = [...(e.journal || []), { d: auj, n: gain, r: raison }].slice(-120);
   if (opts.mot) e.mots = [...(e.mots || []).filter((m) => m.id !== opts.mot.id), opts.mot].slice(-300);
   Store.ecrire("progres", "perroquet", e);
   const apres = niveauCoco(e.plumes);
   if (apres.k > avant.k) toast(`🦜 ${nomCoco()} devient ${apres.nom.toLowerCase()} !`);
-  else if (!opts.silencieux) toast(`🪶 +${gain} plume${gain > 1 ? "s" : ""} · ${COCO_MOTIFS[raison] || raison}`);
+  else if (!opts.silencieux && gain) toast(`🪶 +${gain} plume${gain > 1 ? "s" : ""} · ${COCO_MOTIFS[raison] || raison}`);
   return gain;
 }
 // une question ratée un autre jour, maintenant juste : Coco apprend un mot
 function cocoTransformee(x) {
-  cocoGagner(2, "transformee", { mot: { id: x.id || x.q, q: x.q, r: String(x.r), d: todayKey() }, silencieux: true });
-  toast(`🦜 Ancienne erreur maîtrisée : ${nomCoco()} apprend un mot ! +2 plumes`);
+  const g = cocoGagner(2, "transformee", { mot: { id: x.id || x.q, q: x.q, r: String(x.r), d: todayKey() }, silencieux: true });
+  toast(`🦜 Ancienne erreur maîtrisée : ${nomCoco()} apprend un mot !${g ? ` +${pluriel(g, "plume")}` : ""}`);
 }
 
 /* ---------- Ce qu’il dit ---------- */
@@ -4576,7 +4528,9 @@ function lancerSoiree(opts) {
     const minutes = Math.round(somme(etat.msBlocs) / 60000);
     const plumesSeance = ok ? cocoGagner(3, "seance", { silencieux: true }) : 0; // une fois par soir (plafond du jour)
     vider(f.corps).append(
-      bulleCoco(plumesSeance ? `${cocoDit("fin")} +${plumesSeance} plumes pour la séance complète.` : ok ? cocoDit("fin") : "Pas fini ce soir. Rien n’est perdu : demain, on reprend là où tu t’es arrêté.", 64),
+      bulleCoco(plumesSeance ? `${cocoDit("fin")} +${plumesSeance} plumes pour la séance complète.` : ok ? cocoDit("fin")
+        : M && !M.faite && faits >= prevus ? "Il ne manque que la mission : un sprint bonus ce soir, ou elle passe en premier demain. Ton brouillon t’attend."
+          : "Pas fini ce soir. Rien n’est perdu : demain, on reprend là où tu t’es arrêté.", 64),
       plumesSeance ? ligneGainCoco(plumesSeance) : null,
       h("div", { class: "tampon-zone" },
         h("div", { class: "tampon" + (ok ? "" : " bleu") }, ok ? "Validé" : `${faits}/${prevus}`),
@@ -5479,7 +5433,7 @@ function vuePlus() {
 
   out.push(h("section", { class: "carte", "aria-labelledby": "t-profil" }, h("h2", { id: "t-profil", class: "h2" }, "Profil et objectif"),
     ligne("Prénom", c.prenom || "Pas renseigné", formProfil),
-    ligne("Séance du soir", (() => { const nb = nbBlocsDuJour(), sem = semaineMontee(); return `${libelleBlocs(nb)} · ${fmtMin(dureeSeance(nb))} avec les pauses${sem ? ` · montée, semaine ${sem} sur 3` : ""}`; })(), formRythme, enRythmeCourt() ? "Voir" : "Modifier"),
+    ligne("Séance du soir", (() => { const nb = nbBlocsDuJour(), sem = semaineMontee(); return `${libelleBlocs(nb)} · ${fmtMin(dureeSeance(nb))} avec les pauses${sem ? ` · montée, semaine ${sem} sur 3` : ""}`; })(), formRythme, "Voir"),
     ligne("Moyenne générale de l’an dernier", c.moyennePrecedente ? fmtNote(c.moyennePrecedente) : "—", formProfil),
     ligne("Langues vivantes", `${c.lva} · ${c.lvb}`, formProfil)));
 
@@ -5547,28 +5501,11 @@ function formProfil() {
   } });
 }
 function formRythme() {
-  if (enRythmeCourt()) {
-    ouvrirFeuille({ titre: "Séance du soir", construire: (f) => {
-      f.corps.append(
-        h("p", null, `Chaque soir : ${RYTHME_COURT.travail} minutes de travail, en ${pluriel(nbBlocsDuJour(), "sprint")} (${RYTHME_COURT.bloc} minutes, le dernier un peu plus court), avec ${RYTHME_COURT.pause} minutes de pause entre deux. ${fmtMin(dureeSeance(nbBlocsDuJour()))} en tout.`),
-        h("p", { class: "sous" }, "Des sprints courts : la pause n’est jamais loin, ce qui aide à ne pas lâcher en cours de route."),
-        h("button", { class: "btn grand primaire", type: "button", onclick: () => f.fermer(true) }, "Compris"));
-    } });
-    return;
-  }
   ouvrirFeuille({ titre: "Séance du soir", construire: (f) => {
-    const r = Object.assign({}, S.config.rythme);
-    let mode = r.mode;
     f.corps.append(
-      h("p", null, `Chaque bloc dure ${DUREE_BLOC} minutes, avec ${DUREE_PAUSE} minutes de pause entre deux. Dans un bloc, l’appli enchaîne les activités jusqu’au bout du temps.`),
-      h("label", { class: "champ" }, "Nombre de blocs chaque soir", h("span", { class: "aide" }, "La montée progressive évite de passer d’un coup de rien à 2 heures.")),
-      choixUnique([["montee", "Montée : 2, 3 puis 4 blocs"], [2, "2 blocs · 55 min"], [3, "3 blocs · 1 h 25"], [4, "4 blocs · 1 h 55"]], mode, (v) => { mode = v === "montee" ? "montee" : Number(v); }),
-      r.mode === "montee" && r.debut ? h("p", { class: "petit" }, `Montée commencée le ${fmtDateCourte(r.debut)} : semaine ${semaineMontee()} sur 3.`) : null,
-      r.mode === "montee" && r.debut ? h("button", { class: "btn fantome", type: "button", onclick: () => { majConfig({ rythme: { mode: "montee", debut: todayKey() } }); f.fermer(true); toast("La montée repart de 2 blocs aujourd’hui."); } }, "Recommencer la montée à 2 blocs") : null,
-      h("button", { class: "btn grand primaire", type: "button", onclick: () => {
-        majConfig({ rythme: { mode, debut: r.debut || todayKey() } });
-        f.fermer(true); toast("Enregistré.");
-      } }, "Enregistrer"));
+      h("p", null, `Chaque soir : ${RYTHME_COURT.travail} minutes de travail, en ${pluriel(nbBlocsDuJour(), "sprint")} (${RYTHME_COURT.bloc} minutes, le dernier un peu plus court), avec ${RYTHME_COURT.pause} minutes de pause entre deux. ${fmtMin(dureeSeance(nbBlocsDuJour()))} en tout.`),
+      h("p", { class: "sous" }, "Des sprints courts : la pause n’est jamais loin, ce qui aide à ne pas lâcher en cours de route."),
+      h("button", { class: "btn grand primaire", type: "button", onclick: () => f.fermer(true) }, "Compris"));
   } });
 }
 function formGO() {
@@ -5612,7 +5549,7 @@ rendre();
 Store.init();
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
 // Accès réservé aux tests automatisés (navigateur piloté) : rien n’est exposé sur un vrai téléphone
-if (navigator.webdriver) window.__carnet = { questionsDuChap, choisirQuestions, ouvrirChapitre, ouvrirActivite, Store, S, missionDuJour, programmeSemaine, missionsAttendues, prochaineMissionN, planSeance, jourValide, questionsRatees, choisirContenu, DOCUMENTS, TEXTES_PHILO, RECRE };
+if (navigator.webdriver) window.__carnet = { questionsDuChap, choisirQuestions, ouvrirChapitre, ouvrirActivite, Store, S, missionDuJour, programmeSemaine, missionsAttendues, prochaineMissionN, planSeance, jourValide, questionsRatees, choisirContenu, cocoGagner, etatCoco, DOCUMENTS, TEXTES_PHILO, RECRE };
 
 })();
 </script>
