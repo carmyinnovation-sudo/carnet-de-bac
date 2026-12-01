@@ -502,6 +502,30 @@ table.tab td.n { text-align: right; font-variant-numeric: tabular-nums; }
 .recre-carte { border-style: dashed; }
 .bloc-tete { display: flex; flex-direction: column; gap: 2px; }
 
+/* ---------- Planning depuis le début ---------- */
+.plan-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 8px; }
+.plan-stats > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: var(--r-s); }
+.plan-stats b { font-size: 1.15rem; white-space: nowrap; }
+.plan-stats span { font-size: var(--t-xs); }
+.plan-stats .ok { background: var(--vert-doux); color: var(--vert); }
+.plan-stats .mi { background: var(--orange-doux); color: var(--orange); }
+.plan-stats .ko { background: var(--rouge-doux); color: var(--rouge); }
+.planning { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 8px 0; }
+.ph { text-align: center; font-size: var(--t-xs); color: var(--encre-3); }
+.pc { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 46px; border-radius: 10px; border: 1px solid var(--ligne-forte); background: var(--feuille); color: var(--encre-2); font: inherit; padding: 4px 0; cursor: pointer; }
+.pc.avant { border: none; background: none; cursor: default; }
+.pn { font-size: .72rem; line-height: 1.1; white-space: nowrap; }
+.ps { font-size: 1.15rem; line-height: 1; font-weight: 700; min-height: 1em; }
+.pc.ok { background: var(--vert-doux); border-color: transparent; color: var(--vert); }
+.pc.mi, .pc.encours { background: var(--orange-doux); border-color: transparent; color: var(--orange); }
+.pc.ko { background: var(--rouge-doux); border-color: transparent; color: var(--rouge); }
+.pc.auj, .pc.encours { box-shadow: inset 0 0 0 2px var(--bic); }
+.pc.auj { color: var(--bic); }
+.pc.futur { border-style: dashed; color: var(--encre-3); }
+.pc[aria-pressed="true"] { outline: 3px solid var(--encre); outline-offset: 1px; }
+.plan-det { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: var(--r-s); background: var(--papier); border-left: 4px solid var(--marge); }
+.plan-det p { margin: 0; }
+
 </style>
 </head>
 <body>
@@ -4492,6 +4516,8 @@ function vueProgres() {
   const grille = h("div", { class: "grille-progres" });
   out.push(grille);
 
+  /* Le planning depuis le début : chaque soir, fait, commencé ou rien */
+  grille.append(cartePlanning());
   /* Le programme imposé : missions faites, ratées, copies à lire */
   grille.append(carteProgrammeSuivi());
 
@@ -4752,6 +4778,109 @@ function lireCopie(x) {
       (x.ameliorer || []).length ? listeCorrige("Ce qu’il a reconnu ne pas avoir fait", x.ameliorer) : null,
       h("button", { class: "btn grand", type: "button", onclick: () => f.fermer(true) }, "Fermer"));
   } });
+}
+
+/* ---------- Planning depuis le premier jour : ce qui a été fait, soir par soir ---------- */
+const heureDe = (ms) => { const d = new Date(ms); return `${d.getHours()} h ${String(d.getMinutes()).padStart(2, "0")}`; };
+function premierJourTravail() {
+  let p = null;
+  for (const x of S.sessions.values()) if (x && x.date && (!p || x.date < p)) p = x.date;
+  for (const x of S.progres.values()) if (x && !x.mission && typeof x.last === "string" && (!p || x.last < p)) p = x.last;
+  return p || todayKey();
+}
+function etatJourTravail(d, mpj, auj) {
+  const ses = [...S.sessions.values()].filter((x) => x && x.date === d);
+  const minutes = mpj.get(d) || 0;
+  const reponses = [...S.progres.values()].filter((x) => x && !x.mission && x.last === d).length;
+  const actif = minutes > 0 || ses.length > 0 || reponses > 0;
+  let statut;
+  if (d > auj) statut = "futur";
+  else if (jourValide(d, mpj)) statut = "ok";
+  else if (d === auj) statut = actif ? "encours" : "auj";
+  else statut = actif ? "mi" : "ko";
+  return { d, statut, minutes, ses, reponses, blocs: blocsFaitsDuJour(d), prevus: d >= debutBlocs() ? nbBlocsDuJour(d) : 0 };
+}
+function detailJourTravail(e, auj) {
+  const out = [];
+  const titre = `${fmtDateLongue(e.d)}${e.statut === "ok" ? " · séance complète" : e.statut === "mi" ? " · commencée, pas finie" : e.statut === "ko" ? " · rien" : ""}`;
+  if (e.statut === "futur") return [titre, "À venir."];
+  const ligneMission = () => {
+    if (e.d < debutProgramme() || estDimanche(e.d)) return null;
+    const m = missionFaiteLe(e.d);
+    return m ? `Mission du soir faite : ${titreMission(m)}${m.note != null ? ` (note estimée ${fmtNote(m.note)}/20)` : ""}.` : e.d === auj ? "Mission du soir : pas encore faite." : "Mission du soir : pas faite.";
+  };
+  if (!e.ses.length && !e.reponses) return [titre, e.d === auj ? "Rien pour l’instant aujourd’hui." : "Aucune ouverture de l’appli ce jour-là.", ligneMission()].filter(Boolean);
+  if (e.ses.length) {
+    const debs = e.ses.map((x) => x.debut).filter(Boolean), fins = e.ses.map((x) => x.fin).filter(Boolean);
+    out.push(`${pluriel(e.ses.length, "séance")} · ${fmtMin(e.minutes)} comptées${debs.length && fins.length ? ` · de ${heureDe(Math.min(...debs))} à ${heureDe(Math.max(...fins))}` : ""}.`);
+    if (e.prevus) out.push(`Blocs de 25 min : ${e.blocs} sur ${e.prevus}.`);
+    const et = e.ses.flatMap((x) => x.etapes || []);
+    const quiz = et.filter((x) => x.type === "quiz" && /\d+\/\d+/.test(x.resume || ""));
+    const scores = quiz.map((x) => (x.resume.match(/\d+\/\d+/) || [""])[0]);
+    const expl = et.filter((x) => x.type === "explique" && /expliqu/.test(x.resume || "")).length;
+    const cartes = et.filter((x) => x.type === "cartes" && /cartes/.test(x.resume || "")).length;
+    const missions = et.filter((x) => x.type === "mission" && /accomplie/i.test(x.resume || "")).map((x) => x.resume.replace(/^Mission accomplie · /, ""));
+    const exos = et.filter((x) => x.type === "exercice" && x.note != null).length;
+    const fait = [quiz.length ? `${quiz.length} quiz (${scores.slice(0, 8).join(", ")}${scores.length > 8 ? "…" : ""})` : null,
+      expl ? `${pluriel(expl, "notion")} expliquée${expl > 1 ? "s" : ""}` : null, cartes ? `${pluriel(cartes, "série")} de cartes` : null,
+      exos ? `${pluriel(exos, "exercice")} rendu${exos > 1 ? "s" : ""}` : null].filter(Boolean);
+    out.push(fait.length ? `Fait : ${fait.join(", ")}.` : "Aucune activité terminée.");
+    if (missions.length) out.push(`Mission accomplie : ${missions.join(", ")}.`);
+    const parChap = new Map();
+    for (const x of quiz) parChap.set(x.chap, (parChap.get(x.chap) || 0) + 1);
+    const [chapMax, foisMax] = [...parChap.entries()].sort((a, b) => b[1] - a[1])[0] || [null, 0];
+    if (foisMax >= 3 && CHAP[chapMax]) out.push(`Le même quiz refait ${foisMax} fois (${CHAP[chapMax].court}).`);
+    const passees = et.filter((x) => x.resume === "Activité passée").length;
+    if (passees) out.push(`${pluriel(passees, "activité")} passée${passees > 1 ? "s" : ""} sans être faite${passees > 1 ? "s" : ""}.`);
+    const sorties = e.ses.reduce((a, x) => a + (x.sorties || 0), 0);
+    if (sorties) out.push(`${pluriel(sorties, "sortie")} de l’appli pendant le travail.`);
+    if (e.d < "2026-11-29" && e.minutes > 120) out.push("Attention : à cette date, le temps passé hors de l’appli pouvait encore être compté comme du travail. Les blocs disent la vérité.");
+  } else out.push(`Pas de séance : ${pluriel(e.reponses, "réponse")} à des quiz ou des cartes en dehors d’une séance.`);
+  const lm = ligneMission();
+  if (lm) out.push(lm);
+  return [titre, ...out];
+}
+function cartePlanning() {
+  const auj = todayKey(), mpj = minutesParJour();
+  const debut = premierJourTravail();
+  const fin = addDays(lundiDe(auj), 6);
+  const semaines = [];
+  for (let l = lundiDe(debut); l <= fin; l = addDays(l, 7)) semaines.push([0, 1, 2, 3, 4, 5, 6].map((k) => { const d = addDays(l, k); return d < debut ? { d, statut: "avant" } : etatJourTravail(d, mpj, auj); }));
+  const passes = semaines.flat().filter((e) => e.statut !== "avant" && e.d < auj);
+  const nb = (st) => passes.filter((e) => e.statut === st).length;
+  const det = h("div", { class: "plan-det", "aria-live": "polite" });
+  const montrer = (e, bouton) => {
+    grille.querySelectorAll(".pc[aria-pressed]").forEach((b) => b.setAttribute("aria-pressed", "false"));
+    if (bouton) bouton.setAttribute("aria-pressed", "true");
+    const [t, ...lignes] = detailJourTravail(e, auj);
+    vider(det).append(h("b", null, t), ...lignes.map((l) => h("p", null, l)));
+  };
+  const symb = { ok: "✓", mi: "◐", ko: "✗", auj: "●", encours: "◐", futur: "", avant: "" };
+  const MAX = 6;
+  let tout = semaines.length <= MAX;
+  const grille = h("div", { class: "planning", role: "grid", "aria-label": "Planning jour par jour" });
+  const dessiner = () => {
+    vider(grille).append(...["L", "M", "M", "J", "V", "S", "D"].map((j) => h("span", { class: "ph", "aria-hidden": "true" }, j)));
+    for (const sem of tout ? semaines : semaines.slice(-MAX)) for (const e of sem) {
+      if (e.statut === "avant") { grille.append(h("span", { class: "pc avant", "aria-hidden": "true" })); continue; }
+      const jour = parseKey(e.d).getDate();
+      const b = h("button", { class: "pc " + e.statut, type: "button", "aria-pressed": "false", "aria-label": detailJourTravail(e, auj)[0], onclick: () => montrer(e, b) },
+        h("span", { class: "pn" }, jour === 1 || e.d === debut ? fmtDateCourte(e.d) : String(jour)), h("span", { class: "ps", "aria-hidden": "true" }, symb[e.statut]));
+      grille.append(b);
+      if (e.d === auj) setTimeout(() => montrer(e, b), 0);
+    }
+  };
+  dessiner();
+  return h("section", { class: "carte large", "aria-labelledby": "t-planning" },
+    h("div", { class: "carte-titre" }, h("h2", { id: "t-planning" }, `Planning depuis le ${fmtDateCourte(debut)}`)),
+    h("div", { class: "plan-stats" },
+      h("div", { class: "ok" }, h("b", { class: "tnum" }, `${nb("ok")} sur ${passes.length}`), h("span", null, "soirs complets")),
+      h("div", { class: "mi" }, h("b", { class: "tnum" }, String(nb("mi"))), h("span", null, "commencés, pas finis")),
+      h("div", { class: "ko" }, h("b", { class: "tnum" }, String(nb("ko"))), h("span", null, "sans rien"))),
+    h("p", { class: "petit" }, "✓ séance complète (tous les blocs, et la mission depuis le programme) · ◐ commencée, pas finie · ✗ rien. Touche un jour pour le détail."),
+    grille,
+    !tout ? h("button", { class: "btn fantome petit-btn", type: "button", onclick: (ev) => { tout = true; dessiner(); ev.currentTarget.remove(); } }, "Voir depuis le début") : null,
+    det);
 }
 
 /* ============================================================
