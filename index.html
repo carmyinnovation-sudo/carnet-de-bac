@@ -200,8 +200,8 @@ a { color: var(--bic); }
 .bandeau.alerte { background: var(--orange-doux); color: var(--encre); }
 .bandeau.erreur { background: var(--rouge-doux); color: var(--encre); }
 
-label.champ { display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: var(--t-s); }
-label.champ .aide { font-weight: 400; color: var(--encre-2); }
+label.champ, .champ-mission p.champ { display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: var(--t-s); margin: 0; }
+label.champ .aide, .champ-mission p.champ .aide { font-weight: 400; color: var(--encre-2); }
 input[type="text"], input[type="number"], input[type="date"], select, textarea {
   width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--ligne-forte);
   background: var(--feuille); color: var(--encre);
@@ -490,6 +490,9 @@ table.tab td.n { text-align: right; font-variant-numeric: tabular-nums; }
 .etapes-mission li.encours { background: var(--bic); color: var(--sur-bic); border-color: var(--bic); }
 .etapes-mission li.fini { text-decoration: line-through; color: var(--encre-3); }
 .champ-mission { display: flex; flex-direction: column; gap: 6px; }
+.groupe-mission { margin: 6px 0 0; font-weight: 700; color: var(--bic); }
+.champ-mission.ko input[type="text"], .champ-mission.ko .choix { border-radius: var(--r-s); box-shadow: 0 0 0 3px var(--rouge-doux); }
+.liste-corrige.toi li { color: var(--encre-2); }
 .champ-mission textarea.copie.courte { min-height: 96px; }
 .champ-mission.ko textarea { border-color: var(--rouge); box-shadow: 0 0 0 3px var(--rouge-doux); }
 .erreur-champ { margin: 0; font-size: var(--t-s); color: var(--rouge); font-weight: 700; }
@@ -688,14 +691,15 @@ const METHODES = [
     ],
     pieges: ["Raconter au lieu d’argumenter", "Des exemples vagues sans date ni lieu", "Ne faire qu’un exercice : la note est alors plafonnée à 10/20"] },
   { id: "m-hggsp-etude", mat: "hggsp", titre: "HGGSP : l’étude critique de document(s)",
-    intro: "Un ou deux documents et une consigne, sur un thème différent de ceux de la dissertation.",
+    intro: "Un ou deux documents et une consigne, sur un thème différent de ceux de la dissertation. Toujours la même méthode : l’enquête en 4 indices, puis tu rédiges.",
     etapes: [
-      ["Présenter le document", "Nature, auteur, date, contexte, destinataire. Pourquoi ce document est intéressant pour le sujet."],
-      ["Répondre à la consigne", "Un plan en 2 ou 3 parties qui suit la consigne, pas le document ligne à ligne."],
-      ["Citer et expliquer", "Chaque citation est expliquée et reliée à tes connaissances."],
-      ["Regard critique", "Point de vue de l’auteur, ce que le document ne dit pas, ses limites."]
+      ["Indice 1 · Identifier", "Nature, auteur, date, et ce qui se passe à ce moment-là : c’est le contexte."],
+      ["Indice 2 · Le message", "En une phrase : ce que le document veut montrer. Puis la consigne transformée en question."],
+      ["Indice 3 · Les preuves", "Pour chaque idée : « Le document montre que… On le voit avec « … ». Je sais aussi que… » (ton cours)."],
+      ["Indice 4 · L’œil critique", "« Mais… » : qui parle et pour défendre quoi, ce que le document ne dit pas, ce qui s’est passé ensuite."],
+      ["Au bac : rédiger", "L’intro (indices 1 et 2), 2 ou 3 parties qui suivent la consigne (indice 3), le regard critique (indice 4), une conclusion."]
     ],
-    pieges: ["Paraphraser le document", "Oublier le contexte", "Ne pas porter de regard critique"] },
+    pieges: ["Paraphraser le document : sans « Je sais aussi que… », ce n’est pas une étude", "Oublier le contexte", "Ne pas porter de regard critique"] },
   { id: "m-philo-dissert", mat: "philo", titre: "Philo : la dissertation",
     intro: "4 heures. Trois sujets au choix : deux dissertations et une explication de texte.",
     etapes: [
@@ -2626,7 +2630,7 @@ function planSprints(nb, opts, { X, P, revH, revP, Y, M, avecMission, bloc }) {
     else blocs = X ? [quiz()] : P ? [philo()] : [];
   } else if (avecMission) {
     const def = MISSIONS[M.type];
-    const nbM = Math.min(Math.ceil((def.minutes || def.blocs * 25) / RYTHME_COURT.bloc), nb);
+    const nbM = Math.min(Math.ceil((minutesMission(M) || def.blocs * 25) / RYTHME_COURT.bloc), nb);
     for (let k = 1; k <= nbM; k++) blocs.push(blocMission(M, k, k === nbM, { X, P, revH, revP }, nbM));
     const reste = nb - blocs.length;
     const suiteH = M.type === "quiz" ? [cartes, expl, erreurs, quiz] : [quiz, cartes, expl, erreurs];
@@ -3464,12 +3468,21 @@ function afficherFin(zone, minutes, resume, fermer) {
 const PROGRAMME_DEBUT = "2026-11-30";
 const CYCLE_MISSIONS = ["etude", "quiz", "dissert", "etude", "quiz", "philo"];
 const MISSIONS = {
-  etude: { nom: "Étude de documents", court: "Étude", ico: "stylo", mat: "hggsp", blocs: 2, minutes: 40, detail: "1. analyse du document, 2. plan rédigé, puis le corrigé" },
+  etude: { nom: "Étude de documents", court: "Étude", ico: "stylo", mat: "hggsp", blocs: 1, minutes: 24, detail: "l’enquête en 4 indices : identifier, le message, les preuves, l’œil critique, puis le corrigé" },
   quiz: { nom: "Quiz à pièges + erreurs", court: "Quiz", ico: "quiz", mat: "hggsp", blocs: 1, minutes: 16, detail: "tes erreurs, les questions ratées, puis un quiz" },
   dissert: { nom: "Dissertation : intro + plan", court: "Dissert", ico: "stylo", mat: "hggsp", blocs: 1, minutes: 24, detail: "sujet imposé, guidé pas à pas, puis le corrigé" },
   philo: { nom: "Philo : dissertation ou explication", court: "Philo", ico: "bulle", mat: "philo", blocs: 1, minutes: 24, detail: "sujet ou texte imposé, guidé pas à pas" }
 };
 const JOURS_COURTS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+// L’étude de documents se fait en enquête courte ; après 3 enquêtes, on ajoute l’intro rédigée (un sprint de plus)
+const ENQUETES_AVANT_INTRO = 3;
+const etudesFaites = () => [...S.progres.values()].filter((p) => p && p.mission && p.fait && p.type === "etude").length;
+function minutesMission(M) {
+  if (!M) return 0;
+  if (M.type !== "etude") return MISSIONS[M.type].minutes;
+  const d = docMission(M.n) || {};
+  return (d.avecIntro ?? etudesFaites() >= ENQUETES_AVANT_INTRO) ? 32 : 24;
+}
 
 const debutProgramme = () => { const d = (S.config.programme || {}).debut; return /^\d{4}-\d{2}-\d{2}$/.test(d || "") ? d : PROGRAMME_DEBUT; };
 const estDimanche = (d) => parseKey(d).getDay() === 0;
@@ -3590,8 +3603,10 @@ function retardMissions() { const auj = todayKey(); return auj < debutProgramme(
 /* ---------- Saisie guidée ---------- */
 const motsDe = (s) => String(s || "").trim().match(/[\p{L}\p{N}’'-]+/gu) || [];
 function verifierChamp(c, txt) {
+  if (c.choix) return String(txt || "").trim() ? "" : c.multiple ? "Choisis au moins une réponse." : "Choisis une réponse.";
   const m = motsDe(txt);
   if (!m.length) return c.facultatif ? "" : "À remplir.";
+  if (c.annee && !/\d{3,4}/.test(txt)) return "Écris l’année (par exemple 1945).";
   if (m.length < (c.min || 1)) return `Encore un effort : au moins ${c.min} mots (tu en as ${m.length}).`;
   if (m.length >= 8 && new Set(m.map((x) => x.toLowerCase())).size < m.length * 0.45) return "Écris de vraies phrases, sans répéter les mêmes mots.";
   if (c.question && !String(txt).includes("?")) return "Écris-la sous forme de question, avec un point d’interrogation.";
@@ -3661,16 +3676,34 @@ function actMission(zone, p, ctx) {
       const k = Math.min(etat.etape || 0, etapes.length);
       if (k >= etapes.length) { corrige(); vider2(); return; }
       const E = etapes[k];
+      if (E.preparer) E.preparer();
       const champs = E.champs.map((c) => {
         const compte = h("span", { class: "petit tnum" });
         const msg = h("p", { class: "erreur-champ", "aria-live": "polite" });
+        const groupe = c.groupe ? h("p", { class: "groupe-mission" }, c.groupe) : null;
+        if (c.choix) {
+          const choisis = new Set(String(etat.reponses[c.id] || "").split(" + ").filter(Boolean));
+          const boutons = c.choix.map((lab) => h("button", { type: "button", "aria-pressed": String(choisis.has(lab)), onclick: () => {
+            if (c.multiple) { if (choisis.has(lab)) choisis.delete(lab); else choisis.add(lab); } else { choisis.clear(); choisis.add(lab); }
+            boutons.forEach((b) => b.setAttribute("aria-pressed", String(choisis.has(b.textContent))));
+            etat.reponses[c.id] = c.choix.filter((x) => choisis.has(x)).join(" + ");
+            if (msg.textContent) { msg.textContent = ""; el.classList.remove("ko"); }
+            sauver();
+          } }, lab));
+          const el = h("div", { class: "champ-mission" }, groupe,
+            h("p", { class: "champ" }, h("b", null, c.label), c.aide ? h("span", { class: "aide" }, c.aide) : null),
+            h("div", { class: "choix", role: "group", "aria-label": c.label }, ...boutons), msg);
+          return { c, ta: boutons[0], msg, el };
+        }
         const majCompte = (v) => { const n = motsDe(v).length; compte.textContent = c.min ? `${n} / ${c.min} mots${c.facultatif ? " (facultatif)" : ""}` : `${n} mots`; };
-        const ta = h("textarea", { id: "m-" + c.id, class: "copie" + (c.long ? "" : " courte"), placeholder: c.exemple || "", oninput: (e) => { etat.reponses[c.id] = e.target.value; majCompte(e.target.value); if (msg.textContent) { msg.textContent = ""; el.classList.remove("ko"); } sauver(); } });
+        const surSaisie = (e) => { etat.reponses[c.id] = e.target.value; majCompte(e.target.value); if (msg.textContent) { msg.textContent = ""; el.classList.remove("ko"); } sauver(); };
+        const ta = c.ligne ? h("input", { type: "text", id: "m-" + c.id, autocomplete: "off", placeholder: c.exemple || "", oninput: surSaisie })
+          : h("textarea", { id: "m-" + c.id, class: "copie" + (c.long ? "" : " courte"), placeholder: c.exemple || "", oninput: surSaisie });
         ta.value = etat.reponses[c.id] || "";
         majCompte(ta.value);
-        const el = h("div", { class: "champ-mission" },
+        const el = h("div", { class: "champ-mission" }, groupe,
           h("label", { class: "champ", for: "m-" + c.id }, h("b", null, c.label), c.aide ? h("span", { class: "aide" }, c.aide) : null),
-          ta, h("div", { class: "rangee", style: "justify-content:space-between;align-items:flex-start" }, msg, compte));
+          ta, h("div", { class: "rangee", style: "justify-content:space-between;align-items:flex-start" }, msg, c.ligne ? null : compte));
         return { c, ta, msg, el };
       });
       const suite = h("button", { class: "btn grand primaire", type: "button", onclick: () => {
@@ -3688,8 +3721,8 @@ function actMission(zone, p, ctx) {
     };
     afficher();
   };
-  const copieTexte = (etapes) => etapes.flatMap((E) => E.champs).filter((c) => (etat.reponses[c.id] || "").trim()).map((c) => `${c.label}\n${etat.reponses[c.id].trim()}`).join("\n\n");
-  const vueCopie = (etapes) => h("details", { class: "repli" }, h("summary", null, "Relire ta copie"), h("div", { class: "copie-relue" }, etapes.flatMap((E) => E.champs).filter((c) => (etat.reponses[c.id] || "").trim()).map((c) => h("div", null, h("b", null, c.label), h("p", null, etat.reponses[c.id])))));
+  const copieTexte = (etapes) => etapes.flatMap((E) => E.champs).filter((c) => (etat.reponses[c.id] || "").trim()).map((c) => `${c.copie || c.label}\n${etat.reponses[c.id].trim()}`).join("\n\n");
+  const vueCopie = (etapes) => h("details", { class: "repli" }, h("summary", null, "Relire ta copie"), h("div", { class: "copie-relue" }, etapes.flatMap((E) => E.champs).filter((c) => (etat.reponses[c.id] || "").trim()).map((c) => h("div", null, h("b", null, c.copie || c.label), h("p", null, etat.reponses[c.id])))));
   // la grille : chaque case non cochée devient une erreur à retravailler
   const grilleFinale = (lignes, exo) => {
     const coches = lignes.map(([type, txt]) => ({ type, txt, ok: false }));
@@ -3706,45 +3739,85 @@ function actMission(zone, p, ctx) {
       } }, "Enregistrer et terminer la mission"));
   };
 
-  /* ---- Étude de documents ---- */
+  /* ---- Étude de documents : l’enquête en 4 indices ----
+     Toujours la même méthode, des étapes courtes, une phrase toute faite pour démarrer,
+     et les deux choses qui rapportent les points au bac : le cours (« Je sais aussi que… ») et l’œil critique. */
   const etude = () => {
     const doc = DOCS[etat.contenu.doc];
     if (!doc) return quizSeq();
+    if (etat.avecIntro == null) { etat.avecIntro = etudesFaites() >= ENQUETES_AVANT_INTRO; sauver(true, false); }
+    const R = etat.reponses;
     const consigne = () => h("div", { class: "sujet" }, h("div", { class: "petit" }, `HGGSP · étude critique · ${CHAP[doc.chap].court}`), h("div", { class: "t" }, doc.consigne));
     const blocDoc = (ouvert) => h("details", { class: "repli doc-mission", open: ouvert }, h("summary", null, "Le document"), vueTexteDoc(doc));
     const bRelire = () => h("button", { class: "btn petit-btn", type: "button", onclick: () => relireDocument(doc) }, "Relire le document");
+    const coco = (t) => bulleCoco(t, 44);
+    const NATURES = { "Texte officiel": "un texte officiel", "Discours": "un discours", "Extrait d’ouvrage": "un extrait d’ouvrage", "Article ou rapport": "un article ou un rapport", "Témoignage": "un témoignage", "Carte, image, données": "un document visuel" };
+    const sansPoint = (t) => String(t || "").trim().replace(/[.!…\s]+$/, "");
+    // « de » + auteur, accordé : du président, des États, d’Eisenhower, de Victor Hugo
+    const deAuteur = (a) => { const t = sansPoint(a); if (!t) return "de …"; if (/^le\s/i.test(t)) return "du " + t.slice(3); if (/^les\s/i.test(t)) return "des " + t.slice(4); return /^[aeiouyhéèêâîôû]/i.test(t) ? "d’" + t : "de " + t; };
+    const brouillonIntro = () => {
+      const nat = String(R.nature || "").split(" + ").map((n) => NATURES[n] || n).filter(Boolean).join(" et ");
+      return `Ce document est ${nat || "un document"} ${deAuteur(R.auteur)} (${sansPoint(R.date) || "…"}). ${sansPoint(R.contexte)}. Il montre que ${sansPoint(R.message)}. ${String(R.question || "").trim()} Nous verrons d’abord que …, puis que …`;
+    };
+    const preuve = (n) => [
+      { id: `p${n}idee`, groupe: `Preuve ${n}`, label: "Le document montre que…", copie: `Preuve ${n} · le document montre que…`, aide: n === 1 ? "Une idée du document, avec tes mots." : "Une autre idée du document.", min: 6 },
+      { id: `p${n}citation`, label: "On le voit avec « … »", copie: `Preuve ${n} · on le voit avec`, aide: "Recopie quelques mots du document entre guillemets.", min: 4, citation: true },
+      { id: `p${n}cours`, label: "Je sais aussi que…", copie: `Preuve ${n} · je sais aussi que (cours)`, aide: "Une chose de ton cours qui n’est PAS dans le document : une date, un acteur, un événement.", min: 6 }
+    ];
     const etapes = [
-      { titre: "Analyse", duree: "environ 20 min", avant: () => [consigne(), blocDoc(true),
-        doc.pistes ? h("details", { class: "repli" }, h("summary", null, "Un coup de pouce"), h("ul", null, doc.pistes.map((t) => h("li", null, t)))) : null, bRelire()].filter(Boolean),
+      { titre: "Identifier", duree: "environ 4 min", avant: () => [coco("On mène l’enquête : 4 indices, pas un de plus. Le premier : qui, quoi, quand ?"), consigne(), blocDoc(true), bRelire()],
         champs: [
-          { id: "presentation", label: "Présente le document", aide: "Sa nature (traité, discours, loi…), son auteur, sa date, et ce qui se passe à ce moment-là.", min: 25 },
-          { id: "question", label: "La consigne transformée en une question", aide: "C’est ta problématique : la question à laquelle ta copie va répondre.", min: 8, question: true },
-          { id: "idee1", label: "Idée 1 du document", aide: "Cite un passage entre guillemets « … », puis explique-le avec tes mots.", min: 20, citation: true },
-          { id: "idee2", label: "Idée 2 du document", aide: "Une autre citation, expliquée. Ajoute une connaissance de ton cours si tu peux.", min: 20, citation: true },
-          { id: "idee3", label: "Idée 3 du document", aide: "Une troisième citation, expliquée.", min: 20, citation: true },
-          { id: "limite", label: "Le regard critique", aide: "Le point de vue de l’auteur, ce que le document ne dit pas, ou ce qui s’est passé ensuite.", min: 15 }
+          { id: "nature", label: "C’est quoi, ce document ?", copie: "Nature", aide: "Traité, loi, convention, résolution = texte officiel. Deux documents ? Choisis les deux.", choix: Object.keys(NATURES), multiple: true },
+          { id: "auteur", label: "Qui l’a écrit ?", copie: "Auteur", ligne: true, min: 1, exemple: "ex. les 50 États de la conférence de San Francisco" },
+          { id: "date", label: "Quand ?", copie: "Date", ligne: true, min: 1, annee: true, exemple: "ex. 26 juin 1945" },
+          { id: "contexte", label: "Que se passe-t-il à ce moment-là ?", copie: "Contexte", aide: "Le contexte, en une phrase : c’est déjà une connaissance de ton cours.", min: 8 }
         ] },
-      { titre: "Plan rédigé", duree: "environ 20 min", avant: () => [consigne(), blocDoc(false), bRelire(),
-        h("details", { class: "repli" }, h("summary", null, "Ton analyse (étape 1)"), h("div", { class: "copie-relue" }, ["question", "idee1", "idee2", "idee3", "limite"].map((k) => h("p", null, etat.reponses[k] || ""))))],
+      { titre: "Le message", duree: "environ 4 min", avant: () => [coco("Premier indice trouvé. Maintenant : qu’est-ce que ce document veut te dire ?"), consigne(), blocDoc(false), bRelire(),
+        doc.pistes ? h("details", { class: "repli" }, h("summary", null, "Un coup de pouce"), h("ul", null, doc.pistes.map((t) => h("li", null, t)))) : null].filter(Boolean),
         champs: [
-          { id: "intro", label: "Ton introduction", aide: "Présente le document en deux phrases, pose ta problématique, annonce ton plan.", min: 50, long: true },
-          { id: "partie1", label: "Partie I", aide: "Un titre, puis une idée, une citation du document et une connaissance de cours qui l’explique.", min: 40, long: true, citation: true },
-          { id: "partie2", label: "Partie II", aide: "Même chose : idée, citation, connaissance.", min: 40, long: true, citation: true },
-          { id: "partie3", label: "Partie III ou regard critique", aide: "Facultatif, mais c’est là que se gagnent les points : limites du document, suite de l’histoire.", min: 25, long: true, facultatif: true }
+          { id: "message", label: "Ce document veut montrer que…", copie: "Le message du document", aide: "Une seule phrase. Tu peux la dire à voix haute avant de l’écrire, ou la dicter.", min: 10 },
+          { id: "question", label: "La question de l’enquête", copie: "La question (problématique)", aide: "La consigne transformée en vraie question, avec un point d’interrogation.", min: 6, question: true }
+        ] },
+      { titre: "Les preuves", duree: "environ 10 min", avant: () => {
+        const cartes = cartesDuChap(doc.chap).slice(0, 6);
+        return [coco("Il faut des preuves : cite le document, puis ajoute ce que tu sais. C’est ça qui rapporte les points."), blocDoc(false), bRelire(),
+          cartes.length ? h("details", { class: "repli" }, h("summary", null, "Coup de pouce : ton cours sur ce chapitre"), h("ul", null, cartes.map((k) => h("li", null, h("b", null, k.recto), " : ", k.verso)))) : null].filter(Boolean);
+      }, champs: [...preuve(1), ...preuve(2)] },
+      { titre: "L’œil critique", duree: "environ 5 min", avant: () => [coco("Deux preuves, c’est solide. Dernier indice : ce que le document ne dit pas."), blocDoc(false), bRelire()],
+        champs: [
+          { id: "angle", label: "Par où tu l’attaques ?", copie: "Angle", choix: ["Qui parle, et pour défendre quoi ?", "Ce que le document ne dit pas", "Ce qui s’est passé ensuite"] },
+          { id: "critique", label: "Mais…", copie: "Le regard critique (mais…)", aide: "Une limite du document, en une ou deux phrases.", min: 10 }
         ] }
     ];
+    if (etat.avecIntro) etapes.push({ titre: "L’intro", duree: "environ 8 min",
+      preparer: () => { if (!String(R.intro || "").trim()) R.intro = brouillonIntro(); },
+      avant: () => [coco("Ton intro est déjà à moitié écrite avec tes indices : relis-la, corrige-la et complète l’annonce du plan."), consigne()],
+      champs: [{ id: "intro", label: "Ton introduction", copie: "Introduction", aide: "Présente le document, pose la question, annonce tes 2 parties.", min: 40, long: true, question: true }] });
+
+    const toi = (...cles) => cles.map((k) => String(R[k] || "").trim()).filter(Boolean);
+    const indice = (titre, mes, listes) => h("div", { class: "carte" }, h("h3", { class: "h2" }, titre),
+      h("p", { class: "petit" }, "Toi"),
+      mes.length ? h("ul", { class: "liste-corrige toi" }, mes.map((t) => h("li", null, t))) : h("p", { class: "sous" }, "Rien écrit."),
+      ...listes.filter(([, items]) => items && items.length).flatMap(([t, items]) => [h("p", { class: "petit" }, t), h("ul", { class: "liste-corrige" }, items.map((x) => h("li", null, x)))]));
+    const preuveToi = (n) => toi(`p${n}idee`, `p${n}citation`, `p${n}cours`).join(" · ");
     assistant(etapes, () => {
       vider(zone).append(entete(etapes, etapes.length),
+        coco("Enquête bouclée. Compare honnêtement : ce qui te manque, tu le gagneras la prochaine fois."),
         h("div", { class: "sujet" }, h("div", { class: "petit" }, "Le corrigé"), h("div", { class: "t" }, doc.titre)),
-        bandeau("info", "Compare honnêtement avec ta copie. Ce que tu n’avais pas, tu le retravailleras : c’est comme ça qu’on gagne des points."),
-        listeCorrige("La présentation attendue", doc.presentation),
-        listeCorrige("Les idées à tirer du document", doc.idees),
-        listeCorrige("Les connaissances à ajouter", doc.connaissances),
-        listeCorrige("Le regard critique", doc.critique),
-        h("div", { class: "carte" }, h("h3", { class: "h2" }, "Un plan possible"), h("p", null, h("b", null, "Problématique : "), doc.plan.problematique), h("ul", { class: "liste-corrige" }, doc.plan.parties.map((t) => h("li", null, t)))),
+        indice("Indice 1 · Identifier", [R.nature ? `Nature : ${R.nature}` : "", R.auteur ? `Auteur : ${R.auteur}` : "", R.date ? `Date : ${R.date}` : "", String(R.contexte || "").trim()].filter(Boolean), [["Ce qu’il fallait voir", doc.presentation]]),
+        indice("Indice 2 · Le message", toi("message", "question"), [["La question du corrigé et un plan possible", [doc.plan.problematique, ...doc.plan.parties]]]),
+        indice("Indice 3 · Les preuves", [preuveToi(1), preuveToi(2)].filter(Boolean), [["Les idées à tirer du document", doc.idees], ["Ce que tu pouvais ajouter de ton cours", doc.connaissances]]),
+        indice("Indice 4 · L’œil critique", toi("angle", "critique"), [["Les limites possibles", doc.critique]]),
+        etat.avecIntro ? indice("Ton intro", toi("intro"), [["Ce qu’elle doit contenir", ["Le document : nature, auteur, date, contexte (indice 1).", "La question (indice 2).", "L’annonce du plan, en 2 ou 3 parties."]]]) : null,
         vueCopie(etapes),
-        grilleFinale([...EXERCICES["hggsp-etude"].grille, ["cours", "J’avais trouvé au moins 3 des idées attendues"]],
-          () => ({ type: "hggsp-etude", sujet: `${doc.titre} — ${doc.consigne}`, reponse: copieTexte(etapes).slice(0, 20000), document: doc.id })));
+        grilleFinale([
+          ["consigne", "Indice 1 : j’ai donné la nature, l’auteur, la date et le contexte"],
+          ["plan", "Indice 2 : mon message et ma question rejoignent ceux du corrigé"],
+          ["exemple", "Indice 3 : mes 2 preuves citent le document entre guillemets"],
+          ["cours", "Indice 3 : j’ai ajouté au moins une connaissance qui n’est pas dans le document"],
+          ["consigne", "Indice 4 : mon « Mais… » montre une vraie limite du document"],
+          ...(etat.avecIntro ? [["plan", "Mon intro présente le document, pose la question et annonce le plan"]] : [])
+        ], () => ({ type: "hggsp-etude", sujet: `${doc.titre} — ${doc.consigne}`, reponse: copieTexte(etapes).slice(0, 20000), document: doc.id })));
     });
   };
 
@@ -4725,7 +4798,7 @@ function carteMission() {
   else if (M.faite) { titre = "Mission accomplie"; texte = `${titreMission(M)}${M.note != null ? ` · note estimée ${fmtNote(M.note)}/20` : ""}. Prochaine : ${MISSIONS[typeMission(M.n + 1)].nom}.`; }
   else {
     titre = `Mission du soir · ${titreMission(M)}`;
-    const nbM = enRythmeCourt(auj) ? Math.ceil(MISSIONS[M.type].minutes / RYTHME_COURT.bloc) : MISSIONS[M.type].blocs;
+    const nbM = enRythmeCourt(auj) ? Math.ceil(minutesMission(M) / RYTHME_COURT.bloc) : MISSIONS[M.type].blocs;
     texte = `${MISSIONS[M.type].detail}. ${nbM > 1 ? `Elle prend tes ${nbM} premiers ${enRythmeCourt(auj) ? "sprints" : "blocs"}.` : "Elle ouvre ta séance."} Imposée : elle ne se saute pas et ne se change pas.`;
   }
   return h("section", { class: "carte mission-carte" + (M && !M.faite ? " a-faire" : ""), "aria-labelledby": "titre-mission" },
