@@ -543,6 +543,19 @@ table.tab td.n { text-align: right; font-variant-numeric: tabular-nums; }
 .contraste .c-bon { background: var(--vert-doux); color: var(--vert); }
 .incompris-liste li.bloque .jm { color: var(--rouge); font-weight: 700; }
 
+/* ---------- Coco, le perroquet ---------- */
+.coco-avatar { display: inline-flex; flex: none; line-height: 0; }
+.coco-tete { display: flex; align-items: center; gap: 14px; }
+.coco-tete > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.coco-tete h2 { margin: 0; }
+.coco-carte { border: 2px solid var(--vert); }
+.barre-niveau { height: 10px; border-radius: 999px; background: var(--vert-doux); overflow: hidden; }
+.barre-niveau i { display: block; height: 100%; background: var(--vert); border-radius: 999px; }
+.coco-bulle { display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 6px; border-radius: var(--r-s); background: var(--vert-doux); }
+.coco-bulle p { margin: 0; color: var(--encre); }
+.pause-zone .coco-bulle { text-align: left; }
+.coco-gain { margin: 0; font-size: 14px; font-weight: 700; color: var(--vert); text-align: center; }
+
 </style>
 </head>
 <body>
@@ -1868,6 +1881,7 @@ const Store = {
     }
   },
   ecrire(coll, id, data) {
+    if ((coll === "progres" && id !== "perroquet") || coll === "erreurs" || coll === "exercices") S.nbEcritures = (S.nbEcritures || 0) + 1;
     const propre = JSON.parse(JSON.stringify(data));
     if (coll === "app") S.config = fusionConfig(propre);
     else S[coll].set(id, Object.assign({ id }, propre));
@@ -2081,10 +2095,10 @@ class Chrono {
   minutes() { return Math.round(this.ms() / 60000); }
   arreter() { this.pauser(); document.removeEventListener("visibilitychange", this._vis); }
 }
-// Le temps passé hors de l’appli ne compte que s’il est court : 10 minutes au plus,
-// et rien du tout au-delà de 30 minutes d’absence (sinon une journée entière pouvait être « comptée »).
+// Le temps passé hors de l’appli ne compte que s’il est court : 10 minutes au plus (la moitié d’un sprint
+// dans une séance), et rien du tout au-delà de 30 minutes d’absence (sinon une journée entière pouvait être « comptée »).
 const RETOUR_MAX_CREDIT = 10 * 60000, RETOUR_MAX_ABSENCE = 30 * 60000;
-async function demanderRetour(chrono, absentMs) {
+async function demanderRetour(chrono, absentMs, plafondMs) {
   const min = Math.max(1, Math.round(absentMs / 60000));
   if (absentMs > RETOUR_MAX_ABSENCE) {
     chrono.decroches++;
@@ -2095,7 +2109,7 @@ async function demanderRetour(chrono, absentMs) {
     });
     return;
   }
-  const credit = Math.min(absentMs, RETOUR_MAX_CREDIT);
+  const credit = Math.min(absentMs, RETOUR_MAX_CREDIT, plafondMs || Infinity);
   const v = await dialogue({
     titre: `Tu as quitté l’appli pendant ${pluriel(min, "minute")}`,
     texte: `Le chrono s’est mis en pause. C’était pour réviser sur papier (cahier, manuel) ? Au plus ${fmtMin(Math.round(credit / 60000))} comptées.`,
@@ -2194,7 +2208,9 @@ function repondreQuestion(x, juste, sansProp) {
   const p = etatQuestion(x) || {};
   // une erreur sans propositions renvoie au QCM pour une fois ; une erreur au QCM remet à zéro
   const niv = juste ? Math.min(5, (p.niv || 0) + 1) : (sansProp ? 1 : 0);
+  const transformee = juste && p.dernier === false && typeof p.last === "string" && p.last < todayKey();
   Store.ecrire("progres", x.id, { quiz: true, chap: x.chap, t: x.t, niv, vu: (p.vu || 0) + 1, ok: (p.ok || 0) + (juste ? 1 : 0), ko: (p.ko || 0) + (juste ? 0 : 1), dernier: juste, last: todayKey() });
+  if (transformee) cocoTransformee(x);
   return niv;
 }
 function statsQuiz(chapIds) {
@@ -2457,25 +2473,47 @@ const POURQUOI = {
   erreurs: "Relire ses erreurs, c’est ce qui évite de les refaire le jour J.",
   bilan: "Deux questions pour garder la trace de ta soirée."
 };
-/* ---------- Séance en blocs : 25 min de travail, 5 min de pause ----------
-   Montée sur 3 semaines : 2 blocs, puis 3, puis 4 (1 h 55 avec les pauses).
-   4 blocs = HGGSP apprendre · HGGSP s’entraîner · HGGSP exercice type bac · philo. */
+/* ---------- Séance en blocs ----------
+   Depuis le 1er décembre 2026 : des sprints de 8 min et 3 min de pause, jusqu’à 45 min
+   de travail (5 sprints de 8 min, puis un dernier de 5 min) : la pause n’est jamais loin.
+   Avant : blocs de 25 min et 5 min de pause, montée de 2 à 4 blocs (gardé pour l’historique). */
 const DUREE_BLOC = 25, DUREE_PAUSE = 5;
+const RYTHME_COURT = { depuis: "2026-12-01", bloc: 8, pause: 3, travail: 45 };
+const enRythmeCourt = (d) => (d || todayKey()) >= RYTHME_COURT.depuis;
+const dureeBlocK = (k, d) => (enRythmeCourt(d) ? Math.max(1, Math.min(RYTHME_COURT.bloc, RYTHME_COURT.travail - RYTHME_COURT.bloc * k)) : DUREE_BLOC);
+const dureePauseDuJour = (d) => (enRythmeCourt(d) ? RYTHME_COURT.pause : DUREE_PAUSE);
+const dureeDesBlocs = (blocs, d) => blocs.reduce((a, b) => a + (b.duree || DUREE_BLOC), 0) + Math.max(0, blocs.length - 1) * dureePauseDuJour(d);
 const debutBlocs = () => (S.config.rythme || {}).debut || todayKey();
 function nbBlocsDuJour(d) {
+  if (enRythmeCourt(d)) return Math.ceil(RYTHME_COURT.travail / RYTHME_COURT.bloc);
   const mode = (S.config.rythme || {}).mode;
   if ([2, 3, 4].includes(mode)) return mode;
   const j = daysBetween(debutBlocs(), d || todayKey());
   return j < 7 ? 2 : j < 14 ? 3 : 4;
 }
 function semaineMontee(d) {
-  if ((S.config.rythme || {}).mode !== "montee") return null;
+  if (enRythmeCourt(d) || (S.config.rythme || {}).mode !== "montee") return null;
   return clamp(Math.floor(daysBetween(debutBlocs(), d || todayKey()) / 7) + 1, 1, 3);
 }
-const dureeSeance = (nb) => nb * DUREE_BLOC + Math.max(0, nb - 1) * DUREE_PAUSE;
+// durée totale de la séance (travail + pauses) pour les nb derniers blocs du soir
+const dureeSeance = (nb, d) => {
+  if (!enRythmeCourt(d)) return nb * DUREE_BLOC + Math.max(0, nb - 1) * DUREE_PAUSE;
+  const total = nbBlocsDuJour(d);
+  return Array.from({ length: nb }, (_, k) => dureeBlocK(total - nb + k, d)).reduce((a, b) => a + b, 0) + Math.max(0, nb - 1) * RYTHME_COURT.pause;
+};
 // avant le passage aux blocs, chaque jour garde l’ancien objectif en minutes
-const objectifDuJour = (d) => { d = d || todayKey(); return d < debutBlocs() ? S.config.objectif : nbBlocsDuJour(d) * DUREE_BLOC; };
-const libelleBlocs = (nb) => `${pluriel(nb, "bloc")} de ${DUREE_BLOC} min`;
+const objectifDuJour = (d) => { d = d || todayKey(); return d < debutBlocs() ? S.config.objectif : enRythmeCourt(d) ? RYTHME_COURT.travail : nbBlocsDuJour(d) * DUREE_BLOC; };
+const libelleBlocs = (nb, d) => (enRythmeCourt(d) ? `${pluriel(nb, "sprint")} de ${RYTHME_COURT.bloc} min` : `${pluriel(nb, "bloc")} de ${DUREE_BLOC} min`);
+// « sprint » pour les séances courtes (8 min), « bloc » pour l’ancien rythme de 25 min
+const motDuJour = (d) => (enRythmeCourt(d) ? "sprint" : "bloc");
+const motDuPlan = (blocs) => ((blocs || []).some((b) => (b.duree || DUREE_BLOC) < DUREE_BLOC) ? "sprint" : "bloc");
+const majuscule = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+// un sprint prévu pour la mission, alors qu’elle est déjà accomplie, devient « Suite de la mission » (quiz et explique-le sur son chapitre)
+function titreDuBloc(b, d) {
+  if (!b || b.role !== "mission") return b ? b.titre : "";
+  const M = missionDuJour(d);
+  return M && M.faite ? `Suite de la mission · ${CHAP[b.chap] ? CHAP[b.chap].court : MISSIONS[b.mission].court}` : b.titre;
+}
 function blocsFaitsDuJour(d) {
   let n = 0;
   for (const s of S.sessions.values()) if (s.date === d && s.blocs && !s.blocs.bonus) n += s.blocs.faits || 0;
@@ -2513,7 +2551,12 @@ const ROLES_BLOC = {
   entrainerBac: { nom: "S’entraîner", court: "S’entraîner", detail: "erreurs, quiz à pièges, exercice type bac" },
   hggsp2: { nom: "Apprendre et se tester", court: "HGGSP", detail: "cartes, quiz à pièges, explique-le" },
   philo: { nom: "Notion et repères", court: "Philo", detail: "cartes, quiz à pièges et repères, explique-le" },
-  mission: { nom: "Mission du soir", court: "Mission", detail: "imposée : elle ne se saute pas" }
+  mission: { nom: "Mission du soir", court: "Mission", detail: "imposée : elle ne se saute pas" },
+  cartes: { nom: "Cartes", court: "Cartes", detail: "cartes à revoir et cartes du chapitre" },
+  quiz: { nom: "Quiz à pièges", court: "Quiz", detail: "questions à pièges du chapitre" },
+  explique: { nom: "Explique-le", court: "Explique", detail: "explique les notions avec tes mots" },
+  entrainer2: { nom: "Erreurs et quiz", court: "Erreurs", detail: "tes erreurs, puis un quiz d’un autre chapitre" },
+  philo2: { nom: "Explique-le et repères", court: "Philo", detail: "explique une notion, puis quiz sur les repères" }
 };
 // Un bloc = une file d’activités, puis des révisions en boucle jusqu’à la fin des 25 min
 function planSeance(nb, opts) {
@@ -2533,6 +2576,7 @@ function planSeance(nb, opts) {
   // la mission du soir (imposée) passe toujours en premier ; un bloc bonus la continue si elle n’est pas finie
   const M = missionDuJour();
   const avecMission = M && (!opts.bonus || !M.faite);
+  if (enRythmeCourt()) return planSprints(nb, opts, { X, P, revH, revP, Y, M, avecMission, bloc });
   let blocs = [];
   if (avecMission) {
     const def = MISSIONS[M.type], chapM = chapitreMission(M) || (def.mat === "philo" ? P && P.id : X && X.id);
@@ -2556,6 +2600,47 @@ function planSeance(nb, opts) {
   else if (X) blocs = [A(), E(), H2(), E()].slice(0, nb);
   else if (P) blocs = Array.from({ length: nb }, Ph);
   return { nb: blocs.length, blocs, chapH: X, chapP: P, duree: dureeSeance(blocs.length), mission: M };
+}
+
+// Rythme court : 6 sprints de 8 min (le dernier de 5), un sprint = une activité ou presque
+function planSprints(nb, opts, { X, P, revH, revP, Y, M, avecMission, bloc }) {
+  const S1 = (role, mat, chap, file, revisions) => Object.assign(bloc(role, mat, chap, file, revisions), { titre: `${MATIERES[mat].nom} · ${ROLES_BLOC[role].nom}` });
+  const cartes = () => S1("cartes", "hggsp", X.id, [["dues"], ["cartes", X.id]], revH);
+  const quiz = () => S1("quiz", "hggsp", X.id, [["quiz", X.id]], revH);
+  const expl = () => S1("explique", "hggsp", X.id, [["explique", X.id]], revH);
+  const erreurs = () => S1("entrainer2", "hggsp", Y, [["erreurs"], ["quiz", Y]], [Y, ...revH]);
+  const philo = () => Object.assign(S1("philo", "philo", P.id, [["dues"], ["cartes", P.id], ["quiz", P.id]], revP), { detail: "cartes, puis quiz à pièges" });
+  const philo2 = () => S1("philo2", "philo", P.id, [["explique", P.id], ["quiz", CHAP["ph-reperes"] ? "ph-reperes" : P.id]], revP);
+  let blocs = [];
+  if (opts.bonus) {
+    if (avecMission) blocs = [blocMission(M, 1, true, { X, P, revH, revP })];
+    else blocs = X ? [quiz()] : P ? [philo()] : [];
+  } else if (avecMission) {
+    const def = MISSIONS[M.type];
+    const nbM = Math.min(Math.ceil((def.minutes || def.blocs * 25) / RYTHME_COURT.bloc), nb);
+    for (let k = 1; k <= nbM; k++) blocs.push(blocMission(M, k, k === nbM, { X, P, revH, revP }, nbM));
+    const reste = nb - blocs.length;
+    const suiteH = M.type === "quiz" ? [cartes, expl, erreurs, quiz] : [quiz, cartes, expl, erreurs];
+    if (reste > 0) {
+      if (def.mat === "philo") blocs.push(...(X ? [cartes, quiz, expl, erreurs] : [philo, philo2, philo, philo2]).slice(0, reste).map((f) => f()));
+      else if (P) blocs.push(...(X ? suiteH : []).slice(0, reste - 1).map((f) => f()), philo());
+      else if (X) blocs.push(...suiteH.slice(0, reste).map((f) => f()));
+    }
+  } else if (X && P) blocs = [cartes, quiz, expl, erreurs, philo, philo2].slice(0, nb).map((f) => f());
+  else if (X) blocs = [cartes, quiz, expl, erreurs, quiz, expl].slice(0, nb).map((f) => f());
+  else if (P) blocs = [philo, philo2, philo, philo2, philo, philo2].slice(0, nb).map((f) => f());
+  const total = nbBlocsDuJour();
+  const debut = opts.bonus ? 0 : total - blocs.length;
+  blocs.forEach((b, k) => { b.duree = opts.bonus ? RYTHME_COURT.bloc : dureeBlocK(debut + k); });
+  return { nb: blocs.length, blocs, chapH: X, chapP: P, duree: dureeDesBlocs(blocs), mission: M, pause: RYTHME_COURT.pause };
+}
+function blocMission(M, k, dernier, { X, P, revH, revP }, nbM) {
+  const def = MISSIONS[M.type], chapM = chapitreMission(M) || (def.mat === "philo" ? P && P.id : X && X.id);
+  const suite = !dernier ? [] : def.mat === "philo" ? [["quiz", chapM], ["explique", chapM]] : M.type === "quiz" ? [["explique", chapM]] : [["quiz", chapM], ["explique", chapM]];
+  return { role: "mission", mat: def.mat, chap: chapM, mission: M.type, file: [["mission"], ...suite],
+    revisions: def.mat === "philo" ? [chapM, ...revP.filter((c) => c !== chapM)] : [chapM, ...revH.filter((c) => c !== chapM)],
+    titre: M.faite ? `Suite de la mission · ${CHAP[chapM] ? CHAP[chapM].court : def.court}` : `Mission · ${titreMission(M)}${nbM > 1 ? ` (${k}/${nbM})` : ""}`,
+    detail: M.faite ? "mission accomplie : quiz et explique-le sur son chapitre" : def.detail };
 }
 
 /* ---------- Échéances ---------- */
@@ -2700,6 +2785,7 @@ function noterIncompris(x, res, donnee, source) {
   ajouterErreur({ mat: (CHAP[x.chap] || {}).mat, chap: x.chap, type: "cours", description: `Pas compris : ${x.q}`,
     aRetenir: x.e ? (String(x.e).includes(String(x.r)) ? x.e : `${x.r} — ${x.e}`) : String(x.r),
     source: "incompris", raison: res.raison, texte: res.texte, donnee: donnee || "", resolu: !!res.clair, origine: source || "quiz" });
+  cocoGagner(1, "incompris");
 }
 
 /* ============================================================
@@ -2798,7 +2884,7 @@ Réponds uniquement avec un objet JSON valide de la forme : {"questions":[{"q":"
     }
   };
   function jouer(questions) {
-    let i = 0, score = 0, passages = 0, insertions = 0, connuesOk = 0, verifs = 0, verifsOk = 0, incompris = 0;
+    let i = 0, score = 0, passages = 0, insertions = 0, connuesOk = 0, verifs = 0, verifsOk = 0, incompris = 0, raterPrec = false;
     const ratees = [];
     // des questions qu’il sait déjà, glissées juste après une erreur pour ne pas rester sur un échec (3 au plus)
     const dejaIci = new Set(questions.map((q) => q.x.id).filter(Boolean));
@@ -2842,7 +2928,16 @@ Réponds uniquement avec un objet JSON valide de la forme : {"questions":[{"q":"
           b.focus({ preventScroll: true });
           try { b.scrollIntoView({ block: "nearest" }); } catch (e) { /* ignoré */ }
         };
-        if (juste) return boutonSuite();
+        const avantRate = raterPrec;
+        raterPrec = !juste && role !== "reprise";
+        if (juste) {
+          if (avantRate) expl.append(bulleCoco(cocoDit("rebond"), 32));
+          return boutonSuite();
+        }
+        if (role !== "reprise") {
+          const connueSuit = role === "normal" && insertions < 3 && connues.length > 0;
+          expl.append(bulleCoco(cocoDit(avantRate ? (connueSuit ? "deuxConnue" : "deux") : "erreur"), 40));
+        }
         const bilan = (res) => { q.incompris = true; incompris++; noterIncompris(x, res, q.donnee, "quiz"); };
         if (role === "reprise") {
           if (!q.origine.compris) { expl.append(h("p", { class: "petit" }, "Elle revient en premier au prochain quiz.")); return boutonSuite(); }
@@ -3361,10 +3456,10 @@ function afficherFin(zone, minutes, resume, fermer) {
 const PROGRAMME_DEBUT = "2026-11-30";
 const CYCLE_MISSIONS = ["etude", "quiz", "dissert", "etude", "quiz", "philo"];
 const MISSIONS = {
-  etude: { nom: "Étude de documents", court: "Étude", ico: "stylo", mat: "hggsp", blocs: 2, detail: "1. analyse du document, 2. plan rédigé, puis le corrigé" },
-  quiz: { nom: "Quiz à pièges + erreurs", court: "Quiz", ico: "quiz", mat: "hggsp", blocs: 1, detail: "tes erreurs, les questions ratées, puis un quiz" },
-  dissert: { nom: "Dissertation : intro + plan", court: "Dissert", ico: "stylo", mat: "hggsp", blocs: 1, detail: "sujet imposé, guidé pas à pas, puis le corrigé" },
-  philo: { nom: "Philo : dissertation ou explication", court: "Philo", ico: "bulle", mat: "philo", blocs: 1, detail: "sujet ou texte imposé, guidé pas à pas" }
+  etude: { nom: "Étude de documents", court: "Étude", ico: "stylo", mat: "hggsp", blocs: 2, minutes: 40, detail: "1. analyse du document, 2. plan rédigé, puis le corrigé" },
+  quiz: { nom: "Quiz à pièges + erreurs", court: "Quiz", ico: "quiz", mat: "hggsp", blocs: 1, minutes: 16, detail: "tes erreurs, les questions ratées, puis un quiz" },
+  dissert: { nom: "Dissertation : intro + plan", court: "Dissert", ico: "stylo", mat: "hggsp", blocs: 1, minutes: 24, detail: "sujet imposé, guidé pas à pas, puis le corrigé" },
+  philo: { nom: "Philo : dissertation ou explication", court: "Philo", ico: "bulle", mat: "philo", blocs: 1, minutes: 24, detail: "sujet ou texte imposé, guidé pas à pas" }
 };
 const JOURS_COURTS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 
@@ -3548,6 +3643,7 @@ function actMission(zone, p, ctx) {
     clearTimeout(minuterie); minuterie = null;
     Object.assign(etat, { fait: true, date: jour, note: note ?? null, fin: Date.now() });
     ecrireEtat();
+    cocoGagner(5, "mission");
     celebrer(note, `Mission accomplie · ${titreMission(etat)}${note != null ? ` · ${fmtNote(note)}/20` : ""}`);
   };
 
@@ -3752,6 +3848,151 @@ function actMission(zone, p, ctx) {
 ACTIVITES.mission = actMission;
 TITRES_ACT.mission = "Mission du soir";
 ICONES_ACT.mission = "stylo";
+
+/* ============================================================
+   COCO, LE PERROQUET
+   Il gagne des plumes seulement pour ce qui ne se triche pas :
+   un sprint fini avec du vrai travail dedans, une mission accomplie,
+   une ancienne erreur devenue juste (« il apprend un mot »), et le
+   courage de dire « pas compris » en expliquant pourquoi.
+   Rien pour le temps passé, les quiz déjà sus ou les activités sautées.
+   Il ne retire jamais rien : un soir raté, il s’endort ; un sprint le réveille.
+   Il parle aux moments où Mathieu lâche d’habitude : après une erreur,
+   à chaque pause, à la fin de la séance.
+   ============================================================ */
+const COCO_NIVEAUX = [[0, "Œuf"], [5, "Poussin"], [25, "Petit perroquet"], [70, "Perroquet"], [150, "Perroquet savant"], [300, "Maître perroquet"], [500, "Perroquet du bac"]];
+const COCO_PLAFONDS = { bloc: 8, seance: 3, mission: 5, transformee: 10, incompris: 3 }; // plumes par jour, au plus (« pas compris » : 3, pour qu’il ne se farme pas)
+const COCO_MOTIFS = { bloc: "sprint fini", seance: "séance complète", mission: "mission accomplie", transformee: "ancienne erreur maîtrisée", incompris: "« pas compris » expliqué" };
+const etatCoco = () => Object.assign({ plumes: 0, mots: [], journal: [] }, S.progres.get("perroquet") || {});
+const nomCoco = () => (etatCoco().nom || "Coco").slice(0, 20);
+function niveauCoco(plumes) {
+  let k = 0;
+  COCO_NIVEAUX.forEach(([seuil], i) => { if (plumes >= seuil) k = i; });
+  const suivant = COCO_NIVEAUX[k + 1];
+  return { k, nom: COCO_NIVEAUX[k][1], seuil: COCO_NIVEAUX[k][0], suivant: suivant ? { seuil: suivant[0], nom: suivant[1] } : null };
+}
+// endormi : le soir d’hier n’a pas été validé, et aucun vrai sprint (avec du travail dedans) n’est fait aujourd’hui
+function cocoDort() {
+  const auj = todayKey(), hier = addDays(auj, -1);
+  if (hier < premierJourTravail()) return false;
+  const j = etatCoco().jour;
+  return !jourValide(hier) && !(j && j.d === auj && (j.bloc || j.mission));
+}
+function cocoGagner(n, raison, opts) {
+  opts = opts || {};
+  const e = etatCoco(), auj = todayKey();
+  const jour = e.jour && e.jour.d === auj ? Object.assign({}, e.jour) : { d: auj };
+  const deja = jour[raison] || 0;
+  const gain = Math.max(0, Math.min(n, (COCO_PLAFONDS[raison] ?? 99) - deja));
+  if (!gain) return 0;
+  jour[raison] = deja + gain;
+  const avant = niveauCoco(e.plumes || 0);
+  e.plumes = (e.plumes || 0) + gain; e.jour = jour;
+  e.journal = [...(e.journal || []), { d: auj, n: gain, r: raison }].slice(-120);
+  if (opts.mot) e.mots = [...(e.mots || []).filter((m) => m.id !== opts.mot.id), opts.mot].slice(-300);
+  Store.ecrire("progres", "perroquet", e);
+  const apres = niveauCoco(e.plumes);
+  if (apres.k > avant.k) toast(`🦜 ${nomCoco()} devient ${apres.nom.toLowerCase()} !`);
+  else if (!opts.silencieux) toast(`🪶 +${gain} plume${gain > 1 ? "s" : ""} · ${COCO_MOTIFS[raison] || raison}`);
+  return gain;
+}
+// une question ratée un autre jour, maintenant juste : Coco apprend un mot
+function cocoTransformee(x) {
+  cocoGagner(2, "transformee", { mot: { id: x.id || x.q, q: x.q, r: String(x.r), d: todayKey() }, silencieux: true });
+  toast(`🦜 Ancienne erreur maîtrisée : ${nomCoco()} apprend un mot ! +2 plumes`);
+}
+
+/* ---------- Ce qu’il dit ---------- */
+const COCO_REPLIQUES = {
+  erreur: ["Raté ? Normal. J’ai mis trois semaines à dire « bonjour ».", "Une erreur ici, c’est une de moins le jour du bac.", "Pas grave. Celle-là, je vais te la répéter jusqu’à ce qu’elle rentre.", "Les erreurs, c’est mon métier : je les répète jusqu’à ce que tu les saches.", "Rater, on s’en fiche. Ce qui compte, c’est la question d’après."],
+  deuxConnue: ["Deux d’affilée. Respire : la prochaine, tu la connais."],
+  deux: ["Deux d’affilée. Respire et continue : c’est exactement là qu’on progresse."],
+  rebond: ["Bien rattrapé.", "Et voilà : tu t’es relevé.", "Ça, c’est rebondir."],
+  pause: ["Sprint fini. Lève-toi, TikTok attendra.", "Bien joué. Bois un verre d’eau, je garde ta place.", "Pause ! Pas de vidéo : 3 minutes, ça passe vite, 30 aussi."],
+  pauseVide: ["Pas de plume ce sprint : il faut répondre à quelque chose pour la gagner."],
+  depart: ["Huit minutes. Pas une de plus. Go.", "Juste un sprint, et on souffle.", "Un sprint, une plume. C’est parti."],
+  reveil: ["Bon retour ! Je m’étais endormi. On reprend, sans rancune."],
+  fin: ["Séance finie. Je suis fier de toi.", "C’est ça, le niveau terminale."],
+  incompris: ["Merci de l’avoir dit : c’est comme ça qu’on finit par comprendre."]
+};
+const cocoDit = (cle) => { const l = COCO_REPLIQUES[cle] || [""]; return l[Math.floor(Math.random() * l.length)]; };
+
+/* ---------- Le dessin (original, formes simples) ---------- */
+function svgCoco(stade, dort, taille) {
+  const t = taille || 96;
+  const oeil = dort
+    ? `<path d="M68 35 q4 3 8 0" stroke="#1A2440" stroke-width="2.4" fill="none" stroke-linecap="round"/>`
+    : `<circle cx="72" cy="34" r="6" fill="#fff"/><circle cx="73.5" cy="34.5" r="3.2" fill="#1A2440"/><circle cx="74.6" cy="33.2" r="1" fill="#fff"/>`;
+  const zz = dort ? `<text x="88" y="20" font-size="14" font-weight="700" fill="#5B6B8C" font-family="sans-serif">z</text><text x="98" y="10" font-size="10" font-weight="700" fill="#5B6B8C" font-family="sans-serif">z</text>` : "";
+  const perchoir = `<rect x="18" y="102" width="84" height="6" rx="3" fill="#8B5A2B"/>`;
+  if (stade === 0) {
+    const fente = (etatCoco().plumes || 0) >= 3 ? `<path d="M42 58 l6 6 l5 -7 l6 8 l6 -6 l6 6" stroke="#B08A4E" stroke-width="2" fill="none" stroke-linejoin="round"/>` : "";
+    return `<svg viewBox="0 0 120 120" width="${t}" height="${t}" aria-hidden="true"><ellipse cx="60" cy="66" rx="26" ry="34" fill="#FFF3D6" stroke="#E8D3A6" stroke-width="2"/><circle cx="50" cy="52" r="4" fill="#7CC48F"/><circle cx="68" cy="78" r="5" fill="#7CC48F"/><circle cx="70" cy="48" r="3" fill="#7CC48F"/>${fente}${zz}</svg>`;
+  }
+  if (stade === 1) {
+    return `<svg viewBox="0 0 120 120" width="${t}" height="${t}" aria-hidden="true">${perchoir}<path d="M56 28 q4 -10 8 0" fill="#A8D86E"/><circle cx="60" cy="66" r="32" fill="#A8D86E"/><ellipse cx="64" cy="76" rx="16" ry="14" fill="#F5E08A"/><path d="M84 58 l10 4 l-10 4 z" fill="#F29B26"/>${dort ? `<path d="M66 54 q4 3 8 0" stroke="#1A2440" stroke-width="2.4" fill="none" stroke-linecap="round"/>` : `<circle cx="70" cy="54" r="5" fill="#fff"/><circle cx="71" cy="54.5" r="2.8" fill="#1A2440"/>`}<path d="M54 98 v4 M66 98 v4" stroke="#F29B26" stroke-width="3" stroke-linecap="round"/>${zz}</svg>`;
+  }
+  const petit = stade === 2;
+  const queue = petit
+    ? `<path d="M46 88 L38 106 L48 104 L54 90 Z" fill="#E0453A"/>`
+    : `<path d="M44 84 L28 116 L40 114 L50 88 Z" fill="#E0453A"/><path d="M50 86 L44 118 L53 116 L57 88 Z" fill="#2D6FD6"/>`;
+  const lunettes = stade >= 4 ? `<circle cx="72" cy="34" r="8.5" fill="none" stroke="#1A2440" stroke-width="2"/><path d="M63.5 33 L50 30" stroke="#1A2440" stroke-width="2"/>` : "";
+  const crete = stade >= 5 ? `<path d="M58 22 q-6 -12 2 -18 q0 8 6 12 q2 -10 10 -12 q-4 8 -2 16 z" fill="#E0453A"/>` : "";
+  const toque = stade >= 6 ? `<path d="M46 20 L68 10 L90 20 L68 30 Z" fill="#1A2440"/><rect x="62" y="20" width="12" height="7" fill="#1A2440"/><path d="M90 20 v12" stroke="#F5C542" stroke-width="2"/><circle cx="90" cy="33" r="2.5" fill="#F5C542"/>` : "";
+  const corps = `${queue}<ellipse cx="60" cy="70" rx="24" ry="30" fill="#2BAA5E"/><ellipse cx="68" cy="76" rx="13" ry="20" fill="#F5C542"/><path d="M42 58 Q36 80 50 96 Q60 84 58 62 Z" fill="#2D6FD6"/>${crete}<circle cx="66" cy="38" r="18" fill="#2BAA5E"/><path d="M80 32 Q96 34 91 51 Q87 44 80 46 Z" fill="#F29B26"/><path d="M80 44 Q86 44 88 49 Q84 50 80 47 Z" fill="#D4781A"/>${oeil}${lunettes}<circle cx="69" cy="45" r="3" fill="#F5C542" opacity=".85"/>${toque}<path d="M54 98 v4 M60 98 v4 M66 98 v4" stroke="#F29B26" stroke-width="3" stroke-linecap="round"/>`;
+  return `<svg viewBox="0 0 120 120" width="${t}" height="${t}" aria-hidden="true">${perchoir}<g${petit ? ' transform="translate(12 22) scale(0.8)"' : ""}>${corps}</g>${zz}</svg>`;
+}
+function avatarCoco(taille, dort) {
+  const el = h("span", { class: "coco-avatar" });
+  el.innerHTML = svgCoco(niveauCoco(etatCoco().plumes || 0).k, !!dort, taille);
+  return el;
+}
+// la plume gagnée, et où elle mène : visible tout de suite, sinon la récompense ne sert à rien
+function ligneGainCoco(gain) {
+  const e = etatCoco(), niv = niveauCoco(e.plumes || 0);
+  return h("p", { class: "coco-gain" }, `🪶 +${pluriel(gain, "plume")} · ${e.plumes || 0} en tout${niv.suivant ? ` · encore ${niv.suivant.seuil - (e.plumes || 0)} pour devenir ${niv.suivant.nom.toLowerCase()}` : ""}`);
+}
+// une bulle : Coco qui parle (petit, dans le quiz et les pauses)
+const bulleCoco = (texte, taille) => h("div", { class: "coco-bulle", role: "note" }, avatarCoco(taille || 40), h("p", null, h("b", null, `${nomCoco()} : `), texte));
+
+/* ---------- La carte de Coco (Ce soir) ---------- */
+function carteCoco() {
+  const e = etatCoco(), niv = niveauCoco(e.plumes || 0), dort = cocoDort();
+  const vers = niv.suivant ? Math.round(((e.plumes - niv.seuil) / (niv.suivant.seuil - niv.seuil)) * 100) : 100;
+  const mots = (e.mots || []).length;
+  const champNom = h("input", { type: "text", id: "nom-coco", maxlength: "20", placeholder: "Coco", autocomplete: "off" });
+  return h("section", { class: "carte coco-carte", "aria-labelledby": "titre-coco" },
+    h("div", { class: "coco-tete" }, avatarCoco(88, dort),
+      h("div", null,
+        h("h2", { id: "titre-coco" }, `${nomCoco()} · ${niv.nom.toLowerCase()}`),
+        h("p", { class: "sous" }, dort ? `${nomCoco()} s’est endormi hier soir. Un sprint de ${RYTHME_COURT.bloc} minutes le réveille.` : `${pluriel(e.plumes || 0, "plume")}${niv.suivant ? ` · encore ${niv.suivant.seuil - (e.plumes || 0)} pour devenir ${niv.suivant.nom.toLowerCase()}` : " · le plus haut niveau"}`),
+        h("div", { class: "barre-niveau", role: "progressbar", "aria-label": "Plumes vers le niveau suivant", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(vers) }, h("i", { style: `width:${vers}%` })))),
+    mots ? h("p", null, `${nomCoco()} connaît ${pluriel(mots, "mot")} : tes anciennes erreurs, maintenant sues.`) : null,
+    h("details", { class: "repli" }, h("summary", null, "Comment gagner des plumes"),
+      h("ul", null, h("li", null, "1 plume par sprint fini, s’il y a du travail dedans"), h("li", null, "3 plumes quand la séance est complète"), h("li", null, "5 plumes par mission accomplie"),
+        h("li", null, `2 plumes par ancienne erreur que tu réussis un autre jour : ${nomCoco()} apprend un mot`), h("li", null, "1 plume quand tu dis « pas compris » et que tu expliques pourquoi"),
+        h("li", null, "Rien pour le temps passé, ni pour refaire un quiz déjà su. Et rien ne se perd : un soir raté, il s’endort, c’est tout."))),
+    !e.nom ? h("div", { class: "rangee", style: "gap:8px;align-items:flex-end" },
+      h("label", { class: "champ", for: "nom-coco", style: "flex:1" }, "Donne-lui un nom", champNom),
+      h("button", { class: "btn", type: "button", onclick: () => {
+        const nom = champNom.value.trim().replace(/\s+/g, " ").slice(0, 20);
+        if (!nom) { toast("Écris un nom d’abord."); champNom.focus(); return; }
+        Store.ecrire("progres", "perroquet", Object.assign(etatCoco(), { nom })); toast(`🦜 ${nom}, enchanté.`); rendre();
+      } }, "Valider")) : null);
+}
+// pour le grand frère (Progrès) : plumes, niveau, mots appris
+function carteCocoSuivi() {
+  const e = etatCoco(), niv = niveauCoco(e.plumes || 0);
+  const lundi = lundiDe(todayKey());
+  const semaine = (e.journal || []).filter((j) => j.d >= lundi);
+  const parMotif = Object.keys(COCO_MOTIFS).map((k) => [k, semaine.filter((j) => j.r === k).reduce((a, j) => a + j.n, 0)]).filter(([, n]) => n);
+  return h("section", { class: "carte large", "aria-labelledby": "t-coco" },
+    h("div", { class: "carte-titre" }, h("h2", { id: "t-coco" }, `${nomCoco()}, le perroquet`)),
+    h("div", { class: "coco-tete" }, avatarCoco(64),
+      h("p", null, `${niv.nom} · ${pluriel(e.plumes || 0, "plume")}. Cette semaine : ${parMotif.length ? parMotif.map(([k, n]) => `${n} pour ${COCO_MOTIFS[k]}`).join(", ") : "aucune plume"}.`)),
+    (e.mots || []).length ? h("div", null, h("p", { class: "petit" }, `${pluriel(e.mots.length, "ancienne erreur", "anciennes erreurs")} maintenant ${e.mots.length > 1 ? "sues" : "sue"} :`),
+      h("ul", { class: "liste-corrige" }, e.mots.slice(-8).reverse().map((m) => h("li", null, `${m.q} → ${m.r}`)))) : h("p", { class: "petit" }, "Pas encore d’ancienne erreur maîtrisée : elles comptent quand il réussit, un autre jour, une question ratée."));
+}
 
 /* ============================================================
    LA RÉCRÉ : culture générale, vrai ou faux
@@ -3972,7 +4213,7 @@ function lancerSoiree(opts) {
     if (!(S.config.rythme || {}).debut) majConfig({ rythme: Object.assign({}, S.config.rythme, { debut: todayKey() }) });
     etat = {
       v: 1, id: uid(), date: todayKey(), debut: Date.now(), maj: Date.now(), bonus,
-      plan: { nb: blocs.length, blocs }, iBloc: 0, phase: "avant", iFile: 0, kRempl: 0,
+      plan: { nb: blocs.length, blocs, pause: plan.pause || DUREE_PAUSE }, iBloc: 0, phase: "avant", iFile: 0, kRempl: 0,
       msBlocs: [], msEnCours: 0, pauses: [], pauseDebut: null, resultats: [],
       duesFait: false, encours: null, derniere: null, sorties: 0, decroches: 0, quitteA: null
     };
@@ -3981,16 +4222,24 @@ function lancerSoiree(opts) {
   const chrono = new Chrono();
   chrono.debut = etat.debut;
   chrono.sorties = etat.sorties || 0; chrono.decroches = etat.decroches || 0;
-  chrono.surRetour = (ms) => demanderRetour(chrono, ms);
+  // hors de l’appli pendant un sprint : au plus la moitié du sprint comptée (sinon une absence = un sprint entier)
+  const plafondRetour = () => (dureeBloc() * 60000) / 2;
+  chrono.surRetour = (ms) => demanderRetour(chrono, ms, plafondRetour());
   chrono.crediter(somme(etat.msBlocs) + (etat.phase === "bloc" ? etat.msEnCours || 0 : 0));
   let debutBlocMs = somme(etat.msBlocs), chronoLance = false, alerte = false, jeton = 0, tours = 0;
   let inter = null, nettoyage = null, verrou = null, pauseEls = null, f = null, barre = null, chips = null;
 
   const blocActuel = () => etat.plan.blocs[Math.min(etat.iBloc, etat.plan.blocs.length - 1)];
+  const dureeBloc = (b) => (b || blocActuel()).duree || DUREE_BLOC;   // minutes
+  const dureePause = () => etat.plan.pause || DUREE_PAUSE;          // minutes
+  const MOT = motDuPlan(etat.plan.blocs), Mot = majuscule(MOT); // « sprint » (8 min) ou « bloc » (25 min)
   const msBloc = () => chrono.ms() - debutBlocMs;
-  const reste = () => DUREE_BLOC * 60000 - msBloc();
+  const reste = () => dureeBloc() * 60000 - msBloc();
+  // du vrai travail dans le sprint (une réponse, une carte, un mot de mission) : gardé dans l’état, pour survivre à une appli fermée
+  const majTravail = () => { if (etat.phase === "bloc" && (S.nbEcritures || 0) > (etat.ecrituresDebut ?? Infinity)) etat.travailBloc = true; };
   const sauver = () => {
     if (etat.phase === "fini") return;
+    majTravail();
     etat.msEnCours = etat.phase === "bloc" ? Math.max(0, msBloc()) : 0;
     etat.sorties = chrono.sorties; etat.decroches = chrono.decroches; etat.maj = Date.now();
     try { localStorage.setItem(cleSeance(), JSON.stringify(etat)); } catch (e) { /* ignoré */ }
@@ -4038,19 +4287,19 @@ function lancerSoiree(opts) {
     if (!barre) return;
     if (etat.phase === "bloc") {
       const r = reste();
-      barre.lab.textContent = `Bloc ${etat.iBloc + 1}/${etat.plan.nb}`;
+      barre.lab.textContent = `${Mot} ${etat.iBloc + 1}/${etat.plan.nb}`;
       barre.temps.textContent = r >= 0 ? fmtChrono(r) : "+" + fmtChrono(-r);
-      barre.jauge.style.width = `${clamp(msBloc() / (DUREE_BLOC * 60000) * 100, 0, 100)}%`;
+      barre.jauge.style.width = `${clamp(msBloc() / (dureeBloc() * 60000) * 100, 0, 100)}%`;
       if (r <= 0 && chronoLance && !alerte) { alerte = true; bip(2); montrerFinBloc(); }
     } else if (etat.phase === "pause" && etat.pauseDebut) {
-      const r = DUREE_PAUSE * 60000 - (Date.now() - etat.pauseDebut);
+      const r = dureePause() * 60000 - (Date.now() - etat.pauseDebut);
       barre.lab.textContent = "Pause";
       barre.temps.textContent = r >= 0 ? fmtChrono(r) : "+" + fmtChrono(-r);
-      barre.jauge.style.width = `${clamp(100 - r / (DUREE_PAUSE * 60000) * 100, 0, 100)}%`;
+      barre.jauge.style.width = `${clamp(100 - r / (dureePause() * 60000) * 100, 0, 100)}%`;
       majPause();
     } else {
-      barre.lab.textContent = etat.phase === "bilan" ? "Bilan" : `Bloc ${Math.min(etat.iBloc + 1, etat.plan.nb)}/${etat.plan.nb}`;
-      barre.temps.textContent = etat.phase === "bilan" ? fmtMin(Math.round(somme(etat.msBlocs) / 60000)) : fmtChrono(DUREE_BLOC * 60000);
+      barre.lab.textContent = etat.phase === "bilan" ? "Bilan" : `${Mot} ${Math.min(etat.iBloc + 1, etat.plan.nb)}/${etat.plan.nb}`;
+      barre.temps.textContent = etat.phase === "bilan" ? fmtMin(Math.round(somme(etat.msBlocs) / 60000)) : fmtChrono(dureeBloc() * 60000);
     }
     if (++tours % 10 === 0) sauver();
   }
@@ -4062,7 +4311,7 @@ function lancerSoiree(opts) {
     const faits = etat.msBlocs.length;
     const v = await dialogue({
       titre: "Arrêter la séance ?",
-      texte: `${pluriel(faits, "bloc")} fini${faits > 1 ? "s" : ""} sur ${etat.plan.nb}, ${fmtMin(min)} de travail : c’est enregistré. Tu pourras reprendre la séance ce soir.`,
+      texte: `${pluriel(faits, MOT)} fini${faits > 1 ? "s" : ""} sur ${etat.plan.nb}, ${fmtMin(min)} de travail : c’est enregistré. Tu pourras reprendre la séance ce soir.`,
       boutons: [{ label: "Arrêter", valeur: "oui", cls: "primaire" }, { label: "Continuer la séance", valeur: "non" }]
     });
     if (v !== "oui") return false;
@@ -4080,16 +4329,17 @@ function lancerSoiree(opts) {
     const nb = etat.plan.nb;
     const rituel = ["TikTok fermé, notifications coupées (mode Ne pas déranger)", "Cahier, cours et stylo devant moi", "Pendant les pauses, je me lève : pas de TikTok"];
     vider(f.corps).append(
-      h("div", { class: "sujet" }, h("div", { class: "petit" }, etat.bonus ? "Bloc bonus" : "Ce soir"),
-        h("div", { class: "t" }, `${libelleBlocs(nb)}${nb > 1 ? `, ${pluriel(nb - 1, "pause")} de ${DUREE_PAUSE} min` : ""}`),
-        h("p", { class: "sous" }, `${fmtMin(dureeSeance(nb))} en tout · fin prévue vers ${heureFr(new Date(Date.now() + dureeSeance(nb) * 60000))}`)),
+      h("div", { class: "sujet" }, h("div", { class: "petit" }, etat.bonus ? `${Mot} bonus` : "Ce soir"),
+        h("div", { class: "t" }, `${libelleBlocs(nb, etat.date)}${nb > 1 ? `, ${pluriel(nb - 1, "pause")} de ${dureePause()} min` : ""}`),
+        h("p", { class: "sous" }, `${fmtMin(dureeDesBlocs(etat.plan.blocs, etat.date))} en tout · fin prévue vers ${heureFr(new Date(Date.now() + dureeDesBlocs(etat.plan.blocs, etat.date) * 60000))}`)),
       h("ol", { class: "plan" }, etat.plan.blocs.map((b, k) => h("li", null,
         h("span", { class: "ico tnum", style: "font-weight:700" }, String(k + 1)),
         h("span", { class: "lbl" }, h("b", null, b.titre), h("span", null, `${CHAP[b.chap] ? CHAP[b.chap].court + " · " : ""}${b.detail || ROLES_BLOC[b.role].detail}`)),
-        h("span", { class: "min tnum" }, `${DUREE_BLOC} min`)))),
+        h("span", { class: "min tnum" }, `${dureeBloc(b)} min`)))),
       h("p", null, h("b", null, "Avant de commencer (30 secondes) :")),
       h("div", { class: "carte" }, rituel.map((r) => h("label", { class: "case" }, h("input", { type: "checkbox" }), h("span", null, r)))),
-      bandeau("info", `Chaque bloc dure ${DUREE_BLOC} minutes : quand une activité est finie, la suivante démarre. Le chrono se met en pause si tu quittes l’appli, et les pauses trop longues sont notées.`),
+      bandeau("info", `${dureeBloc(etat.plan.blocs[0]) < DUREE_BLOC ? `Des sprints courts : ${dureeBloc(etat.plan.blocs[0])} minutes, puis ${dureePause()} minutes de pause. La pause n’est jamais loin.` : `Chaque bloc dure ${DUREE_BLOC} minutes.`} Quand une activité est finie, la suivante démarre. Le chrono se met en pause si tu quittes l’appli, et les pauses trop longues sont notées.`),
+      bulleCoco(cocoDort() ? cocoDit("reveil") : cocoDit("depart"), 48),
       h("button", { class: "btn grand primaire", type: "button", onclick: () => { preparerSon(); demarrerBloc(false); } }, icone("lecture"), "C’est parti"));
   };
   const ecranReprise = () => {
@@ -4097,19 +4347,20 @@ function lancerSoiree(opts) {
     const enCours = etat.phase === "bloc";
     vider(f.corps).append(
       h("div", { class: "sujet" }, h("div", { class: "petit" }, "Séance en cours"),
-        h("div", { class: "t" }, `Bloc ${etat.iBloc + 1} sur ${etat.plan.nb} · ${b.titre}`),
-        h("p", { class: "sous" }, enCours ? `Il reste ${fmtMin(Math.max(1, Math.ceil(reste() / 60000)))} à ce bloc.` : `${pluriel(etat.msBlocs.length, "bloc")} déjà fait${etat.msBlocs.length > 1 ? "s" : ""}. On attaque le suivant.`)),
-      h("button", { class: "btn grand primaire", type: "button", onclick: () => { preparerSon(); demarrerBloc(enCours); } }, icone("lecture"), enCours ? "Reprendre le bloc" : `Commencer le bloc ${etat.iBloc + 1}`));
+        h("div", { class: "t" }, `${Mot} ${etat.iBloc + 1} sur ${etat.plan.nb} · ${titreDuBloc(b, etat.date)}`),
+        h("p", { class: "sous" }, enCours ? `Il reste ${fmtMin(Math.max(1, Math.ceil(reste() / 60000)))} à ce ${MOT}.` : `${pluriel(etat.msBlocs.length, MOT)} déjà fait${etat.msBlocs.length > 1 ? "s" : ""}. On attaque le suivant.`)),
+      h("button", { class: "btn grand primaire", type: "button", onclick: () => { preparerSon(); demarrerBloc(enCours); } }, icone("lecture"), enCours ? `Reprendre le ${MOT}` : `Commencer le ${MOT} ${etat.iBloc + 1}`));
   };
 
   function demarrerBloc(reprise) {
     etat.phase = "bloc"; alerte = false;
-    if (!reprise) { etat.iFile = 0; etat.kRempl = 0; etat.msEnCours = 0; etat.encours = null; }
+    if (!reprise) { etat.iFile = 0; etat.kRempl = 0; etat.msEnCours = 0; etat.encours = null; etat.travailBloc = false; }
+    if (!reprise || etat.ecrituresDebut == null || etat.ecrituresDebut > (S.nbEcritures || 0)) etat.ecrituresDebut = S.nbEcritures || 0;
     if (!chronoLance) { chrono.demarrer(); chronoLance = true; } else { chrono.manuel = false; chrono.reprendre(); }
     debutBlocMs = chrono.ms() - (reprise ? etat.msEnCours || 0 : 0);
     if (reprise && etat.quitteA) {
       const absent = Date.now() - etat.quitteA; etat.quitteA = null;
-      if (absent >= 45000) demanderRetour(chrono, absent);
+      if (absent >= 45000) demanderRetour(chrono, absent, plafondRetour());
     }
     garderEcran(); majChips(); sauver(); tick();
     if (reprise && etat.encours) return lancerActivite(etat.encours);
@@ -4145,7 +4396,7 @@ function lancerSoiree(opts) {
     const zone = vider(f.corps);
     f.corps.scrollTop = 0;
     zone.append(h("div", { class: "bloc-tete" },
-      h("div", { class: "petit" }, `Bloc ${etat.iBloc + 1} sur ${etat.plan.nb} · ${b.titre}`), h("b", null, d.titre)));
+      h("div", { class: "petit" }, `${Mot} ${etat.iBloc + 1} sur ${etat.plan.nb} · ${titreDuBloc(b, etat.date)}`), h("b", null, d.titre)));
     const sousZone = h("div", { class: "pile", style: "gap:14px" });
     zone.append(sousZone);
     if (alerte) montrerFinBloc();
@@ -4158,7 +4409,7 @@ function lancerSoiree(opts) {
     const dernier = etat.iBloc + 1 >= etat.plan.nb;
     const enMission = etat.encours && etat.encours.type === "mission";
     const el = bandeau("alerte",
-      h("b", null, `${DUREE_BLOC} minutes : bloc terminé.`), " ", enMission ? (dernier ? "Ta mission est gardée telle quelle : bilan, puis un bloc bonus pour la finir." : "Ta mission est gardée telle quelle : pause, puis tu la reprends.") : dernier ? "Termine ce que tu fais, puis le bilan." : "Termine ce que tu fais, puis pause.",
+      h("b", null, `${dureeBloc()} minutes : ${MOT} terminé.`), " ", enMission ? (dernier ? `Ta mission est gardée telle quelle : bilan, puis un ${MOT} bonus pour la finir.` : "Ta mission est gardée telle quelle : pause, puis tu la reprends.") : dernier ? "Termine ce que tu fais, puis le bilan." : "Termine ce que tu fais, puis pause.",
       h("div", { style: "margin-top:8px" }, h("button", { class: "btn petit-btn primaire", type: "button", onclick: async () => {
         const d = etat.encours;
         if (d && (d.type === "exercice" || d.type === "explique")) {
@@ -4167,7 +4418,7 @@ function lancerSoiree(opts) {
           if (v !== "oui") return;
         }
         jeton++;
-        if (d) etat.resultats.push({ type: d.type, chap: d.chap, resume: d.type === "mission" ? "Mission en cours (brouillon gardé)" : `${TITRES_ACT[d.type]} (arrêté à la fin du bloc)`, bloc: etat.iBloc + 1 });
+        if (d) etat.resultats.push({ type: d.type, chap: d.chap, resume: d.type === "mission" ? "Mission en cours (brouillon gardé)" : `${TITRES_ACT[d.type]} (arrêté à la fin du ${MOT})`, bloc: etat.iBloc + 1 });
         if (nettoyage) { nettoyage(); nettoyage = null; }
         etat.encours = null;
         finBloc();
@@ -4178,6 +4429,12 @@ function lancerSoiree(opts) {
   }
   function finBloc() {
     jeton++;
+    // une plume si le sprint contient du vrai travail (une réponse, une carte, un mot écrit dans la mission)
+    const dormait = cocoDort();
+    majTravail();
+    const travaille = !!etat.travailBloc;
+    etat.plume = travaille ? cocoGagner(1, "bloc", { silencieux: true }) : 0;
+    etat.reveil = dormait && travaille;
     etat.msBlocs.push(Math.max(0, msBloc()));
     etat.encours = null; alerte = false;
     chrono.pauser(); chrono.manuel = true; lacherEcran();
@@ -4191,34 +4448,36 @@ function lancerSoiree(opts) {
   }
   function ecranPause() {
     const suivant = etat.plan.blocs[etat.iBloc + 1];
-    const temps = h("div", { class: "pause-temps tnum" }, fmtChrono(DUREE_PAUSE * 60000));
-    const msg = h("p", { class: "pause-msg" }, "Lève-toi, bois de l’eau, regarde par la fenêtre. Pas de TikTok : 5 minutes de vidéos deviennent vite 30.");
+    const temps = h("div", { class: "pause-temps tnum" }, fmtChrono(dureePause() * 60000));
+    const msg = h("p", { class: "pause-msg" }, `Lève-toi, bois de l’eau, regarde par la fenêtre. Pas de TikTok : ${pluriel(dureePause(), "minute")} de vidéos deviennent vite 30.`);
     const bouton = h("button", { class: "btn grand", type: "button", onclick: () => finirPause(false) }, "Reprendre maintenant");
     vider(f.corps).append(h("div", { class: "pause-zone" },
-      h("div", { class: "petit" }, `Pause ${etat.iBloc + 1} sur ${etat.plan.nb - 1} · bloc ${etat.iBloc + 1} terminé`),
+      h("div", { class: "petit" }, `Pause ${etat.iBloc + 1} sur ${etat.plan.nb - 1} · ${MOT} ${etat.iBloc + 1} terminé`),
+      bulleCoco(etat.reveil ? cocoDit("reveil") : etat.plume ? cocoDit("pause") : cocoDit("pauseVide"), 56),
+      etat.plume ? ligneGainCoco(etat.plume) : null,
       temps, msg,
-      h("p", { class: "sous" }, `Ensuite : bloc ${etat.iBloc + 2} · ${suivant.titre}${CHAP[suivant.chap] && suivant.role !== "mission" ? ` (${CHAP[suivant.chap].court})` : ""}`),
+      h("p", { class: "sous" }, `Ensuite : ${MOT} ${etat.iBloc + 2} · ${titreDuBloc(suivant, etat.date)}${CHAP[suivant.chap] && suivant.role !== "mission" ? ` (${CHAP[suivant.chap].court})` : ""}`),
       bouton));
     pauseEls = { temps, msg, bouton, sonne: false };
     majPause();
   }
   function majPause() {
     if (!pauseEls || !etat.pauseDebut) return;
-    const r = DUREE_PAUSE * 60000 - (Date.now() - etat.pauseDebut);
+    const r = dureePause() * 60000 - (Date.now() - etat.pauseDebut);
     if (r > 0) { pauseEls.temps.textContent = fmtChrono(r); return; }
     pauseEls.temps.textContent = "+" + fmtChrono(-r);
     pauseEls.temps.classList.add("depasse");
     if (!pauseEls.sonne) {
       pauseEls.sonne = true; bip(3);
       pauseEls.bouton.className = "btn grand primaire";
-      vider(pauseEls.bouton).append(icone("lecture"), `Reprendre : bloc ${etat.iBloc + 2}`);
+      vider(pauseEls.bouton).append(icone("lecture"), `Reprendre : ${MOT} ${etat.iBloc + 2}`);
     }
     pauseEls.msg.textContent = -r > 60000 ? `Pause dépassée de ${fmtMin(Math.round(-r / 60000))} : c’est noté dans ton journal.` : "C’est l’heure : on y retourne.";
   }
   function finirPause(arret) {
     if (etat.phase !== "pause") return;
     const duree = Date.now() - (etat.pauseDebut || Date.now());
-    const depasse = duree > (DUREE_PAUSE + 1) * 60000 ? Math.round((duree - DUREE_PAUSE * 60000) / 60000) : 0; // 1 min de marge
+    const depasse = duree > (dureePause() + 1) * 60000 ? Math.round((duree - dureePause() * 60000) / 60000) : 0; // 1 min de marge
     etat.pauses.push({ apres: etat.iBloc + 1, minutes: Math.round(duree / 60000), depasse });
     etat.pauseDebut = null; pauseEls = null;
     etat.iBloc++; etat.phase = "entre";
@@ -4229,7 +4488,9 @@ function lancerSoiree(opts) {
     majChips();
     let concentration = null, tiktok = (S.jours.get(todayKey()) || {}).tiktok ?? null, commentaire = "";
     vider(f.corps).append(
-      h("h3", { class: "h2" }, etat.bonus ? "Bloc bonus terminé" : "Bilan de la soirée"),
+      h("h3", { class: "h2" }, etat.bonus ? `${Mot} bonus terminé` : "Bilan de la soirée"),
+      etat.plume ? bulleCoco(`Dernier ${MOT} : une plume de plus. Deux questions, et c’est fini.`, 48) : null,
+      etat.plume ? ligneGainCoco(etat.plume) : null,
       h("label", { class: "champ" }, "Ta concentration ce soir"),
       choixUnique([[1, "Très dispersé"], [2, "Dispersé"], [3, "Moyen"], [4, "Concentré"], [5, "À fond"]], null, (v) => { concentration = Number(v); }),
       h("label", { class: "champ" }, "Ton temps TikTok aujourd’hui", h("span", { class: "aide" }, "Regarde « Temps d’écran » (iPhone) ou « Bien-être numérique » (Android).")),
@@ -4249,22 +4510,25 @@ function lancerSoiree(opts) {
     const M = missionDuJour(etat.date);
     const dep = somme(etat.pauses.map((x) => x.depasse || 0));
     const minutes = Math.round(somme(etat.msBlocs) / 60000);
+    const plumesSeance = ok && !etat.bonus ? cocoGagner(3, "seance", { silencieux: true }) : 0;
     vider(f.corps).append(
+      bulleCoco(plumesSeance ? `${cocoDit("fin")} +${plumesSeance} plumes pour la séance complète.` : ok ? cocoDit("fin") : "Pas fini ce soir. Rien n’est perdu : demain, on reprend là où tu t’es arrêté.", 64),
+      plumesSeance ? ligneGainCoco(plumesSeance) : null,
       h("div", { class: "tampon-zone" },
         h("div", { class: "tampon" + (ok ? "" : " bleu") }, ok ? "Validé" : `${faits}/${prevus}`),
-        h("p", null, etat.bonus ? `Bloc bonus : ${fmtMin(minutes)} de plus, ${fmtMin(auj)} ce soir.` : `${pluriel(faits, "bloc")} sur ${prevus} · ${fmtMin(auj)} de travail ce soir.`),
-        M ? h("p", { class: M.faite ? "" : "sous" }, M.faite ? `Mission accomplie : ${titreMission(M)}.` : `Mission pas finie : ${titreMission(M)}. Ton brouillon est gardé ; elle passe en premier ${faits >= prevus ? "dans un bloc bonus ou " : ""}demain.`) : null,
+        h("p", null, etat.bonus ? `${Mot} bonus : ${fmtMin(minutes)} de plus, ${fmtMin(auj)} ce soir.` : `${pluriel(faits, MOT)} sur ${prevus} · ${fmtMin(auj)} de travail ce soir.`),
+        M ? h("p", { class: M.faite ? "" : "sous" }, M.faite ? `Mission accomplie : ${titreMission(M)}.` : `Mission pas finie : ${titreMission(M)}. Ton brouillon est gardé ; elle passe en premier ${faits >= prevus ? `dans un ${MOT} bonus ou ` : ""}demain.`) : null,
         etat.pauses.length ? h("p", { class: "sous" }, dep ? `Pauses dépassées de ${fmtMin(dep)} au total. Demain, tiens-les.` : "Toutes les pauses tenues.") : null,
         chrono.decroches ? h("p", { class: "sous" }, `${pluriel(chrono.decroches, "décrochage")} pendant la séance. Fais mieux demain.`) : null),
       h("button", { class: "btn grand primaire", type: "button", onclick: () => f.fermer(true) }, "Fermer"));
   }
 
   ouvrirFeuille({
-    titre: etat.bonus ? "Bloc bonus" : "Séance du soir",
+    titre: etat.bonus ? `${Mot} bonus` : "Séance du soir",
     avantFermeture: arreter,
     construire: (feuille) => {
       f = feuille;
-      barre = { lab: h("span", { class: "temps" }, `Bloc ${etat.iBloc + 1}/${etat.plan.nb}`), jauge: h("i", { style: "width:0%" }), temps: h("span", { class: "tnum", style: "font-weight:700" }, fmtChrono(DUREE_BLOC * 60000)) };
+      barre = { lab: h("span", { class: "temps" }, `${Mot} ${etat.iBloc + 1}/${etat.plan.nb}`), jauge: h("i", { style: "width:0%" }), temps: h("span", { class: "tnum", style: "font-weight:700" }, fmtChrono(dureeBloc() * 60000)) };
       const el = h("div", { class: "chrono-barre" }, barre.lab, h("div", { class: "barre" }, barre.jauge), barre.temps);
       chips = h("div", { class: "etapes", style: "padding:8px 20px 0" });
       f.feuille.insertBefore(el, f.corps);
@@ -4407,7 +4671,8 @@ function vueCeSoir() {
     out.push(h("section", { class: "carte mot" }, h("div", { class: "petit" }, "Le mot de ton frère", S.config.mot.date ? ` · ${fmtDateCourte(S.config.mot.date)}` : ""), h("p", { class: "mot-txt" }, S.config.mot.texte)));
   }
 
-  /* La mission imposée, puis la séance du soir */
+  /* Coco, puis la mission imposée et la séance du soir */
+  out.push(carteCoco());
   out.push(carteMission());
   out.push(carteSeance(fait));
   const aide = aideInstallation(true);
@@ -4448,7 +4713,8 @@ function carteMission() {
   else if (M.faite) { titre = "Mission accomplie"; texte = `${titreMission(M)}${M.note != null ? ` · note estimée ${fmtNote(M.note)}/20` : ""}. Prochaine : ${MISSIONS[typeMission(M.n + 1)].nom}.`; }
   else {
     titre = `Mission du soir · ${titreMission(M)}`;
-    texte = `${MISSIONS[M.type].detail}. ${MISSIONS[M.type].blocs > 1 ? `Elle prend tes ${MISSIONS[M.type].blocs} premiers blocs.` : "Elle ouvre ta séance."} Imposée : elle ne se saute pas et ne se change pas.`;
+    const nbM = enRythmeCourt(auj) ? Math.ceil(MISSIONS[M.type].minutes / RYTHME_COURT.bloc) : MISSIONS[M.type].blocs;
+    texte = `${MISSIONS[M.type].detail}. ${nbM > 1 ? `Elle prend tes ${nbM} premiers ${enRythmeCourt(auj) ? "sprints" : "blocs"}.` : "Elle ouvre ta séance."} Imposée : elle ne se saute pas et ne se change pas.`;
   }
   return h("section", { class: "carte mission-carte" + (M && !M.faite ? " a-faire" : ""), "aria-labelledby": "titre-mission" },
     h("div", { class: "carte-titre" }, h("h2", { id: "titre-mission" }, titre), M && !M.faite ? h("span", { class: "puce bac" }, "Imposée") : null),
@@ -4461,35 +4727,36 @@ function carteMission() {
 function carteSeance(fait) {
   const auj = todayKey();
   const nb = nbBlocsDuJour(auj), faits = blocsFaitsDuJour(auj), sem = semaineMontee(auj);
-  const rythme = sem ? `Semaine ${sem} sur 3 de la montée : ${libelleBlocs(nb)} chaque soir${sem < 3 ? `, puis ${nb + 1} la semaine prochaine` : ""}.` : `${libelleBlocs(nb)} chaque soir, ${DUREE_PAUSE} min de pause entre deux.`;
+  const rythme = sem ? `Semaine ${sem} sur 3 de la montée : ${libelleBlocs(nb)} chaque soir${sem < 3 ? `, puis ${nb + 1} la semaine prochaine` : ""}.` : enRythmeCourt(auj) ? `${RYTHME_COURT.travail} min de travail chaque soir, en sprints de ${RYTHME_COURT.bloc} min et ${RYTHME_COURT.pause} min de pause.` : `${libelleBlocs(nb)} chaque soir, ${DUREE_PAUSE} min de pause entre deux.`;
   const enCours = lireSeanceEnCours();
   if (enCours) {
-    const ou = enCours.phase === "pause" ? "en pause" : enCours.phase === "bilan" ? "il reste le bilan" : `bloc ${Math.min(enCours.iBloc + 1, enCours.plan.nb)} sur ${enCours.plan.nb}`;
+    const motEC = motDuPlan(enCours.plan.blocs);
+    const ou = enCours.phase === "pause" ? "en pause" : enCours.phase === "bilan" ? "il reste le bilan" : `${motEC} ${Math.min(enCours.iBloc + 1, enCours.plan.nb)} sur ${enCours.plan.nb}`;
     const b = enCours.plan.blocs[Math.min(enCours.iBloc, enCours.plan.blocs.length - 1)];
     return h("section", { class: "carte", "aria-labelledby": "titre-plan" },
       h("div", { class: "carte-titre" }, h("h2", { id: "titre-plan" }, `Séance en cours · ${ou}`)),
-      h("p", { class: "sous" }, enCours.phase === "bilan" ? "Tous les blocs sont faits : remplis le bilan pour finir." : `${enCours.msBlocs.length} bloc${enCours.msBlocs.length > 1 ? "s" : ""} fait${enCours.msBlocs.length > 1 ? "s" : ""}. Prochain : ${b.titre}${CHAP[b.chap] && b.role !== "mission" ? ` (${CHAP[b.chap].court})` : ""}.`),
+      h("p", { class: "sous" }, enCours.phase === "bilan" ? `Tous les ${motEC}s sont faits : remplis le bilan pour finir.` : `${pluriel(enCours.msBlocs.length, motEC)} fait${enCours.msBlocs.length > 1 ? "s" : ""}. Prochain : ${titreDuBloc(b, enCours.date)}${CHAP[b.chap] && b.role !== "mission" ? ` (${CHAP[b.chap].court})` : ""}.`),
       h("button", { class: "btn grand primaire", type: "button", onclick: () => lancerSoiree({ reprise: lireSeanceEnCours() || enCours }) }, icone("lecture"), "Reprendre la séance"));
   }
   if (faits >= nb) {
     const M = missionDuJour(auj), aFinir = M && !M.faite;
     return h("section", { class: "carte", "aria-labelledby": "titre-plan" },
-      h("div", { class: "carte-titre" }, h("h2", { id: "titre-plan" }, aFinir ? "Blocs faits, mission pas finie" : "Séance faite ce soir")),
-      h("p", { class: "sous" }, `${pluriel(faits, "bloc")} sur ${nb} · ${fmtMin(fait)} de travail. ${aFinir ? "Ta mission n’est pas terminée : le soir n’est pas validé tant qu’elle ne l’est pas." : rythme}`),
-      h("button", { class: "btn grand" + (aFinir ? " primaire" : ""), type: "button", onclick: () => lancerSoiree({ bonus: true }) }, icone("lecture"), aFinir ? `Finir la mission (bloc de ${DUREE_BLOC} min)` : `Un bloc bonus de ${DUREE_BLOC} min`));
+      h("div", { class: "carte-titre" }, h("h2", { id: "titre-plan" }, aFinir ? `${majuscule(motDuJour(auj))}s faits, mission pas finie` : "Séance faite ce soir")),
+      h("p", { class: "sous" }, `${pluriel(faits, motDuJour(auj))} sur ${nb} · ${fmtMin(fait)} de travail. ${aFinir ? "Ta mission n’est pas terminée : le soir n’est pas validé tant qu’elle ne l’est pas." : rythme}`),
+      h("button", { class: "btn grand" + (aFinir ? " primaire" : ""), type: "button", onclick: () => lancerSoiree({ bonus: true }) }, icone("lecture"), aFinir ? `Finir la mission (${enRythmeCourt(auj) ? `sprint de ${RYTHME_COURT.bloc}` : `bloc de ${DUREE_BLOC}`} min)` : `Un ${enRythmeCourt(auj) ? `sprint bonus de ${RYTHME_COURT.bloc}` : `bloc bonus de ${DUREE_BLOC}`} min`));
   }
   const plan = planSeance(nb);
   const reste = plan.blocs.slice(Math.min(faits, plan.blocs.length - 1));
   const lignes = [];
   reste.forEach((b, k) => {
-    if (k) lignes.push(h("li", { class: "pause" }, h("span", { class: "ico" }, icone("pause")), h("span", { class: "lbl" }, "Pause : lève-toi, pas de TikTok"), h("span", { class: "min tnum" }, `${DUREE_PAUSE} min`)));
+    if (k) lignes.push(h("li", { class: "pause" }, h("span", { class: "ico" }, icone("pause")), h("span", { class: "lbl" }, "Pause : lève-toi, pas de TikTok"), h("span", { class: "min tnum" }, `${dureePauseDuJour(auj)} min`)));
     const ico = b.role === "mission" ? MISSIONS[b.mission].ico : b.mat === "philo" ? "bulle" : b.role === "bac" ? "stylo" : b.role === "apprendre" || b.role === "hggsp2" ? "cartes" : "quiz";
     lignes.push(h("li", { class: b.role === "mission" ? "mission" : null }, h("span", { class: "ico" }, icone(ico)),
       h("span", { class: "lbl" }, h("b", null, `${faits + k + 1}. ${b.titre}`), h("span", null, `${CHAP[b.chap] ? CHAP[b.chap].court + " · " : ""}${b.detail || ROLES_BLOC[b.role].detail}`)),
-      h("span", { class: "min tnum" }, `${DUREE_BLOC} min`)));
+      h("span", { class: "min tnum" }, `${b.duree || DUREE_BLOC} min`)));
   });
   return h("section", { class: "carte", "aria-labelledby": "titre-plan" },
-    h("div", { class: "carte-titre" }, h("h2", { id: "titre-plan" }, faits ? `Il te reste ${pluriel(reste.length, "bloc")}` : `Ta séance de ce soir · ${fmtMin(dureeSeance(reste.length))}`)),
+    h("div", { class: "carte-titre" }, h("h2", { id: "titre-plan" }, faits ? `Il te reste ${pluriel(reste.length, enRythmeCourt(auj) ? "sprint" : "bloc")}` : `Ta séance de ce soir · ${fmtMin(dureeDesBlocs(reste, auj))}`)),
     h("p", { class: "sous" }, rythme),
     h("ol", { class: "plan" }, lignes),
     h("p", { class: "petit" }, "Le programme est fixé par l’appli : les chapitres sont choisis là où tu en as le plus besoin."),
@@ -4702,7 +4969,10 @@ function vueProgres() {
   const ses7 = [...S.sessions.values()].filter((s) => s.date >= addDays(auj, -6));
   const sorties = ses7.reduce((a, s) => a + (s.sorties || 0), 0), decroches = ses7.reduce((a, s) => a + (s.decroches || 0), 0);
   const pauses7 = ses7.flatMap((s) => s.pauses || []), depasse7 = pauses7.filter((x) => x.depasse > 0);
-  const blocs7 = ses7.reduce((a, s) => a + ((s.blocs && s.blocs.faits) || 0), 0);
+  // les blocs de 25 min (avant le 1er déc.) et les sprints de 8 min ne se comptent pas ensemble
+  const faits7 = (court) => ses7.reduce((a, s) => a + (enRythmeCourt(s.date) === court ? (s.blocs && s.blocs.faits) || 0 : 0), 0);
+  const blocs7 = faits7(false), sprints7 = faits7(true);
+  const faitsTxt7 = [blocs7 ? `${pluriel(blocs7, "bloc")} de ${DUREE_BLOC} min` : "", sprints7 || !blocs7 ? `${pluriel(sprints7, "sprint")} de ${RYTHME_COURT.bloc} min` : ""].filter(Boolean).join(" et ");
   const conc = ses7.filter((s) => s.concentration).map((s) => s.concentration);
   const concMoy = conc.length ? conc.reduce((a, b) => a + b, 0) / conc.length : null;
 
@@ -4728,6 +4998,8 @@ function vueProgres() {
   grille.append(carteProgrammeSuivi());
   /* Ce qu’il dit ne pas comprendre, avec ses mots */
   grille.append(carteIncompris());
+  /* Coco : plumes et anciennes erreurs maîtrisées */
+  grille.append(carteCocoSuivi());
 
   /* Minutes + TikTok */
   const tableMin = h("div", { class: "tab-zone", style: UI.vueTableau ? "" : "display:none" });
@@ -4742,8 +5014,8 @@ function vueProgres() {
       h("span", null, "TikTok déclaré :"),
       ...TIKTOK.slice(1).map(([v, lab], k) => h("span", null, h("span", { class: "k", style: `background:var(--tk${k + 1})` }), lab)),
       h("span", null, h("span", { class: "k", style: "background:transparent;border:1px solid var(--axe)" }), "0")),
-    h("p", { class: "petit" }, `7 derniers jours : ${pluriel(blocs7, "bloc")} de ${DUREE_BLOC} min · ${pluriel(sorties, "sortie")} de l’appli pendant les séances, dont ${pluriel(decroches, "décrochage")}${concMoy ? ` · concentration moyenne ${fmtNote(concMoy)}/5` : ""}.`),
-    pauses7.length ? h("p", { class: "petit" }, depasse7.length ? `Pauses : ${depasse7.length} dépassée${depasse7.length > 1 ? "s" : ""} sur ${pauses7.length}, ${fmtMin(depasse7.reduce((a, x) => a + x.depasse, 0))} perdues en tout.` : `Pauses : ${pauses7.length} sur ${pauses7.length} tenues en 5 min.`) : null));
+    h("p", { class: "petit" }, `7 derniers jours : ${faitsTxt7} · ${pluriel(sorties, "sortie")} de l’appli pendant les séances, dont ${pluriel(decroches, "décrochage")}${concMoy ? ` · concentration moyenne ${fmtNote(concMoy)}/5` : ""}.`),
+    pauses7.length ? h("p", { class: "petit" }, depasse7.length ? `Pauses : ${depasse7.length} dépassée${depasse7.length > 1 ? "s" : ""} sur ${pauses7.length}, ${fmtMin(depasse7.reduce((a, x) => a + x.depasse, 0))} perdues en tout.` : `Pauses : ${pauses7.length} sur ${pauses7.length} tenues.`) : null));
 
   /* Notes */
   const notes = notesTriees().slice().reverse();
@@ -4791,7 +5063,7 @@ function vueProgres() {
     ses.length ? h("ul", { class: "journal" }, ses.map((s) => h("li", null,
       h("span", { class: "jd" }, fmtDate(s.date)),
       h("span", null, h("span", { class: "jt" }, (s.etapes || []).map((e) => e.resume || TITRES_ACT[e.type]).filter(Boolean).join(" · ") || "Séance"),
-        h("span", { class: "petit", style: "display:block" }, [s.blocs ? `${s.blocs.bonus ? "bonus · " : ""}${s.blocs.faits}/${s.blocs.prevus} bloc${s.blocs.prevus > 1 ? "s" : ""}` : null, s.pauses && s.pauses.length ? (s.pauseDepassee ? `pauses dépassées de ${fmtMin(s.pauseDepassee)}` : "pauses tenues") : null, s.concentration ? `Concentration ${s.concentration}/5` : null, s.sorties ? `${pluriel(s.sorties, "sortie")}` : "aucune sortie", s.decroches ? `${pluriel(s.decroches, "décrochage")}` : null].filter(Boolean).join(" · ")),
+        h("span", { class: "petit", style: "display:block" }, [s.blocs ? `${s.blocs.bonus ? "bonus · " : ""}${s.blocs.faits}/${s.blocs.prevus} ${motDuJour(s.date)}${s.blocs.prevus > 1 ? "s" : ""}` : null, s.pauses && s.pauses.length ? (s.pauseDepassee ? `pauses dépassées de ${fmtMin(s.pauseDepassee)}` : "pauses tenues") : null, s.concentration ? `Concentration ${s.concentration}/5` : null, s.sorties ? `${pluriel(s.sorties, "sortie")}` : "aucune sortie", s.decroches ? `${pluriel(s.decroches, "décrochage")}` : null].filter(Boolean).join(" · ")),
         s.commentaire ? h("span", { class: "jc", style: "display:block" }, `« ${s.commentaire} »`) : null),
       h("span", { class: "jm" }, fmtMin(s.minutes))))) : h("div", { class: "vide" }, icone("chrono"), h("p", null, "Aucune séance enregistrée. La première apparaîtra ici dès ce soir."))));
   return out;
@@ -5021,7 +5293,7 @@ function detailJourTravail(e, auj) {
   if (e.ses.length) {
     const debs = e.ses.map((x) => x.debut).filter(Boolean), fins = e.ses.map((x) => x.fin).filter(Boolean);
     out.push(`${pluriel(e.ses.length, "séance")} · ${fmtMin(e.minutes)} comptées${debs.length && fins.length ? ` · de ${heureDe(Math.min(...debs))} à ${heureDe(Math.max(...fins))}` : ""}.`);
-    if (e.prevus) out.push(`Blocs de 25 min : ${e.blocs} sur ${e.prevus}.`);
+    if (e.prevus) out.push(enRythmeCourt(e.d) ? `Sprints de ${RYTHME_COURT.bloc} min : ${e.blocs} sur ${e.prevus}.` : `Blocs de ${DUREE_BLOC} min : ${e.blocs} sur ${e.prevus}.`);
     const et = e.ses.flatMap((x) => x.etapes || []);
     const quiz = et.filter((x) => x.type === "quiz" && /\d+\/\d+/.test(x.resume || ""));
     const scores = quiz.map((x) => (x.resume.match(/\d+\/\d+/) || [""])[0]);
@@ -5149,8 +5421,10 @@ function vuePlus() {
 
   out.push(h("section", { class: "carte", "aria-labelledby": "t-methode" }, h("h2", { id: "t-methode", class: "h2" }, "Comment ça marche"),
     h("ol", { class: "plan" },
-      [["soir", "Un rendez-vous fixe", `Chaque soir, des blocs de ${DUREE_BLOC} minutes de travail séparés par ${DUREE_PAUSE} minutes de pause. La montée se fait en 3 semaines : 2 blocs, puis 3, puis 4 (près de 2 h). La série compte les soirs où l’objectif du soir est atteint.`],
-       ["chrono", "Le bloc va jusqu’au bout", `Quand une activité est finie avant les ${DUREE_BLOC} minutes, la suivante démarre : cartes, quiz à pièges, exercice type bac, révision d’un autre chapitre. Les pauses trop longues sont notées.`],
+      [["soir", "Un rendez-vous fixe", `Chaque soir, ${RYTHME_COURT.travail} minutes de travail en sprints de ${RYTHME_COURT.bloc} minutes, avec ${RYTHME_COURT.pause} minutes de pause entre deux : la pause n’est jamais loin. La séance commence par la mission du soir, imposée. La série compte les soirs où tous les sprints et la mission sont faits.`],
+       ["chrono", "Le sprint va jusqu’au bout", `Quand une activité est finie avant la fin du sprint, la suivante démarre : cartes, quiz à pièges, explique-le, révision d’un autre chapitre. Les pauses trop longues sont notées.`],
+       ["coche", "Après une erreur, on comprend", "Plus de « je ne sais pas » : tu tentes toujours. Après une erreur, tu dis si tu as compris ; si oui, la question revient à la fin pour vérifier ; si non, tu dis ce qui bloque et l’appli t’explique."],
+       ["etoile", `${nomCoco()}, le perroquet`, "Il gagne des plumes pour chaque sprint travaillé, chaque mission, chaque ancienne erreur que tu réussis un autre jour, et chaque « pas compris » expliqué. Jamais pour le temps passé. Il ne perd rien : un soir raté, il s’endort."],
        ["cartes", "Se tester plutôt que relire", "Les cartes reviennent après 1, 2, 4, 8 puis 16 jours : la répétition espacée fixe les connaissances."],
        ["courbe", "Alterner les matières", "Le chapitre du soir change selon ton niveau, la date de ta dernière révision et le poids de l’épreuve."],
        ["stylo", "Produire comme au bac", "Les exercices type bac entraînent à rédiger. Chaque erreur va dans le carnet."],
@@ -5186,6 +5460,15 @@ function formProfil() {
   } });
 }
 function formRythme() {
+  if (enRythmeCourt()) {
+    ouvrirFeuille({ titre: "Séance du soir", construire: (f) => {
+      f.corps.append(
+        h("p", null, `Chaque soir : ${RYTHME_COURT.travail} minutes de travail, en ${pluriel(nbBlocsDuJour(), "sprint")} (${RYTHME_COURT.bloc} minutes, le dernier un peu plus court), avec ${RYTHME_COURT.pause} minutes de pause entre deux. ${fmtMin(dureeSeance(nbBlocsDuJour()))} en tout.`),
+        h("p", { class: "sous" }, "Des sprints courts : la pause n’est jamais loin, ce qui aide à ne pas lâcher en cours de route."),
+        h("button", { class: "btn grand primaire", type: "button", onclick: () => f.fermer(true) }, "Compris"));
+    } });
+    return;
+  }
   ouvrirFeuille({ titre: "Séance du soir", construire: (f) => {
     const r = Object.assign({}, S.config.rythme);
     let mode = r.mode;
