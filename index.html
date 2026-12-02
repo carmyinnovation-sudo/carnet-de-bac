@@ -200,7 +200,9 @@ a { color: var(--bic); }
 .bandeau.alerte { background: var(--orange-doux); color: var(--encre); }
 .bandeau.erreur { background: var(--rouge-doux); color: var(--encre); }
 
-label.champ, .champ-mission p.champ { display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: var(--t-s); margin: 0; }
+label.champ, .champ-mission p.champ, p.champ { display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: var(--t-s); margin: 0; }
+.niveau-calcule { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 6px; }
+.niveau-calcule .petit { margin: 0; }
 label.champ .aide, .champ-mission p.champ .aide { font-weight: 400; color: var(--encre-2); }
 input[type="text"], input[type="number"], input[type="date"], select, textarea {
   width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--ligne-forte);
@@ -580,6 +582,26 @@ table.tab td.n { text-align: right; font-variant-numeric: tabular-nums; }
 .etapes > .coco-mini { display: inline-flex; align-items: center; gap: 4px; padding: 1px 9px 1px 3px; border-color: var(--vert); background: var(--vert-doux); color: var(--vert); }
 .etapes > .coco-mini.e-manger { border-color: var(--orange); background: var(--orange-doux); color: var(--orange); }
 .coco-mini b { font-weight: 700; font-variant-numeric: tabular-nums; }
+/* Ma route vers le bac */
+.route .route-frise { display: flex; gap: 4px; margin: 2px 0 0; }
+.route-phase { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.route-barre { position: relative; height: 10px; border-radius: 999px; background: var(--ligne-forte); overflow: hidden; }
+.route-phase.ici .route-barre { background: var(--bic-doux); box-shadow: inset 0 0 0 1px var(--bic); }
+.route-phase.faite .route-barre { background: var(--vert); }
+.route-barre i { position: absolute; inset: 0 auto 0 0; background: var(--bic); border-radius: 999px; }
+.route-nom { font-size: var(--t-xs); color: var(--encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.route-phase.ici .route-nom { color: var(--encre); font-weight: 700; }
+.route-ou { margin: 4px 0 0; font-size: var(--t-s); }
+.route .sous { margin: 0; }
+.route-mat { display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 10px; }
+.route-mat b { font-size: var(--t-s); }
+.route-pts { display: flex; flex-wrap: wrap; gap: 4px; }
+.route-pts .pt { width: 13px; height: 13px; border-radius: 4px; background: var(--st-aucun); }
+.route-pts .pt.m1 { background: var(--st-faible); }
+.route-pts .pt.m2 { background: var(--st-moyen); }
+.route-pts .pt.m3 { background: var(--st-bon); }
+.route-compte { font-weight: 700; font-size: var(--t-s); }
+.route .btn.fantome { align-self: flex-start; }
 @media (prefers-reduced-motion: reduce) { .coco-avatar.vol { animation: none; } .v-coco { transition: none; } }
 .coco-tete { display: flex; align-items: center; gap: 14px; }
 .coco-tete > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -1867,6 +1889,7 @@ const Store = {
       if (c && c.docs) {
         S.config = fusionConfig(c.config || {});
         for (const coll of COLLECTIONS) S[coll] = new Map((c.docs[coll] || []).map((d) => [d.id, d]));
+        S.version = (S.version || 0) + 1;
         this.depuis = c.depuis || null;
       }
       const a = JSON.parse(localStorage.getItem(this.cleAttente()) || "[]");
@@ -1907,6 +1930,7 @@ const Store = {
         if (!S[l.coll]) continue;
         if (l.supprime) S[l.coll].delete(l.doc_id); else S[l.coll].set(l.doc_id, Object.assign({ id: l.doc_id }, l.data));
       }
+      if (lignes.length) S.version = (S.version || 0) + 1;
       this.depuis = max;
       this.derniereSync = Date.now();
       S.sync = this.attente.length ? "attente" : "ok";
@@ -1923,6 +1947,7 @@ const Store = {
     const travail = !(opts && opts.travail === false);
     if (travail && ((coll === "progres" && id !== "perroquet") || coll === "erreurs" || coll === "exercices")) S.nbEcritures = (S.nbEcritures || 0) + 1;
     const propre = JSON.parse(JSON.stringify(data));
+    S.version = (S.version || 0) + 1; // les calculs mis en cache (niveaux des chapitres) se refont
     if (coll === "app") S.config = fusionConfig(propre);
     else S[coll].set(id, Object.assign({ id }, propre));
     this.attente = this.attente.filter((a) => !(a.coll === coll && a.id === id));
@@ -1932,6 +1957,7 @@ const Store = {
   },
   supprimer(coll, id) {
     S[coll].delete(id);
+    S.version = (S.version || 0) + 1;
     this.attente = this.attente.filter((a) => !(a.coll === coll && a.id === id));
     this.attente.push({ op: "del", coll, id });
     this.sauverCache(); planifierRendu();
@@ -2113,7 +2139,7 @@ function puceMatiere(mat) {
   const couleur = { ses: "var(--s-ses)", hggsp: "var(--s-hggsp)", philo: "var(--s-philo)", go: "var(--encre-3)" }[mat] || "var(--encre-3)";
   return h("span", { class: "puce" }, h("span", { class: "pt", style: `background:${couleur}` }), MATIERES[mat] ? MATIERES[mat].nom : mat);
 }
-const NIVEAUX = ["Pas encore évalué", "Fragile", "Correct", "Maîtrisé"];
+const NIVEAUX = ["Pas encore vu", "Fragile", "Correct", "Maîtrisé"];
 function puceMaitrise(m) { return h("span", { class: "maitrise m" + (m || 0) }, h("span", { class: "pt" }), NIVEAUX[m || 0]); }
 
 /* ---------- Chrono d’activité (pause quand on quitte l’appli) ---------- */
@@ -2432,7 +2458,57 @@ function derniereMatiere() {
   const e = (s.etapes || []).find((x) => x.chap);
   return e ? CHAP[e.chap] && CHAP[e.chap].mat : null;
 }
-const maitriseDe = (chapId) => (S.chapitres.get(chapId) || {}).maitrise || 0;
+/* ---------- Niveau d’un chapitre : calculé sur ses réponses, plus déclaré à la main ----------
+   Une question du quiz compte 1/3 par réussite d’affilée (sûre après 3), 0 si la dernière réponse
+   était fausse ; une carte compte 1 dès la boîte 3, 1/2 en boîte 2. Rien de vu : « Pas encore vu ».
+   Correct dès 40 % du chapitre sûr, Maîtrisé dès 75 %. */
+const SEUILS_NIVEAU = { correct: 0.4, maitrise: 0.75 };
+function scoreChapitre(chapId) {
+  const qs = questionsDuChap(chapId).filter((x) => !x.carte), cs = cartesDuChap(chapId);
+  let sur = 0, vus = 0;
+  for (const x of qs) { const p = etatQuestion(x); if (!p) continue; vus++; if (p.dernier !== false) sur += Math.min(p.niv || 0, 3) / 3; }
+  for (const c of cs) { const p = S.progres.get(c.id); if (!p) continue; vus++; sur += (p.boite || 0) >= 3 ? 1 : p.boite === 2 ? 0.5 : 0; }
+  const total = qs.length + cs.length;
+  return { part: total ? sur / total : 0, total, vus };
+}
+let cacheNiveaux = { v: null, m: new Map() };
+function maitriseDe(chapId) {
+  if (cacheNiveaux.v !== S.version) cacheNiveaux = { v: S.version, m: new Map() };
+  let n = cacheNiveaux.m.get(chapId);
+  if (n == null) {
+    const sc = scoreChapitre(chapId);
+    n = !sc.vus ? 0 : sc.part >= SEUILS_NIVEAU.maitrise ? 3 : sc.part >= SEUILS_NIVEAU.correct ? 2 : 1;
+    cacheNiveaux.m.set(chapId, n);
+  }
+  return n;
+}
+function niveauExplique(chapId) {
+  const m = maitriseDe(chapId), sc = scoreChapitre(chapId);
+  if (!m) return "Fais son quiz ou ses cartes : ton niveau se calcule sur tes réponses.";
+  const pc = Math.round(sc.part * 100);
+  return `${pc} % du chapitre est sûr (une question l’est après 3 réussites d’affilée).${m < 3 ? ` ${NIVEAUX[m + 1]} à ${m < 2 ? 40 : 75} %.` : ""}`;
+}
+
+/* ---------- La route vers le bac : 3 phases ----------
+   1 · Les bases (déc.–janv.) : chaque chapitre du bac au moins « Correct » ;
+   2 · On rédige (févr.–mars) : les missions se rédigent en entier ;
+   3 · Conditions du bac (avril → 13 juin) : sujets complets chronométrés, bac blanc. */
+const PHASES = [
+  { n: 1, nom: "Les bases", debut: "2026-12-01", fin: "2027-01-31", objectif: "chaque chapitre du bac au moins «\u00a0Correct\u00a0»" },
+  { n: 2, nom: "On rédige", debut: "2027-02-01", fin: "2027-03-31", objectif: "rédiger en entier : une partie, puis deux" },
+  { n: 3, nom: "Conditions du bac", debut: "2027-04-01", fin: "2027-06-13", objectif: "un sujet complet chronométré par semaine" }
+];
+const phaseDu = (d) => { d = d || todayKey(); return PHASES.find((p) => d >= p.debut && d <= p.fin) || null; };
+function semaineDePhase(P, d) {
+  const total = Math.ceil((daysBetween(P.debut, P.fin) + 1) / 7);
+  return { k: clamp(Math.floor(daysBetween(P.debut, d || todayKey()) / 7) + 1, 1, total), total };
+}
+// ce qui compte pour l’objectif : les chapitres de l’écrit de HGGSP, les notions de philo
+const chapitresObjectif = (mat) => (epreuveActive(mat) ? CHAPITRES.filter((c) => c.mat === mat && (mat === "philo" ? c.id !== "ph-reperes" : c.bac)) : []);
+function couverture(mat) {
+  const liste = chapitresObjectif(mat).map((c) => ({ c, m: maitriseDe(c.id) }));
+  return { liste, atteints: liste.filter((x) => x.m >= 2).length, total: liste.length };
+}
 
 /* ---------- TikTok ---------- */
 const TIKTOK = [["0", "0"], ["30", "< 30 min"], ["60", "30 min – 1 h"], ["120", "1 h – 2 h"], ["180", "2 h – 3 h"], ["240", "3 h et +"]];
@@ -4846,6 +4922,7 @@ function vueCeSoir() {
   out.push(carteCoco());
   out.push(carteMission());
   out.push(carteSeance(fait));
+  out.push(carteRoute());
   const aide = aideInstallation(true);
   if (aide) out.push(aide);
 
@@ -4868,6 +4945,35 @@ function vueCeSoir() {
     h("p", { class: "sous" }, "Regarde le chiffre réel dans « Temps d’écran » (iPhone) ou « Bien-être numérique » (Android). Pas d’estimation à la louche."),
     choixUnique(TIKTOK, jour.tiktok, (v) => Store.ecrire("jours", auj, Object.assign({}, S.jours.get(auj) || {}, { tiktok: String(v) })))));
   return out;
+}
+
+/* Ma route vers le bac : la phase en cours, sa semaine, et l’objectif chiffré chapitre par chapitre */
+function carteRoute() {
+  const auj = todayKey(), P = phaseDu(auj);
+  if (!P) return null;
+  const sem = semaineDePhase(P, auj);
+  const dedans = clamp((daysBetween(P.debut, auj) + 1) / (daysBetween(P.debut, P.fin) + 1) * 100, 0, 100);
+  const frise = h("div", { class: "route-frise", role: "img", "aria-label": `Phase ${P.n} sur ${PHASES.length} : ${P.nom}, semaine ${sem.k} sur ${sem.total}` },
+    PHASES.map((p) => h("div", { class: "route-phase" + (p.n === P.n ? " ici" : p.n < P.n ? " faite" : ""), style: `flex:${daysBetween(p.debut, p.fin) + 1}` },
+      h("span", { class: "route-barre" }, p.n === P.n ? h("i", { style: `width:${dedans.toFixed(1)}%` }) : null),
+      h("span", { class: "route-nom" }, p.nom))));
+  const ligne = (mat) => {
+    const cv = couverture(mat);
+    if (!cv.total) return null;
+    const tri = cv.liste.slice().sort((a, b) => b.m - a.m);
+    return h("div", { class: "route-mat" },
+      h("b", null, MATIERES[mat].nom),
+      h("span", { class: "route-pts", role: "img", "aria-label": `${cv.atteints} sur ${cv.total} au moins « Correct »` }, tri.map((x) => h("span", { class: "pt m" + x.m, title: `${x.c.court} : ${NIVEAUX[x.m]}` }))),
+      h("span", { class: "route-compte tnum" }, `${cv.atteints}/${cv.total}`));
+  };
+  return h("section", { class: "carte route", "aria-labelledby": "t-route" },
+    h("div", { class: "carte-titre" }, h("h2", { id: "t-route" }, "Ma route vers le bac")),
+    frise,
+    h("p", { class: "route-ou" }, h("b", null, `Phase ${P.n} · ${P.nom}`), ` · semaine ${sem.k} sur ${sem.total}, jusqu’au ${fmtDateCourte(P.fin).replace(" ", "\u00a0")}`),
+    h("p", { class: "sous" }, `Objectif : ${P.objectif}.`),
+    ligne("hggsp"), ligne("philo"),
+    h("div", { class: "legende" }, [3, 2, 1, 0].map((m) => puceMaitrise(m))),
+    h("button", { class: "btn fantome petit-btn", type: "button", onclick: () => { location.hash = "#progres"; } }, "Voir chapitre par chapitre", icone("fleche")));
 }
 
 // « Mieux qu’hier », concrètement : ce qu’il a fait hier, et ce qui suffit ce soir pour faire mieux
@@ -5029,8 +5135,8 @@ function ouvrirChapitre(id) {
         h("div", { class: "puces" }, puceMatiere(c.mat), c.bac ? h("span", { class: "puce bac" }, "Peut tomber en juin 2027") : h("span", { class: "puce hors" }, "Hors épreuve 2027")),
         h("h3", { style: "font-size:var(--t-l)" }, c.titre),
         c.bac ? null : h("p", { class: "sous" }, "Ce chapitre ne peut pas tomber à l’écrit cette année, mais il compte pour tes contrôles, tes bulletins et ton dossier Parcoursup."),
-        h("div", null, h("label", { class: "champ" }, "Où tu en es sur ce chapitre"),
-          h("div", { class: "segment", role: "group" }, NIVEAUX.map((lab, k) => h("button", { type: "button", "data-m": String(k), "aria-pressed": m === k ? "true" : "false", onclick: () => { Store.ecrire("chapitres", id, { maitrise: k, maj: todayKey() }); setTimeout(dessiner, 0); } }, h("span", { class: "pt" }), lab))),
+        h("div", null, h("p", { class: "champ" }, "Ton niveau sur ce chapitre"),
+          h("div", { class: "niveau-calcule" }, puceMaitrise(m), h("span", { class: "petit" }, niveauExplique(id))),
           h("p", { class: "petit", style: "margin-top:6px" }, `${st.sues}/${st.total} cartes sues · ${st.vues} déjà vues${sq.vues ? ` · quiz : ${sq.maitrisees}/${sq.total} maîtrisées` : ""} · ${pluriel(errs, "erreur")} notée${errs > 1 ? "s" : ""}${der ? " · dernière séance " + fmtDate(der) : ""}`)),
         h("div", { class: "rangee etire" },
           h("button", { class: "btn", type: "button", onclick: () => { f.fermer(true); ouvrirActivite("cartes", { mode: "chap", chap: id }); } }, icone("cartes"), "Cartes"),
@@ -5231,6 +5337,7 @@ function vueProgres() {
       h("b", null, MATIERES[mat].long),
       h("div", { class: "chips-maitrise" }, CHAPITRES.filter((c) => c.mat === mat).map((c) => h("button", { class: `chip-m m${maitriseDe(c.id)}${c.bac ? "" : " hors"}`, type: "button", title: c.titre + (c.bac ? "" : " (hors épreuve 2027)"), onclick: () => ouvrirChapitre(c.id) }, h("span", { class: "pt" }), c.court.replace(/^T\d · /, "")))))),
     h("p", { class: "petit" }, "Bordure en pointillés : hors épreuve écrite 2027."),
+    h("p", { class: "petit" }, "Niveaux calculés sur ses réponses aux quiz et aux cartes : une question est sûre après 3 réussites d’affilée. « Correct » dès 40 % du chapitre sûr, « Maîtrisé » dès 75 %."),
     (() => {
       const q = statsQuiz(CHAPITRES.filter((c) => epreuveActive(c.mat)).map((c) => c.id));
       return h("p", { class: "petit" }, q.vues ? `Quiz : ${q.maitrisees} questions maîtrisées sur ${q.total} · ${q.sans} réussies sans propositions (dates et noms écrits, notions jugées une par une).` : `Quiz : ${q.total} questions à pièges, aucune encore tentée.`);
@@ -5610,6 +5717,7 @@ function vuePlus() {
   out.push(h("section", { class: "carte", "aria-labelledby": "t-methode" }, h("h2", { id: "t-methode", class: "h2" }, "Comment ça marche"),
     h("ol", { class: "plan" },
       [["soir", "Un rendez-vous fixe", `Chaque soir, ${RYTHME_COURT.travail} minutes de travail en sprints de ${RYTHME_COURT.bloc} minutes, avec ${RYTHME_COURT.pause} minutes de pause entre deux : la pause n’est jamais loin. La séance commence par la mission du soir, imposée. La série compte les soirs où tous les sprints et la mission sont faits.`],
+       ["calendrier", "Ta route vers le bac", "Trois phases jusqu’en juin : les bases (déc.–janv.), on rédige (févr.–mars), conditions du bac (avril–juin). Ton niveau par chapitre se calcule sur tes réponses : une question est sûre après 3 réussites d’affilée."],
        ["chrono", "Le sprint va jusqu’au bout", `Quand une activité est finie avant la fin du sprint, la suivante démarre : cartes, quiz à pièges, explique-le, révision d’un autre chapitre. Les pauses trop longues sont notées.`],
        ["coche", "Après une erreur, on comprend", "Plus de « je ne sais pas » : tu tentes toujours. Après une erreur, tu dis si tu as compris ; si oui, la question revient à la fin pour vérifier ; si non, tu dis ce qui bloque et l’appli t’explique."],
        ["etoile", `${nomCoco()}, le perroquet`, "Chaque soir, un voyage : il mange (1 réponse = 1 graine, 10 pour décoller), vole vers l’arbre à fruits puis rentre (chaque sprint travaillé le fait avancer), et se pose au nid quand la soirée est validée. Un soir raté : le lendemain, il est triste et affamé jusqu’à ses 10 graines. Ses plumes, elles, ne se perdent jamais : sprints travaillés, séance complète, mission, ancienne erreur réussie, « pas compris » expliqué."],
@@ -5696,7 +5804,7 @@ rendre();
 Store.init();
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
 // Accès réservé aux tests automatisés (navigateur piloté) : rien n’est exposé sur un vrai téléphone
-if (navigator.webdriver) window.__carnet = { questionsDuChap, choisirQuestions, ouvrirChapitre, ouvrirActivite, Store, S, missionDuJour, programmeSemaine, missionsAttendues, prochaineMissionN, planSeance, jourValide, questionsRatees, choisirContenu, cocoGagner, etatCoco, voyageDuSoir, grainesDuJour, cocoTriste, DOCUMENTS, TEXTES_PHILO, RECRE };
+if (navigator.webdriver) window.__carnet = { questionsDuChap, choisirQuestions, ouvrirChapitre, ouvrirActivite, Store, S, missionDuJour, programmeSemaine, missionsAttendues, prochaineMissionN, planSeance, jourValide, questionsRatees, choisirContenu, cocoGagner, etatCoco, voyageDuSoir, grainesDuJour, cocoTriste, maitriseDe, scoreChapitre, couverture, phaseDu, classementChapitres, cartesDuChap, DOCUMENTS, TEXTES_PHILO, RECRE };
 
 })();
 </script>
