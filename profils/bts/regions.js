@@ -439,3 +439,7 @@ Réponds uniquement avec un objet JSON valide : {"note":12,"points_forts":["..."
 //== plus-go
 //== demarrage
 initIA();
+//== bilan-progres
+// Le bilan par domaine du carnet de bac (thèmes de HGGSP, philo) n’a pas de sens en BTS : pas affiché
+//== bilan-acquis-soiree
+//== bilan-acquis-activite

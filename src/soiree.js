@@ -110,12 +110,15 @@ function lancerSoiree(opts) {
       date: etat.date, debut: etat.debut, fin: Date.now(), minutes, objectif: objectifDuJour(etat.date),
       format: "blocs", blocs: { prevus: etat.plan.nb, faits: etat.msBlocs.length, bonus: etat.bonus },
       pauses: etat.pauses, pauseDepassee: somme(etat.pauses.map((x) => x.depasse || 0)),
-      etapes: etat.resultats.map((e) => ({ type: e.type, chap: e.chap || null, mat: e.mat || (e.chap && CHAP[e.chap] ? CHAP[e.chap].mat : null), resume: e.resume || "", note: e.note ?? null, bloc: e.bloc || null })),
+      etapes: etat.resultats.map((e) => ({ type: e.type, chap: e.chap || null, mat: e.mat || (e.chap && CHAP[e.chap] ? CHAP[e.chap].mat : null), resume: e.resume || "", note: e.note ?? null, n: e.n ?? null, ok: e.ok ?? null, bloc: e.bloc || null })),
       sorties: chrono.sorties, decroches: chrono.decroches,
       concentration: extra && "concentration" in extra ? extra.concentration : (avant.concentration ?? null),
       commentaire: extra && "commentaire" in extra ? extra.commentaire : (avant.commentaire || ""),
       origine: "soiree"
     });
+    //<<bilan-acquis-soiree
+    noterAcquis(); // la photo du jour de ce qui est sûr, pour le bilan par domaine
+    //>>
   };
   const garderEcran = async () => {
     try { if (navigator.wakeLock && !verrou && !document.hidden) { verrou = await navigator.wakeLock.request("screen"); verrou.addEventListener("release", () => { verrou = null; }); } } catch (e) { verrou = null; }

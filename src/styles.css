@@ -581,6 +581,36 @@ table.tab td.n { text-align: right; font-variant-numeric: tabular-nums; }
 .route-compte { font-weight: 700; font-size: var(--t-s); }
 .route .btn.fantome { align-self: flex-start; }
 @media (prefers-reduced-motion: reduce) { .coco-avatar.vol { animation: none; } .v-coco { transition: none; } }
+/* Bilan par domaine (Progrès) : une ligne par domaine, barre = 7 derniers jours, trait = 7 jours d’avant */
+.bilan .sous { margin: 0; }
+.bilan-resume { display: flex; flex-wrap: wrap; gap: 6px; }
+.bilan-resume span, .bilan-tend { font-size: var(--t-xs); font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--ligne-forte); color: var(--encre-2); background: var(--feuille); white-space: nowrap; }
+.bilan-resume .e-monte, .bilan-ligne.e-monte .bilan-tend { color: var(--vert); background: var(--vert-doux); border-color: var(--vert); }
+.bilan-resume .e-baisse, .bilan-ligne.e-baisse .bilan-tend { color: var(--rouge); background: var(--rouge-doux); border-color: var(--rouge); }
+.bilan-resume .e-arret, .bilan-ligne.e-arret .bilan-tend { color: var(--orange); background: var(--orange-doux); border-color: var(--orange); }
+.bilan-ligne.e-nouveau .bilan-tend { color: var(--bic); background: var(--bic-doux); border-color: var(--bic); }
+.bilan-resume .e-confirmer, .bilan-ligne.e-confirmer .bilan-tend { border-style: dashed; border-color: var(--encre-2); }
+.bilan-lignes { display: flex; flex-direction: column; }
+.bilan-ligne { border-top: 1px solid var(--ligne); }
+.bilan-ligne:last-child { border-bottom: 1px solid var(--ligne); }
+.bilan-ligne > summary { list-style: none; display: grid; grid-template-columns: minmax(170px, 1.1fr) minmax(120px, 2fr) 96px 160px; align-items: center; gap: 14px; padding: 11px 2px; cursor: pointer; }
+.bilan-ligne > summary::-webkit-details-marker { display: none; }
+.bilan-ligne > summary:focus-visible { outline: 3px solid var(--bic); outline-offset: 2px; border-radius: 8px; }
+.bilan-nom { font-weight: 700; font-size: var(--t-s); }
+.bilan-barre { position: relative; height: 12px; border-radius: 999px; background: var(--ligne-forte); }
+.bilan-barre i { position: absolute; inset: 0 auto 0 0; background: var(--bic); border-radius: 999px; }
+.bilan-barre b { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1.5px; background: var(--encre); border-radius: 2px; }
+.bilan-val { font-weight: 700; text-align: right; white-space: nowrap; }
+.bilan-tend { justify-self: start; }
+.bilan-detail { padding: 0 2px 14px; font-size: var(--t-s); display: flex; flex-direction: column; gap: 6px; }
+.bilan-detail p { margin: 0; }
+.bilan-detail ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.bilan-detail ul.bilan-chaps { list-style: none; padding-left: 0; }
+.bilan-chaps li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+@media (max-width: 640px) {
+  .bilan-ligne > summary { grid-template-columns: 1fr auto; grid-template-areas: "nom tend" "barre val"; gap: 8px 12px; }
+  .bilan-nom { grid-area: nom; } .bilan-tend { grid-area: tend; justify-self: end; } .bilan-barre { grid-area: barre; } .bilan-val { grid-area: val; }
+}
 .coco-tete { display: flex; align-items: center; gap: 14px; }
 .coco-tete > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .coco-tete h2 { margin: 0; }

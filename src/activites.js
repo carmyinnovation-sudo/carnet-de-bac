@@ -598,9 +598,12 @@ function enregistrerSeance({ etapes, minutes, chrono, concentration, commentaire
   const id = uid();
   Store.ecrire("sessions", id, {
     date: dateKey(new Date(chrono.debut)), debut: chrono.debut, fin: Date.now(), minutes, objectif: objectifDuJour(dateKey(new Date(chrono.debut))),
-    etapes: etapes.map((e) => ({ type: e.type, chap: e.chap || null, mat: e.mat || (e.chap && CHAP[e.chap] ? CHAP[e.chap].mat : null), resume: e.resume || "", note: e.note ?? null })),
+    etapes: etapes.map((e) => ({ type: e.type, chap: e.chap || null, mat: e.mat || (e.chap && CHAP[e.chap] ? CHAP[e.chap].mat : null), resume: e.resume || "", note: e.note ?? null, n: e.n ?? null, ok: e.ok ?? null })),
     sorties: chrono.sorties, decroches: chrono.decroches, concentration: concentration ?? null, commentaire: commentaire || "", origine
   });
+  //<<bilan-acquis-activite
+  noterAcquis(); // la photo du jour de ce qui est sûr, pour le bilan par domaine
+  //>>
   return id;
 }
 

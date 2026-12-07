@@ -40,6 +40,8 @@ serveur local et un faux Supabase : aucune vraie donnée n’est lue ni écrite.
 ```
 python3 test/seance_test.py     # séance en sprints, Coco et son voyage du soir
 python3 test/route_test.py      # Ma route vers le bac, niveaux calculés sur les réponses
+python3 test/bilan_test.py      # bilan par domaine (Progrès), 7 jours contre 7
+python3 test/sw_test.py         # service worker : respecte les autres carnets du site
 python3 test/mission_test.py    # missions imposées
 python3 test/compris_test.py    # « compris ? » après une erreur
 python3 test/quiz_ui.py         # quiz à pièges
@@ -62,10 +64,13 @@ Relecture du code : `outils/eslint.config.mjs` (ESLint 9) sur le script assembl�
 
 ## Publier
 
-1. Vérifier que personne n’utilise l’appli : aucune écriture dans `carnet.docs` depuis 30 minutes.
+1. Vérifier que l’élève n’utilise pas l’appli : aucune écriture **de son carnet** dans `carnet.docs` depuis
+   30 minutes. La table contient plusieurs carnets : filtrer par `carnet_id`, sinon l’activité d’un autre
+   carnet (BTS…) passe pour la sienne.
 2. `python3 build.py`, puis vérifier que la clé privée du carnet (celle du lien `?k=…`) n’apparaît
    dans aucun fichier. Elle ne va jamais dans le dépôt.
-3. Copier le contenu de `site/` à la racine de la branche `main`, commit, push. GitHub Pages publie en une minute.
+3. Copier le contenu de `site/` à la racine de la branche `main` (sans toucher aux sous-dossiers des autres
+   carnets, comme `bts/`), commit, push. GitHub Pages publie en une minute.
 
 Le carnet de BTS (`site-bts/`) se publie dans le dossier `bts/` de la branche `main`, avec sa propre clé
 (lien `bts/?k=…`). Il ne touche à aucun fichier du carnet de bac.
@@ -88,4 +93,5 @@ Sans cette clé, le carnet propose l’auto-correction guidée avec le corrigé.
 | `src/missions.js` | la mission imposée de chaque soir |
 | `src/perroquet.js` | Coco : plumes, graines, voyage du soir |
 | `src/soiree.js` | la séance en sprints de 8 min et pauses de 3 min |
+| `src/bilan.js` | bilan par domaine en haut de Progrès : 4 thèmes de HGGSP, philo, méthode, sérieux |
 | `src/vues.js`, `src/progres.js`, `src/plus.js` | les écrans Ce soir, Réviser, Progrès, Plus |

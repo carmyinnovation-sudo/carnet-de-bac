@@ -27,7 +27,7 @@ sortie = racine / conf.get("sortie", "site")
 sortie.mkdir(exist_ok=True)
 
 ORDRE = ["content.js", "quiz.js", "documents.js", "core.js", "donnees.js", "comprendre.js", "activites.js", "missions.js",
-         "perroquet.js", "recre.js", "soiree.js", "vues.js", "progres.js", "plus.js"]
+         "perroquet.js", "recre.js", "soiree.js", "vues.js", "bilan.js", "progres.js", "plus.js"]
 
 
 def lire(nom):
