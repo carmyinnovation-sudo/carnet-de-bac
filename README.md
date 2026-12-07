@@ -47,7 +47,6 @@ python3 test/compris_test.py    # « compris ? » après une erreur
 python3 test/quiz_ui.py         # quiz à pièges
 python3 test/pwa_test.py        # appli installée, hors ligne
 python3 test/balayage.py        # aucun « undefined » ni « NaN » affiché
-python3 test/smoke.py           # parcours complet
 node test/verifier_quiz.mjs     # banque de questions
 ```
 
