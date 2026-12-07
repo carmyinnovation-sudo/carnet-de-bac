@@ -56,6 +56,8 @@ Carnet de BTS (après `python3 build.py bts`) :
 ```
 python3 test/bts_test.py             # questionnaire de départ, missions, correction par Claude, bilan de DS
 python3 test/bts_adaptation_test.py  # la mission et la séance suivent les notes et le prochain DS
+python3 test/bts_bilan_test.py       # bilan par domaine avec les épreuves du BTS (région bilan-domaines)
+python3 test/sw_bts_test.py          # service worker de bts/ : garde le cache du carnet de bac (après les deux builds)
 python3 test/balayage_bts.py         # chaque écran et chaque mission jusqu’au corrigé : aucune erreur,
                                      # aucun mot du carnet de terminale, matière par défaut des formulaires
 ```

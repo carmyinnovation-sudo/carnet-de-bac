@@ -15,6 +15,7 @@
    L’acquis (part des questions et cartes sûres) est photographié chaque jour de travail :
    il montre, en détail, ce qui reste vraiment d’une semaine à l’autre.
    ============================================================ */
+//<<bilan-domaines
 const THEMES_BAC = [["t2", "Guerre et paix"], ["t4", "Patrimoine"], ["t5", "Environnement"], ["t6", "Connaissance"]];
 const DOMAINES_SAVOIR = [...THEMES_BAC.map(([k]) => k), "philo"];
 const MIN_REPONSES = 10; // en dessous, une comparaison de pourcentages ne veut rien dire
@@ -26,6 +27,7 @@ const domaineDe = (chapId) => {
   return c.mat === "hggsp" && c.bac && m ? m[1] : null;
 };
 const nomDomaine = (d) => d === "philo" ? "Philo" : `${d.toUpperCase()} · ${(THEMES_BAC.find(([k]) => k === d) || [d, d])[1]}`;
+//>>
 
 // le score d’une étape de séance : champs n/ok (depuis le 7 déc.), sinon relu dans le résumé (« Quiz 9/10 », « 12 cartes · 9 sues »)
 function scoreEtape(e) {

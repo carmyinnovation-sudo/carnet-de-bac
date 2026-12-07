@@ -439,7 +439,12 @@ Réponds uniquement avec un objet JSON valide : {"note":12,"points_forts":["..."
 //== plus-go
 //== demarrage
 initIA();
-//== bilan-progres
-// Le bilan par domaine du carnet de bac (thèmes de HGGSP, philo) n’a pas de sens en BTS : pas affiché
-//== bilan-acquis-soiree
-//== bilan-acquis-activite
+//== bilan-domaines
+// Le bilan par domaine (en haut de Progrès) : en BTS, un domaine = une épreuve écrite préparée par le carnet
+const DOMAINES_SAVOIR = Object.keys(MATIERES);
+const MIN_REPONSES = 10; // en dessous, une comparaison de pourcentages ne veut rien dire
+const domaineDe = (chapId) => {
+  const c = chapId && CHAP[chapId];
+  return c && c.bac && MATIERES[c.mat] ? c.mat : null;
+};
+const nomDomaine = (d) => (MATIERES[d] ? MATIERES[d].nom : d);

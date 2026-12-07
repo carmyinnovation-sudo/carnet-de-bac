@@ -69,5 +69,8 @@
   ["placeholder: \"ex. Matériel = monuments, objets ; immatériel = savoir-faire, traditions (convention de l’UNESCO de 2003)\"", "placeholder: \"ex. FRNG = ressources stables − emplois stables ; BFR = actif circulant − passif circulant (hors trésorerie)\"", 1],
   ["Règles : niveau bac, conforme au programme officiel, une seule bonne réponse par question, 4 propositions très proches les unes des autres (dates voisines, acteurs du même camp, notions qui se ressemblent)", "Règles : niveau BTS, conforme au référentiel officiel, une seule bonne réponse par question, 4 propositions très proches les unes des autres (chiffres voisins, formules ou notions qui se ressemblent, articles de loi proches)", 1],
   ["dans le style des sujets du bac,", "dans le style des sujets du BTS,", 1],
-  ["\"Pas encore de copie. Les études de documents, dissertations et explications apparaîtront ici, à lire en entier.\"", "\"Pas encore de copie. Tes calculs, notes, raisonnements juridiques, comptes rendus et e-mails apparaîtront ici, à lire en entier.\"", 1]
+  ["\"Pas encore de copie. Les études de documents, dissertations et explications apparaîtront ici, à lire en entier.\"", "\"Pas encore de copie. Tes calculs, notes, raisonnements juridiques, comptes rendus et e-mails apparaîtront ici, à lire en entier.\"", 1],
+  ["\"Aucune étude ni dissertation corrigée ces 7 jours.\"", "\"Aucune mission corrigée ces 7 jours.\"", 1],
+  ["\"Note estimée par lui après le corrigé ; un critère réussi = une case cochée du corrigé.\"", "\"Note donnée par Claude ou estimée par elle après le corrigé ; un critère réussi = une case cochée du corrigé.\"", 1],
+  ["\"Une sortie = il quitte l’appli pendant un sprint", "\"Une sortie = elle quitte l’appli pendant un sprint", 1]
 ]
