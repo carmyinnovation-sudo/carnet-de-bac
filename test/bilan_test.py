@@ -1,4 +1,4 @@
-"""Bilan par domaine (en haut de Progrès) : 7 lignes (4 thèmes de HGGSP, philo, méthode, sérieux),
+"""Bilan par domaine (en haut de Progrès) : 8 lignes (4 thèmes de HGGSP, philo, méthode, sérieux, concentration),
 7 derniers jours contre les 7 d’avant, flèches seulement si l’écart compte, détail au toucher,
 photo quotidienne de l’acquis. Date simulée : mercredi 20 janvier 2027 (les deux semaines en sprints)."""
 import json, pathlib, re, subprocess, sys, time, uuid
@@ -69,7 +69,7 @@ try:
         t = carte.inner_text()
         assert "7 derniers jours (14–20 janv.) comparés aux 7 d’avant (7–13 janv.)" in t, t[:400]
         noms = [carte.locator(".bilan-nom").nth(i).inner_text() for i in range(carte.locator(".bilan-nom").count())]
-        assert noms == ["T2 · Guerre et paix", "T4 · Patrimoine", "T5 · Environnement", "T6 · Connaissance", "Philo", "Méthode", "Sérieux"], noms
+        assert noms == ["T2 · Guerre et paix", "T4 · Patrimoine", "T5 · Environnement", "T6 · Connaissance", "Philo", "Méthode", "Sérieux · soirs", "Sérieux · concentration"], noms
         attendu = {  # domaine : (état, valeur, tendance affichée)
             "T2 · Guerre et paix": ("baisse", "73 %", "▼ −17 pts"),
             "T4 · Patrimoine": ("monte", "90 %", "▲ +40 pts"),
@@ -77,7 +77,8 @@ try:
             "T6 · Connaissance": ("arret", "—", "⏸ à l’arrêt"),
             "Philo": ("stable", "80 %", "▶ stable"),
             "Méthode": ("monte", "11/20", "▲ +3"),
-            "Sérieux": ("monte", "5/7 soirs", "▲ +3 soirs"),
+            "Sérieux · soirs": ("monte", "5/7 soirs", "▲ +3 soirs"),
+            "Sérieux · concentration": ("monte", "0,2 sortie", "▲ 1,1 de moins"),
         }
         for i, nom in enumerate(noms):
             l = carte.locator(".bilan-ligne").nth(i)
@@ -85,7 +86,7 @@ try:
             assert "e-" + etat in l.get_attribute("class"), (nom, l.get_attribute("class"))
             assert l.locator(".bilan-val").inner_text() == val, (nom, l.locator(".bilan-val").inner_text())
             assert l.locator(".bilan-tend").inner_text() == tend, (nom, l.locator(".bilan-tend").inner_text())
-        assert carte.locator(".bilan-resume").inner_text().split("\n") == ["▲ 3 en progrès", "▼ 1 en recul", "⏸ 1 à l’arrêt", "≈ 1 à confirmer", "▶ 1 stable"], carte.locator(".bilan-resume").inner_text()
+        assert carte.locator(".bilan-resume").inner_text().split("\n") == ["▲ 4 en progrès", "▼ 1 en recul", "⏸ 1 à l’arrêt", "≈ 1 à confirmer", "▶ 1 stable"], carte.locator(".bilan-resume").inner_text()
         # le hasard des questions : 100 % → 95 % sur 20 réponses n’est pas un recul ; trop peu de réponses : pas de flèche
         tp = lambda a, b: pg.evaluate("([a, b]) => window.__carnet.tendanceProportion(a, b)", [a, b])
         assert tp({"n": 170, "ok": 161}, {"n": 20, "ok": 20})["etat"] == "confirmer"
@@ -99,7 +100,7 @@ try:
         carte.screenshot(path=str(ROOT / "test" / "bilan-pc.png"))
 
         # le détail au toucher
-        for i in (0, 5, 6): carte.locator(".bilan-ligne > summary").nth(i).click()
+        for i in (0, 5, 6, 7): carte.locator(".bilan-ligne > summary").nth(i).click()
         pg.wait_for_timeout(200)
         d2 = carte.locator(".bilan-ligne").nth(0).locator(".bilan-detail").inner_text()
         assert "30 réponses ces 7 jours, 2 soirs de travail (avant : 20 réponses)." in d2, d2
@@ -108,11 +109,17 @@ try:
         dm = carte.locator(".bilan-ligne").nth(5).locator(".bilan-detail").inner_text()
         assert "Missions faites" not in dm and "10/20 · 4 critères réussis sur 5" in dm and "12/20 · 3 critères réussis sur 5" in dm, dm
         ds = carte.locator(".bilan-ligne").nth(6).locator(".bilan-detail").inner_text()
-        for x in ["Soirs complets : 5 sur 7 (avant : 2 sur 7).", "Sorties de l’appli pendant le travail : 0,2 par séance (avant : 1,3).", "Activités passées sans être faites : 0 (avant : 2)."]:
+        for x in ["Soirs complets : 5 sur 7 (avant : 2 sur 7).", "Activités passées sans être faites : 0 (avant : 2).", "Aujourd’hui ne compte qu’une fois la soirée validée."]:
             assert x in ds, (x, ds)
+        dc = carte.locator(".bilan-ligne").nth(7).locator(".bilan-detail").inner_text()
+        for x in ["Sorties de l’appli pendant les sprints : 0,2 par séance du soir (avant : 1,3).", "Soirs sans aucune sortie : 4 sur 5 (avant : 1 sur 3).", "Le soir le plus dispersé : 14 janv., 1 sortie."]:
+            assert x in dc, (x, dc)
         controle(pg, "bilan ouvert")
         carte.screenshot(path=str(ROOT / "test" / "bilan-detail.png"))
 
+        # aujourd’hui pas encore travaillé : il ne compte pas (sinon 4/7, un faux recul à 18 h)
+        pg.evaluate("window.__carnet.Store.supprimer('sessions', 's0')"); pg.wait_for_timeout(400)
+        assert pg.locator("section.bilan .bilan-ligne").nth(6).locator(".bilan-val").inner_text() == "4/6 soirs"
         # la photo du jour de l’acquis
         pg.evaluate("window.__carnet.noterAcquis()"); pg.wait_for_timeout(300)
         photo = docs[("progres", "historique")]["jours"]
@@ -131,4 +138,4 @@ try:
 finally:
     srv.terminate()
 assert not erreurs_js, erreurs_js
-print("Bilan par domaine : 7 lignes, 7 jours contre 7, flèches justes, détail, acquis photographié, téléphone : OK")
+print("Bilan par domaine : 8 lignes, 7 jours contre 7, flèches justes, détail, acquis photographié, téléphone : OK")

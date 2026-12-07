@@ -593,7 +593,7 @@ table.tab td.n { text-align: right; font-variant-numeric: tabular-nums; }
 .bilan-lignes { display: flex; flex-direction: column; }
 .bilan-ligne { border-top: 1px solid var(--ligne); }
 .bilan-ligne:last-child { border-bottom: 1px solid var(--ligne); }
-.bilan-ligne > summary { list-style: none; display: grid; grid-template-columns: minmax(140px, 1.1fr) minmax(120px, 2fr) 84px 160px; align-items: center; gap: 14px; padding: 11px 2px; cursor: pointer; }
+.bilan-ligne > summary { list-style: none; display: grid; grid-template-columns: minmax(170px, 1.1fr) minmax(120px, 2fr) 96px 160px; align-items: center; gap: 14px; padding: 11px 2px; cursor: pointer; }
 .bilan-ligne > summary::-webkit-details-marker { display: none; }
 .bilan-ligne > summary:focus-visible { outline: 3px solid var(--bic); outline-offset: 2px; border-radius: 8px; }
 .bilan-nom { font-weight: 700; font-size: var(--t-s); }

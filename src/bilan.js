@@ -1,12 +1,17 @@
 /* ============================================================
    BILAN DE LA SEMAINE : un évaluateur par domaine (en haut de Progrès)
-   Sept lignes : les 4 thèmes de HGGSP à l’écrit, la philo, la méthode, le sérieux.
+   Huit lignes : les 4 thèmes de HGGSP à l’écrit, la philo, la méthode, le sérieux (soirs complets)
+   et la concentration (sorties de l’appli pendant les sprints) : deux lignes, pour qu’un recul
+   de l’un ne se cache pas derrière un progrès de l’autre.
    Chaque ligne compare les 7 derniers jours aux 7 jours d’avant, avec une flèche
    seulement si l’écart compte vraiment : plus de 5 points, et plus grand que le hasard
    des questions tombées (sinon « ≈ à confirmer »).
    - Connaissances : % de bonnes réponses aux quiz et aux cartes (chaque séance garde ses scores).
    - Méthode : note estimée des missions corrigées, et critères du corrigé réussis.
-   - Sérieux : soirs complets (tous les sprints + la mission), temps, sorties de l’appli.
+   - Sérieux : soirs complets (tous les sprints + la mission), temps, pauses.
+   - Concentration : sorties de l’appli par séance du soir (moins il y en a, mieux c’est).
+   Aujourd’hui ne compte qu’une fois fini (séance validée, mission faite) : sinon, à 18 h,
+   la journée pas encore travaillée ferait croire à un recul.
    L’acquis (part des questions et cartes sûres) est photographié chaque jour de travail :
    il montre, en détail, ce qui reste vraiment d’une semaine à l’autre.
    ============================================================ */
@@ -37,10 +42,11 @@ const dansFenetre = (d, f) => !!d && d >= f.du && d <= f.au;
 /* Tout ce qui s’est passé dans une fenêtre de 7 jours */
 function chiffresFenetre(f, mpj, auj) {
   const dom = new Map(DOMAINES_SAVOIR.map((d) => [d, { n: 0, ok: 0, chaps: new Map(), jours: new Set(), expl: 0 }]));
-  let sorties = 0, seances = 0, passees = 0, depassees = 0, perdu = 0;
+  let sorties = 0, seances = 0, passees = 0, depassees = 0, perdu = 0, sansSortie = 0;
+  const parSoir = new Map(); // date → sorties des séances du soir
   for (const s of S.sessions.values()) {
     if (!dansFenetre(s.date, f)) continue;
-    seances++; sorties += s.sorties || 0;
+    if (s.origine === "soiree") { seances++; sorties += s.sorties || 0; parSoir.set(s.date, (parSoir.get(s.date) || 0) + (s.sorties || 0)); }
     for (const p of s.pauses || []) if (p.depasse > 0) { depassees++; perdu += p.depasse; }
     for (const e of s.etapes || []) {
       if (e.resume === "Activité passée") { passees++; continue; }
@@ -55,13 +61,17 @@ function chiffresFenetre(f, mpj, auj) {
       c.n += sc.n; c.ok += sc.ok; x.chaps.set(e.chap, c);
     }
   }
-  // sérieux : les soirs comptent à partir du premier jour de travail, et jusqu’à aujourd’hui
+  for (const n of parSoir.values()) if (!n) sansSortie++;
+  const pire = [...parSoir.entries()].sort((a, b) => b[1] - a[1])[0] || null;
+  // sérieux : les soirs comptent à partir du premier jour de travail ; aujourd’hui seulement s’il est validé
   const debut = premierJourTravail();
   let jours = 0, soirs = 0, minutes = 0;
   for (let d = f.du; d <= f.au; d = addDays(d, 1)) {
     if (d < debut || d > auj) continue;
+    const ok = jourValide(d, mpj);
+    if (d === auj && !ok) continue;
     jours++; minutes += mpj.get(d) || 0;
-    if (jourValide(d, mpj)) soirs++;
+    if (ok) soirs++;
   }
   // méthode : les missions corrigées (note estimée et critères), et les missions faites sur celles prévues
   const corrigees = [...S.exercices.values()].filter((x) => x && x.source === "mission" && dansFenetre(x.date, f)).sort((a, b) => (a.date < b.date ? -1 : 1));
@@ -69,9 +79,11 @@ function chiffresFenetre(f, mpj, auj) {
   const debutM = debutProgramme();
   for (let d = f.du; d <= f.au; d = addDays(d, 1)) {
     if (d < debutM || d > auj || estDimanche(d)) continue;
-    prevues++; if (missionFaiteLe(d)) faites++;
+    const faite = !!missionFaiteLe(d);
+    if (d === auj && !faite) continue; // la mission du jour n’est pas « ratée » avant la fin de la soirée
+    prevues++; if (faite) faites++;
   }
-  return { dom, sorties, seances, passees, depassees, perdu, jours, soirs, minutes, corrigees, prevues, faites };
+  return { dom, sorties, seances, sansSortie, pire, passees, depassees, perdu, jours, soirs, minutes, corrigees, prevues, faites };
 }
 
 /* Connaissances : la flèche seulement si l’écart dépasse 5 points ET le hasard des questions tombées
@@ -139,8 +151,15 @@ function bilanSemaine(auj) {
   const s0 = c0.jours ? c0.soirs / c0.jours : null, s1 = c1.jours ? c1.soirs / c1.jours : null;
   const ts = tendance(s0, s1, 0.1, c0.jours >= 3 && c1.jours >= 3);
   const ds = ts.d != null ? c0.soirs - Math.round(s1 * c0.jours) : null;
-  lignes.push({ cle: "serieux", nom: "Sérieux", v0: s0, v1: s1, t: ts, c0, c1,
+  lignes.push({ cle: "serieux", nom: "Sérieux · soirs", v0: s0, v1: s1, t: ts, c0, c1,
     val: c0.jours ? `${c0.soirs}/${c0.jours} soirs` : "—", delta: ds != null && ds !== 0 ? `${ds > 0 ? "+" : "−"}${pluriel(Math.abs(ds), "soir")}` : "" });
+  // concentration : moins de sorties = mieux ; jauge pleine à 0 sortie, vide à 10 sorties par séance
+  const k0 = c0.seances ? c0.sorties / c0.seances : null, k1 = c1.seances ? c1.sorties / c1.seances : null;
+  const jauge = (k) => (k == null ? null : 1 - Math.min(k, 10) / 10);
+  const tk = tendance(k0 == null ? null : -k0, k1 == null ? null : -k1, 1, c0.seances >= 2 && c1.seances >= 2);
+  const dk = k0 != null && k1 != null ? Math.round(Math.abs(k0 - k1) * 10) / 10 : 0;
+  lignes.push({ cle: "concentration", nom: "Sérieux · concentration", v0: jauge(k0), v1: jauge(k1), t: tk, c0, c1,
+    val: k0 != null ? `${fmtNote(k0)} sortie${k0 >= 2 ? "s" : ""}` : "—", delta: tk.d != null && dk ? `${fmtNote(dk)} de ${k0 > k1 ? "plus" : "moins"}` : "" });
   return { f0, f1, lignes };
 }
 
@@ -160,13 +179,21 @@ function detailBilan(l) {
   }
   if (l.cle === "serieux") {
     const c0 = l.c0, c1 = l.c1;
-    const parS = (c) => (c.seances ? (c.sorties / c.seances).toFixed(1).replace(".", ",") : "0");
     return [h("ul", null,
       h("li", null, `Soirs complets : ${c0.soirs} sur ${c0.jours} (avant : ${c1.soirs} sur ${c1.jours}).`),
       h("li", null, `Temps de travail : ${fmtMin(c0.minutes)} (avant : ${fmtMin(c1.minutes)}).`),
-      h("li", null, `Sorties de l’appli pendant le travail : ${parS(c0)} par séance (avant : ${parS(c1)}).`),
       h("li", null, `Pauses dépassées : ${c0.depassees}${c0.perdu ? `, ${fmtMin(c0.perdu)} perdues` : ""} (avant : ${c1.depassees}).`),
-      h("li", null, `Activités passées sans être faites : ${c0.passees} (avant : ${c1.passees}).`))];
+      h("li", null, `Activités passées sans être faites : ${c0.passees} (avant : ${c1.passees}).`)),
+      h("p", { class: "petit" }, "Aujourd’hui ne compte qu’une fois la soirée validée.")];
+  }
+  if (l.cle === "concentration") {
+    const c0 = l.c0, c1 = l.c1;
+    const parS = (c) => (c.seances ? fmtNote(c.sorties / c.seances) : "0");
+    return [h("ul", null,
+      h("li", null, `Sorties de l’appli pendant les sprints : ${parS(c0)} par séance du soir (avant : ${parS(c1)}).`),
+      h("li", null, `Soirs sans aucune sortie : ${c0.sansSortie} sur ${c0.seances} (avant : ${c1.sansSortie} sur ${c1.seances}).`),
+      c0.pire && c0.pire[1] ? h("li", null, `Le soir le plus dispersé : ${fmtDateCourte(c0.pire[0])}, ${pluriel(c0.pire[1], "sortie")}.`) : null),
+      h("p", { class: "petit" }, "Une sortie = il quitte l’appli pendant un sprint (téléphone, autre appli). Les pauses ne comptent pas.")];
   }
   const chaps = [...new Set([...l.x0.chaps.keys(), ...l.x1.chaps.keys()])].sort((a, b) => {
     const pa = l.x0.chaps.get(a), pb = l.x0.chaps.get(b);
@@ -203,5 +230,5 @@ function carteBilan() {
     h("p", { class: "sous" }, `7 derniers jours (${fmtFenetre(b.f0)}) comparés aux 7 d’avant (${fmtFenetre(b.f1)}). Touche une ligne pour le détail.`),
     resume.length ? h("div", { class: "bilan-resume" }, resume.map(([n, e, lab]) => h("span", { class: "e-" + e }, `${ETATS_TENDANCE[e][0]} ${n} ${lab}`))) : null,
     h("div", { class: "bilan-lignes" }, b.lignes.map(ligne)),
-    h("p", { class: "petit" }, "Barre : les 7 derniers jours. Trait : les 7 jours d’avant. Connaissances : % de bonnes réponses aux quiz et aux cartes. Une flèche seulement si l’écart dépasse 5 points (1 point sur 20 pour la méthode, 1 soir pour le sérieux) et qu’il y a assez de réponses pour en être sûr ; sinon « ≈ à confirmer »."));
+    h("p", { class: "petit" }, "Barre : les 7 derniers jours. Trait : les 7 jours d’avant. Connaissances : % de bonnes réponses aux quiz et aux cartes. Concentration : barre pleine à 0 sortie, vide à 10 sorties par séance. Une flèche seulement si l’écart dépasse 5 points (1 point sur 20 pour la méthode, 1 soir pour le sérieux, 1 sortie par séance pour la concentration) et qu’il y a assez de réponses pour en être sûr ; sinon « ≈ à confirmer »."));
 }
