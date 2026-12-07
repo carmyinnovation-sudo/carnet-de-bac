@@ -62,7 +62,7 @@ try:
         docs, ia = {}, {"actif": True, "appels": []}
         c, pg = ouvrir(docs, ia)
         t = pg.inner_text("body")
-        assert "Ton carnet de BTS" in t and "Question 1 sur 8" in t and "7 questions rapides" in t, t[:600]
+        assert "Ton carnet de BTS" in t and "Question 1 sur 7" in t and "7 questions rapides" in t, t[:600]
         assert pg.evaluate("localStorage.getItem('carnet-bts.cle')") and pg.evaluate("localStorage.getItem('carnet.cle')") is None, "le stockage doit être séparé de celui du carnet de bac"
         pg.screenshot(path=str(ROOT / "test" / "bts-accueil-1.png"))
         pg.get_by_role("button", name="C’est parti").click(); pg.wait_for_timeout(150)
@@ -102,7 +102,7 @@ try:
         # le poids des matières suit les notes et le prochain DS
         poids = pg.evaluate("() => Object.fromEntries(['sfd', 'cejm', 'cge', 'anglais'].map((m) => [m, window.__bts.poidsMatiere(m)]))")
         assert poids["sfd"] > poids["cejm"] > poids["anglais"] > poids["cge"], poids
-        assert abs(poids["sfd"] - 1 * 1.7 * 1.8) < 1e-9, poids
+        assert abs(poids["sfd"] - 1 * 1.7 * 3) < 1e-9, poids  # DS de SFD dans 2 jours : × 3
         premier = pg.evaluate("() => window.__bts.classementChapitres()[0].mat")
         assert premier == "sfd", premier
 
@@ -145,10 +145,12 @@ try:
         c.close()
 
         # ---------- C) Mission de rédaction : d’abord vérifier la lecture de la consigne ----------
-        docs = {("app", "config"): config_prete(), ("progres", "mission.0"): {"mission": True, "n": 0, "type": "calcul", "fait": True, "date": J(-1), "contenu": {"doc": "cas-lemaire-bilan"}}}
+        # (le type de mission s’adapte aux besoins : ici, une mission de rédaction déjà ouverte garde son type et son cas)
+        docs = {("app", "config"): config_prete(), ("progres", "mission.0"): {"mission": True, "n": 0, "type": "calcul", "fait": True, "date": J(-1), "contenu": {"doc": "cas-lemaire-bilan"}},
+                ("progres", "mission.1"): {"mission": True, "n": 1, "type": "redaction", "etape": 0, "reponses": {}, "debut": J(0), "fait": False, "contenu": {"doc": "cas-ponthieu-note"}}}
         c, pg = ouvrir(docs, {"actif": True, "appels": []})
         M = pg.evaluate("() => window.__carnet.missionDuJour()")
-        assert M["type"] == "redaction", M
+        assert M["type"] == "redaction" and M["contenu"]["doc"] == "cas-ponthieu-note", M
         doc = pg.evaluate(f"() => window.__bts.DOCS['{M['contenu']['doc']}']")
         pg.evaluate("() => window.__carnet.ouvrirActivite('mission', {})"); pg.wait_for_timeout(400)
         v = V(pg)
@@ -171,7 +173,7 @@ try:
         c.close()
 
         # ---------- D) Anglais : le compte rendu commence par le thème (le piège du « week-end ») ; sans Claude, auto-correction ----------
-        faites = {("progres", f"mission.{k}"): {"mission": True, "n": k, "type": t, "fait": True, "date": J(-3 + k), "contenu": {}} for k, t in enumerate(["calcul", "redaction", "quiz"])}
+        faites = {("progres", f"mission.{k}"): {"mission": True, "n": k, "type": t, "fait": True, "date": J(-3 + k), "contenu": {}} for k, t in enumerate(["calcul", "cejm", "quiz"])}
         docs = {("app", "config"): config_prete(), **faites}
         c, pg = ouvrir(docs, {"actif": False, "appels": []})
         M = pg.evaluate("() => window.__carnet.missionDuJour()")

@@ -94,7 +94,7 @@ const DOCUMENTS = [
       ["Moyennes du secteur", "profitabilité 4 % · délai clients 45 jours"]
     ],
     champs: [
-      { id: "indep", label: "Indépendance financière (sans unité)", valeur: 0.6, tolerance: 0.005, formule: "Capitaux propres / ressources stables = 210 000 / 350 000" },
+      { id: "indep", label: "Indépendance financière (sans unité)", valeur: 0.6, tolerance: 0.005, sansUnite: true, formule: "Capitaux propres / ressources stables = 210 000 / 350 000" },
       { id: "profit", label: "Taux de profitabilité (en %)", valeur: 5, tolerance: 0.05, formule: "Résultat / CA HT × 100 = 24 000 / 480 000 × 100" },
       { id: "delai", label: "Délai clients (en jours)", valeur: 40, tolerance: 0.5, formule: "Créances clients TTC / CA TTC × 360 = 64 000 / 576 000 × 360" }
     ],
@@ -321,7 +321,7 @@ const DOCUMENTS = [
       "Une formule de fin et une signature (Kind regards, Dylan Robinson, Coach)",
       "Aucun mot français ; verbes corrects"
     ],
-    corrige: "Subject: New well-being measures\n\nDear all,\n\nI am writing to tell you about the new measures we are introducing to improve your well-being at work.\n\nFirst, every employee will receive a laptop, and you will be able to work in a flexible workspace. Every week, we will offer a cooking class and a sophrology session. We have also opened a break room with armchairs and sofas, where drinks are free. Finally, before the summer holidays, you will have the possibility to work a four-day week.\n\nWe hope these changes will help you feel better and find a good work-life balance. If you have any questions, please do not hesitate to contact me.\n\nKind regards,\n\nDylan Robinson\nCoach, Corporate Happiness"
+    corrige: "Subject: New well-being measures\n\nDear all,\n\nI am writing to tell you about the new measures we are introducing to improve your well-being at work.\n\nFirst, every employee will receive a laptop, and you will be able to work in a flexible workspace. Every week, we will offer a cooking class and a sophrology session. We have also opened a break room with armchairs and sofas, where drinks are free. Finally, before the summer holidays, you will be able to work a four-day week.\n\nWe hope these changes will help you feel better and find a good work-life balance. If you have any questions, please do not hesitate to contact me.\n\nKind regards,\n\nDylan Robinson\nCoach, Corporate Happiness"
   },
   {
     id: "cas-en-mail-gite", type: "anglais-mail", chap: "anglais-mail",

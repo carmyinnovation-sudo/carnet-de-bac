@@ -1,0 +1,106 @@
+"""Carnet de BTS : la mission du soir et le plan suivent les notes et le prochain DS.
+Construire d'abord : python3 build.py bts"""
+import json, os, pathlib, subprocess, sys, time, uuid
+from datetime import date, timedelta
+from playwright.sync_api import sync_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+PORT = 8784
+AUJ = date.today()
+J = lambda k: (AUJ + timedelta(days=k)).isoformat()
+SFD = "calcul redaction processus".split()
+
+def config(echeances=()):
+    return {"prenom": "Louise", "joursTravail": [0, 1, 2, 3, 4, 5, 6], "sprint": 10, "travail": 45, "cible": 11, "programme": {"debut": J(0)},
+            "epreuves": {"sfd": True, "cejm": True, "cge": True, "anglais": True}, "echeances": list(echeances), "accueil": {"date": J(0)}}
+def note(mat, v, sur, d): return {"mat": mat, "valeur": v, "sur": sur, "coef": 1, "type": "DS", "date": d}
+LOUISE = {("notes", "a"): note("sfd", 17, 120, "2026-10-15"), ("notes", "b"): note("sfd", 4, 50, "2026-11-05"),
+          ("notes", "c"): note("anglais", 4, 20, "2026-11-02"), ("notes", "d"): note("anglais", 5, 20, "2026-11-02")}
+
+def faux(docs):
+    def route(r, req):
+        if "/functions/v1/correcteur" in req.url: return r.fulfill(status=200, content_type="application/json", body=json.dumps({"ia": False}))
+        nom = req.url.rsplit("/", 1)[-1]
+        if nom == "carnet_lire":
+            return r.fulfill(status=200, content_type="application/json", body=json.dumps([{"coll": c, "doc_id": d, "data": v, "supprime": False, "maj": "2026-12-07T17:00:00+00:00"} for (c, d), v in docs.items()]))
+        return r.fulfill(status=200, content_type="application/json", body=json.dumps("2026-12-07T18:00:00+00:00"))
+    return route
+
+echecs, erreurs_js = [], []
+def verifie(cond, msg):
+    if not cond: echecs.append(msg)
+
+srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--directory", os.environ.get("SITE_BTS", str(ROOT / "site-bts"))], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
+try:
+    with sync_playwright() as p:
+        nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+        def etat(docs):
+            c = nav.new_context(); c.route("https://sgpfwpsuqgtbpauzadxl.supabase.co/**", faux(docs))
+            pg = c.new_page(); pg.on("pageerror", lambda e: erreurs_js.append(str(e)))
+            pg.goto(f"http://localhost:{PORT}/?k={uuid.uuid4()}#ce-soir"); pg.wait_for_timeout(800)
+            r = pg.evaluate("""() => { const b = window.__bts; const P = b.planSeance();
+              return { suite: Array.from({ length: 12 }, (_, n) => b.typeMission(n)), ds: b.matiereDSProche(),
+                       X: P.chapH && P.chapH.mat, Y: P.chapP && P.chapP.mat,
+                       poids: Object.fromEntries(['sfd', 'cejm', 'cge', 'anglais'].map((m) => [m, b.poidsMatiere(m)])),
+                       contenu0: b.choisirContenu(0, 'anglais') }; }""")
+            c.close(); return r
+        mat = lambda t: "sfd" if t in SFD else t
+        compte = lambda suite, m: sum(1 for t in suite if t != "quiz" and mat(t) == m)
+
+        # A) Les notes de Louise (SFD et anglais très bas, pas encore de note de CEJM), aucun DS prévu
+        A = etat({("app", "config"): config(), **LOUISE})
+        print("Louise, sans DS :", " → ".join(A["suite"]))
+        verifie(A["suite"][0] == "calcul", f"A : la première mission doit être les calculs ({A['suite']})")
+        verifie(A["suite"][2] == "quiz" and A["suite"][8] == "quiz", f"A : un quiz toutes les six missions ({A['suite']})")
+        verifie(compte(A["suite"], "sfd") >= max(compte(A["suite"], "cejm"), compte(A["suite"], "anglais")), f"A : la SFD doit dominer ({A['suite']})")
+        verifie(all(compte(A["suite"][:6], m) >= 1 for m in ["sfd", "cejm", "anglais"]), f"A : chaque matière dans les 6 premières ({A['suite']})")
+        verifie(set(t for t in A["suite"] if t in SFD) == set(SFD), f"A : la SFD alterne calculs, rédaction et système d’information ({A['suite']})")
+        verifie(A["X"] == "sfd", f"A : premier chapitre du soir en SFD ({A['X']})")
+
+        # B) Un DS de CEJM dans 3 jours : mission et séance en CEJM
+        B = etat({("app", "config"): config([{"titre": "DS de CEJM", "date": J(3), "mat": "cejm"}]), **LOUISE})
+        verifie(B["ds"] == "cejm" and B["suite"][0] == "cejm" and B["X"] == "cejm" and B["Y"] == "cejm", f"B : DS de CEJM dans 3 jours ignoré ({B})")
+
+        # C) Un DS d’anglais dans 6 jours (titre seul, sans matière) : mission d’anglais, compte rendu d’abord
+        C = etat({("app", "config"): config([{"titre": "Contrôle d’anglais", "date": J(6)}]), **LOUISE})
+        verifie(C["ds"] == "anglais" and C["suite"][0] == "anglais", f"C : DS d’anglais dans 6 jours ignoré ({C['ds']}, {C['suite'][:2]})")
+        verifie(C["contenu0"].get("doc") == "cas-en-fourday", f"C : le premier sujet d’anglais doit être un compte rendu ({C['contenu0']})")
+
+        # D) Un DS dans 9 jours : pas encore prioritaire
+        D = etat({("app", "config"): config([{"titre": "DS de CEJM", "date": J(9), "mat": "cejm"}]), **LOUISE})
+        verifie(D["ds"] is None and D["suite"][0] == "calcul", f"D : un DS à 9 jours ne doit pas encore passer devant ({D['ds']}, {D['suite'][:2]})")
+
+        # E) Un DS de culture générale dans 2 jours : quiz (pas de mission rédigée de CGE) et séance en CGE
+        E = etat({("app", "config"): config([{"titre": "DS de CGE", "date": J(2), "mat": "cge"}]), **LOUISE})
+        verifie(E["suite"][0] == "quiz" and E["X"] == "cge", f"E : DS de CGE ({E['suite'][0]}, {E['X']})")
+
+        # F) La CEJM s’effondre (2/20), la SFD remonte (16/20) : plus de missions de CEJM que de SFD
+        F = etat({("app", "config"): config(), ("notes", "a"): note("sfd", 16, 20, "2026-12-01"), ("notes", "b"): note("sfd", 15, 20, "2026-12-03"),
+                  ("notes", "c"): note("cejm", 2, 20, "2026-12-02"), ("notes", "d"): note("cejm", 3, 20, "2026-12-04"), ("notes", "e"): note("anglais", 12, 20, "2026-12-02")})
+        print("CEJM à 2,5, SFD à 15,5 :", " → ".join(F["suite"]))
+        verifie(compte(F["suite"], "cejm") > compte(F["suite"], "sfd"), f"F : la CEJM doit prendre plus de missions ({F['suite']})")
+        for nom, X in [("A", A), ("F", F)]:
+            m = [mat(t) for t in X["suite"] if t != "quiz"]
+            verifie(not any(m[i] == m[i + 1] == m[i + 2] for i in range(len(m) - 2)), f"{nom} : trois missions de suite dans la même matière ({X['suite']})")
+
+        # G) Une mission déjà ouverte garde son type, même si un DS arrive entre-temps
+        G = etat({("app", "config"): config([{"titre": "DS de SFD", "date": J(1), "mat": "sfd"}]), **LOUISE,
+                  ("progres", "mission.0"): {"mission": True, "n": 0, "type": "anglais", "etape": 1, "reponses": {"presentation": "…"}, "debut": J(0), "fait": False, "contenu": {"doc": "cas-en-bureau"}}})
+        verifie(G["suite"][0] == "anglais" and G["suite"][1] in SFD, f"G : mission ouverte réorientée ({G['suite'][:2]})")
+        # H) Premier lancement du vrai carnet de Louise : prénom déjà rempli, notes des copies pas redemandées
+        docsH = {("app", "config"): {**config(), "accueil": None}, **LOUISE}
+        c = nav.new_context(); c.route("https://sgpfwpsuqgtbpauzadxl.supabase.co/**", faux(docsH))
+        pg = c.new_page(); pg.on("pageerror", lambda e: erreurs_js.append(str(e)))
+        pg.goto(f"http://localhost:{PORT}/?k={uuid.uuid4()}#ce-soir"); pg.wait_for_timeout(900)
+        verifie(pg.locator("#acc-prenom").count() == 1 and pg.locator("#acc-prenom").input_value() == "Louise", "H : le prénom n’est pas prérempli au premier lancement")
+        verifie("Salut Louise" in pg.inner_text("body"), "H : l’accueil ne salue pas Louise")
+        pg.get_by_role("button", name="C’est parti").click(); pg.wait_for_timeout(200)
+        ids = pg.evaluate("() => [...document.querySelectorAll('input[id^=acc-n-]')].map((e) => e.id)")
+        verifie(ids == ["acc-n-cejm", "acc-n-cge"] and pg.inner_text("body").count("déjà dans ton carnet (") == 2, f"H : notes déjà connues redemandées ({ids})")
+        c.close()
+        nav.close()
+finally:
+    srv.terminate()
+print("\n".join(echecs) if echecs else "OK : la mission et la séance suivent les notes et le prochain DS.")
+print("\n".join(erreurs_js) if erreurs_js else "Aucune erreur JavaScript.")
+sys.exit(1 if echecs or erreurs_js else 0)

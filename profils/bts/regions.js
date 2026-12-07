@@ -69,14 +69,19 @@ function difficulteMatiere(mat) {
   const moy = ns.reduce((s, n) => s + (Number(n.valeur) / (Number(n.sur) || 20)) * 20, 0) / ns.length;
   return clamp(1 + (10 - moy) / 10, 0.6, 1.9);
 }
-// un DS ou un BTS blanc dans les 4 jours : sa matière passe devant
+// Un DS dans les 7 jours (elle travaille 3 soirs par semaine) : sa matière passe en premier,
+// pour la mission comme pour le reste de la séance. Le plus proche l’emporte.
 const MOTS_MATIERE = { sfd: /\bsfd\b|bloc\s*4|soutenir le fonctionnement/i, cejm: /\bcejm\b|[ée]conomi|juridique|droit|management/i, cge: /\bcge\b|culture g[ée]n[ée]rale/i, anglais: /anglais|english|\blv\b/i };
-function dsProche(mat) {
-  const auj = todayKey(), lim = addDays(auj, 4);
-  return (S.config.echeances || []).some((e) => e && e.date >= auj && e.date <= lim && (e.mat === mat || (!e.mat && MOTS_MATIERE[mat] && MOTS_MATIERE[mat].test(e.titre || ""))));
+const matiereEcheance = (e) => (e.mat && MATIERES[e.mat] ? e.mat : Object.keys(MOTS_MATIERE).find((m) => MOTS_MATIERE[m].test(e.titre || "")) || null);
+function matiereDSProche() {
+  const auj = todayKey(), lim = addDays(auj, 7);
+  const proches = (S.config.echeances || []).filter((e) => e && /^\d{4}-\d{2}-\d{2}$/.test(e.date || "") && e.date >= auj && e.date <= lim)
+    .map((e) => ({ date: e.date, mat: matiereEcheance(e) })).filter((e) => e.mat && epreuveActive(e.mat)).sort((a, b) => a.date.localeCompare(b.date));
+  return proches.length ? proches[0].mat : null;
 }
+const dsProche = (mat) => matiereDSProche() === mat;
 function poidsMatiere(mat) {
-  return (POIDS_BASE[mat] ?? 0.3) * difficulteMatiere(mat) * (dsProche(mat) ? 1.8 : 1);
+  return (POIDS_BASE[mat] ?? 0.3) * difficulteMatiere(mat) * (dsProche(mat) ? 3 : 1);
 }
 //== rythme
 // Le rythme se règle au premier lancement : la durée d’un sprint suit sa concentration réelle
@@ -89,8 +94,10 @@ function planSeance(nb, opts) {
   nb = nb || nbBlocsDuJour();
   opts = opts || {};
   const classes = classementChapitres();
-  const X = classes[0] || null;
-  const Y = (X && classes.find((c) => c.mat !== X.mat)) || classes[1] || X;
+  const dsMat = matiereDSProche();
+  // avant un DS : toute la séance sur sa matière (ses deux chapitres les plus prioritaires)
+  const X = (dsMat && classes.find((c) => c.mat === dsMat)) || classes[0] || null;
+  const Y = (dsMat && X && classes.find((c) => c.mat === dsMat && c.id !== X.id)) || (X && classes.find((c) => c.mat !== X.mat)) || classes[1] || X;
   const rev = (ch) => [ch.id, ...classementMat(ch.mat).filter((c) => c.id !== ch.id).slice(0, 2).map((c) => c.id)];
   const bloc = (role, ch, file) => ({ role, mat: ch.mat, chap: ch.id, file, revisions: rev(ch), titre: `${MATIERES[ch.mat].nom} · ${ROLES_BLOC[role].nom}` });
   const cartes = (ch) => bloc("cartes", ch, [["dues"], ["cartes", ch.id]]);
@@ -125,7 +132,8 @@ function blocMission(M, k, dernier, nbM) {
 }
 //== missions-config
 const PROGRAMME_DEBUT = "2026-12-08"; // remplacé par le jour du premier lancement
-const CYCLE_MISSIONS = ["calcul", "redaction", "quiz", "anglais", "processus", "cejm"];
+// les missions de chaque matière (la CGE passe par le quiz du soir et les exercices type BTS)
+const TYPES_PAR_MATIERE = { sfd: ["calcul", "redaction", "processus"], cejm: ["cejm"], anglais: ["anglais"] };
 const MISSIONS = {
   calcul: { nom: "Calculs financiers", court: "Calculs", ico: "quiz", mat: "sfd", blocs: 1, minutes: 24, detail: "des calculs vérifiés tout de suite, puis ce qu’ils montrent" },
   redaction: { nom: "Écrit professionnel", court: "Rédaction", ico: "stylo", mat: "sfd", blocs: 1, minutes: 24, detail: "lire la consigne, rédiger, puis le corrigé" },
@@ -140,9 +148,43 @@ function minutesMission(M) { return M && MISSIONS[M.type] ? MISSIONS[M.type].min
 // « jour sans mission » : un soir qui n’est pas dans ses soirs de travail (rattrapage seulement)
 const estDimanche = (d) => !(Array.isArray(S.config.joursTravail) && S.config.joursTravail.length ? S.config.joursTravail : [2, 3, 4]).includes(parseKey(d).getDay());
 //== missions-type
+/* La mission de chaque soir suit ses besoins, pas un cycle fixe :
+   1 · un quiz à pièges + erreurs toutes les six missions ;
+   2 · un DS dans les 7 jours : une mission de sa matière (la CGE : le quiz, sur son chapitre) ;
+   3 · sinon, la matière la plus en retard sur sa part, calculée avec son coefficient et ses
+       dernières notes (poidsMatiere), sur les six dernières missions ;
+   4 · dans la SFD, le type le moins récent : calculs, rédaction, système d’information.
+   Une mission déjà ouverte garde son type ; les soirs à venir sont simulés dans l’ordre. */
+function choisirTypeMission(hist, n) {
+  const actives = Object.keys(TYPES_PAR_MATIERE).filter((m) => epreuveActive(m));
+  if (!actives.length || n % 6 === 2) return "quiz";
+  const ds = matiereDSProche();
+  let mat = ds && actives.includes(ds) ? ds : null;
+  if (ds && !mat) return "quiz";
+  if (!mat) {
+    const recents = hist.slice(-6).filter((t) => t && t !== "quiz" && MISSIONS[t]).map((t) => MISSIONS[t].mat);
+    const poids = Object.fromEntries(actives.map((m) => [m, poidsMatiere(m)]));
+    const total = actives.reduce((s, m) => s + poids[m], 0) || 1;
+    // jamais trois missions de suite dans la même matière (hors semaine de DS) : on varie les cas
+    const deux = recents.slice(-2), serie = deux.length === 2 && deux[0] === deux[1] ? deux[0] : null;
+    let ecartMax = -Infinity;
+    for (const m of actives) {
+      const ecart = (poids[m] / total) * (recents.length + 1) - recents.filter((x) => x === m).length - (m === serie ? 1 : 0);
+      if (ecart > ecartMax + 1e-9) { ecartMax = ecart; mat = m; }
+    }
+  }
+  const dernier = (t) => hist.lastIndexOf(t);
+  return TYPES_PAR_MATIERE[mat].slice().sort((a, b) => dernier(a) - dernier(b))[0];
+}
 function typeMission(n) {
-  const t = CYCLE_MISSIONS[n % CYCLE_MISSIONS.length];
-  return epreuveActive(MISSIONS[t].mat) ? t : "quiz";
+  const d = docMission(n);
+  if (d && d.type && MISSIONS[d.type]) return d.type;
+  const hist = [];
+  for (let k = 0; k < n; k++) {
+    const dk = docMission(k);
+    hist.push(dk && dk.type && MISSIONS[dk.type] ? dk.type : choisirTypeMission(hist, k));
+  }
+  return choisirTypeMission(hist, n);
 }
 //== missions-contenu
 // Le cas imposé : celui qui n’a pas encore servi, en commençant par les chapitres les plus prioritaires
@@ -151,8 +193,10 @@ function choisirContenu(n, type) {
   const types = TYPES_DE_CAS[type];
   if (!types) return {};
   let candidats = DOCUMENTS.filter((d) => types.includes(d.type) && CHAP[d.chap] && epreuveActive(CHAP[d.chap].mat));
-  if (type === "anglais") { // en anglais, on alterne compte rendu et e-mail
-    const voulu = Math.floor(n / CYCLE_MISSIONS.length) % 2 === 0 ? "anglais-cr" : "anglais-mail";
+  if (type === "anglais") { // en anglais, on alterne : compte rendu, puis e-mail (le moins récent des deux)
+    const u = dejaUtilises("doc");
+    const derniere = (t) => DOCUMENTS.filter((d) => d.type === t).reduce((m, d) => ((u.get(d.id) || "") > m ? u.get(d.id) : m), "");
+    const voulu = derniere("anglais-cr") <= derniere("anglais-mail") ? "anglais-cr" : "anglais-mail";
     if (candidats.some((d) => d.type === voulu)) candidats = candidats.filter((d) => d.type === voulu);
   }
   const rang = new Map(classementChapitres().map((c, i) => [c.id, i]));
@@ -223,7 +267,7 @@ const titreMission = (M) => {
       return h("div", { class: "carte" }, h("p", null, h("b", null, v.q)), h("div", { class: "pile" }, ...boutons), msg);
     });
     vider(zone).append(entete(affichage, 0), consigneCas(), blocCas(true),
-      bandeau("info", "Avant d’écrire, vérifie ta lecture de la consigne : c’est là que partent le plus de points."), ...cartesV, suite);
+      bandeau("info", "Avant d’écrire, vérifie ta lecture de la consigne : dans ton BTS blanc, une rubrique écrite pour l’entreprise de l’exemple a valu 0 sur 18."), ...cartesV, suite);
   };
 
   // 2 · La correction : par Claude si possible, sinon le corrigé et la grille
@@ -358,8 +402,11 @@ Réponds uniquement avec un objet JSON valide : {"note":12,"points_forts":["..."
       if (vide) { toast("Calcule chaque indicateur avant de vérifier."); vide.inp.focus(); return; }
       const justes = [];
       for (const x of champs) {
-        const v = lireNombre(R[x.c.id]);
-        if (Math.abs(v - x.c.valeur) <= (x.c.tolerance ?? 1)) justes.push(x.c.id);
+        const brut = String(R[x.c.id] || "").trim(), v = lireNombre(brut);
+        // un ratio sans unité écrit avec « % » ou « € » est faux, même si le nombre est bon (l’erreur du « 0,74 % »)
+        const uniteEnTrop = x.c.sansUnite && /[%€]/.test(brut);
+        if (!uniteEnTrop && Math.abs(v - x.c.valeur) <= (x.c.tolerance ?? 1)) justes.push(x.c.id);
+        else if (uniteEnTrop) ajouterErreur({ mat, chap, type: "formule", description: `${doc.titre} : ${x.c.label} écrit « ${brut} » : ce ratio s’écrit sans unité`, aRetenir: `Un ratio comme celui-ci s’écrit sans unité : ${fmtNombre(x.c.valeur)}, pas ${fmtNombre(x.c.valeur)} %.`, source: "mission" });
         else ajouterErreur({ mat, chap, type: "formule", description: `${doc.titre} : ${x.c.label} = ${fmtNombre(v)} au lieu de ${fmtNombre(x.c.valeur)}`, aRetenir: x.c.formule, source: "mission" });
       }
       etat.calc = { verifie: true, justes };
@@ -373,7 +420,7 @@ Réponds uniquement avec un objet JSON valide : {"note":12,"points_forts":["..."
       verifier);
   };
 //== quiz-chap
-      const chapQ = (classementChapitres()[0] || {}).id;
+      const chapQ = ((matiereDSProche() && classementMat(matiereDSProche())[0]) || classementChapitres()[0] || {}).id;
 //== missions-dispatch
   if (M.type === "quiz" || !doc) quizSeq();
   else if (doc.type === "calcul" && doc.champs) missionCalcul();

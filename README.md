@@ -49,6 +49,15 @@ python3 test/smoke.py           # parcours complet
 node test/verifier_quiz.mjs     # banque de questions
 ```
 
+Carnet de BTS (après `python3 build.py bts`) :
+
+```
+python3 test/bts_test.py             # questionnaire de départ, missions, correction par Claude, bilan de DS
+python3 test/bts_adaptation_test.py  # la mission et la séance suivent les notes et le prochain DS
+python3 test/balayage_bts.py         # chaque écran et chaque mission jusqu’au corrigé : aucune erreur,
+                                     # aucun mot du carnet de terminale, matière par défaut des formulaires
+```
+
 Relecture du code : `outils/eslint.config.mjs` (ESLint 9) sur le script assemblé.
 
 ## Publier

@@ -9,8 +9,11 @@ const JOURS_LMMJVSD = [[1, "Lun"], [2, "Mar"], [3, "Mer"], [4, "Jeu"], [5, "Ven"
 const MATS_BTS = () => Object.values(MATIERES).map((m) => [m.id, m.nom]);
 const SPRINT_SELON_CONCENTRATION = { 5: 8, 10: 10, 15: 12, 20: 15 };
 
-// le questionnaire ne s’affiche qu’une fois le carnet chargé (jamais sur une config vide par défaut)
-const besoinAccueil = () => !S.config.accueil && (S.sync === "ok" || S.sync === "attente" || Store.derniereSync != null);
+// le questionnaire ne s’affiche qu’une fois le carnet lu (serveur ou copie locale), jamais sur la config
+// par défaut : S.sync passe à « ok » dès que la file d’envoi est vide, avant même la première lecture
+const besoinAccueil = () => !S.config.accueil && (Store.derniereSync != null || Store.depuis != null);
+// les notes déjà saisies (copies envoyées à Thomas) : on ne les redemande pas
+const notesDeMatiere = (id) => [...S.notes.values()].filter((n) => n && n.mat === id && Number.isFinite(Number(n.valeur))).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
 
 function repAccueil() {
   if (!ACC.rep) ACC.rep = { prenom: S.config.prenom || "", notes: {}, cible: S.config.cible ? String(S.config.cible) : "", jours: new Set(S.config.joursTravail || [2, 3, 4]),
@@ -33,10 +36,17 @@ function vueAccueil() {
       h("p", null, `Salut${r.prenom ? " " + r.prenom : ""}. Ce carnet t’accompagne jusqu’au BTS : première épreuve le mardi 11 mai 2027.`),
       h("p", null, "Il commence par 7 questions rapides, environ 3 minutes, pour s’adapter à toi. Ensuite, il te dira chaque soir quoi faire."),
       h("label", { class: "champ" }, "Ton prénom", h("input", { type: "text", id: "acc-prenom", autocomplete: "given-name", value: r.prenom, oninput: (e) => { r.prenom = e.target.value; } }))] },
-    { titre: "Tes dernières notes", rendu: () => [
-      h("p", { class: "sous" }, "Ta dernière note de DS dans chaque matière, sur 20. Laisse vide si tu ne sais plus : ce n’est pas grave."),
-      ...MATS_BTS().map(([id, nom]) => h("label", { class: "champ" }, nom, h("input", { type: "text", inputmode: "decimal", autocomplete: "off", id: "acc-n-" + id, placeholder: "ex. 8,5",
-        value: r.notes[id] || "", oninput: (e) => { r.notes[id] = e.target.value; } })))] },
+    { titre: "Tes dernières notes", rendu: () => {
+      const deja = MATS_BTS().filter(([id]) => notesDeMatiere(id).length);
+      return [
+        h("p", { class: "sous" }, deja.length ? "Les notes de tes copies sont déjà dans ton carnet. Complète seulement les autres matières, sur 20 ; laisse vide si tu ne sais plus." : "Ta dernière note de DS dans chaque matière, sur 20. Laisse vide si tu ne sais plus : ce n’est pas grave."),
+        ...MATS_BTS().map(([id, nom]) => {
+          const ns = notesDeMatiere(id);
+          if (ns.length) return h("p", { class: "champ" }, h("b", null, nom + " : "), "déjà dans ton carnet (" + ns.slice(0, 2).map((n) => `${fmtNote(n.valeur)}/${n.sur}`).join(" et ") + ")");
+          return h("label", { class: "champ" }, nom, h("input", { type: "text", inputmode: "decimal", autocomplete: "off", id: "acc-n-" + id, placeholder: "ex. 8,5",
+            value: r.notes[id] || "", oninput: (e) => { r.notes[id] = e.target.value; } }));
+        })];
+    } },
     { titre: "La moyenne que tu vises au BTS", rendu: () => [
       h("p", { class: "sous" }, "Il faut 10 de moyenne pour avoir le BTS. Choisis un objectif qui te motive."),
       choixUnique([["10", "10 : avoir mon BTS"], ["11", "11"], ["12", "12"], ["13", "13"], ["14", "14 ou plus"]], r.cible, (v) => { r.cible = String(v); })] },
@@ -50,7 +60,7 @@ function vueAccueil() {
       choixUnique([["5", "5 minutes"], ["10", "10 minutes"], ["15", "15 minutes"], ["20", "20 minutes ou plus"]], r.concentration, (v) => { r.concentration = String(v); }),
       h("p", { class: "sous" }, "Le carnet découpe ta séance en sprints de cette durée, avec 3 minutes de pause entre deux. Pendant un sprint, le téléphone reste dans une autre pièce.")] },
     { titre: "Tes prochaines échéances", rendu: () => [
-      h("p", { class: "sous" }, "Le carnet fait passer en premier la matière de ton prochain DS. Tout est facultatif."),
+      h("p", { class: "sous" }, "Dans les 7 jours avant un DS, le carnet fait passer sa matière en premier. Tout est facultatif."),
       h("label", { class: "champ" }, "Ton prochain DS : la matière", h("select", { id: "acc-ds-mat", onchange: (e) => { r.ds.mat = e.target.value; } },
         h("option", { value: "" }, "— Je ne sais pas —"), ...MATS_BTS().map(([id, nom]) => h("option", { value: id, selected: r.ds.mat === id }, nom)))),
       h("label", { class: "champ" }, "Sa date", h("input", { type: "date", id: "acc-ds-date", value: r.ds.date, oninput: (e) => { r.ds.date = e.target.value; } })),
@@ -89,7 +99,7 @@ function vueAccueil() {
     return true;
   };
   return [
-    h("div", { class: "page-titre" }, h("h1", null, E.titre), h("p", null, `Question ${k + 1} sur ${ecrans.length}`)),
+    h("div", { class: "page-titre" }, h("h1", null, E.titre), h("p", null, k < ecrans.length - 1 ? `Question ${k + 1} sur ${ecrans.length - 1}` : "Récapitulatif")),
     h("section", { class: "carte accueil", "aria-label": E.titre }, ...E.rendu()),
     h("div", { class: "pile" },
       h("button", { class: "btn grand primaire", type: "button", onclick: () => {
@@ -206,4 +216,5 @@ async function initIA() {
 }
 
 // Accès réservé aux tests automatisés (navigateur piloté) : rien n’est exposé sur un vrai téléphone
-if (navigator.webdriver) window.__bts = { DOCS, DOCUMENTS, CHAPITRES, MISSIONS, poidsMatiere, classementChapitres, besoinAccueil, bilanDS, series, planSeance };
+if (navigator.webdriver) window.__bts = { DOCS, DOCUMENTS, CHAPITRES, MISSIONS, poidsMatiere, classementChapitres, besoinAccueil, bilanDS, series, planSeance,
+  typeMission, matiereDSProche, missionDuJour, choisirContenu };

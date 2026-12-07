@@ -152,7 +152,7 @@ const EXERCICES = {
 /* Méthodes du BTS */
 const METHODES = [
   { id: "m-consigne", mat: "sfd", titre: "Lire une consigne de BTS en une minute",
-    intro: "La moitié des points perdus dans tes copies vient de là : une réponse juste, mais à une autre question. Une minute de lecture active évite ça.",
+    intro: "Dans ton BTS blanc, une seule erreur de lecture t’a coûté 18 points : la rubrique Facebook écrite pour l’entreprise de l’exemple. Une minute de lecture active évite ça.",
     etapes: [
       ["Le verbe", "Calculer, analyser, présenter, rédiger, proposer, justifier, comparer : chaque verbe attend une forme de réponse précise. « Analyser » = expliquer, pas recopier."],
       ["Le support", "Note, rapport, courriel, tableau, publication : la forme compte dans la note. Le support est écrit dans la consigne, souvent à la fin."],
@@ -423,7 +423,7 @@ const CHAPITRES = [
       ["Conditions de validité (art. 1128)", "Le consentement des parties, leur capacité de contracter, un contenu licite et certain."],
       ["Vices du consentement", "L’erreur, le dol (tromperie volontaire) et la violence. Ils permettent de demander la nullité du contrat."],
       ["Force obligatoire (art. 1103)", "Les contrats légalement formés tiennent lieu de loi à ceux qui les ont faits : on doit les exécuter."],
-      ["Inexécution du contrat (art. 1217)", "Le créancier peut : suspendre sa propre exécution, demander l’exécution forcée, réduire le prix, résoudre (annuler pour l’avenir) le contrat, demander des dommages et intérêts. Ces sanctions peuvent se cumuler si elles sont compatibles."],
+      ["Inexécution du contrat (art. 1217)", "Le créancier peut : refuser ou suspendre sa propre exécution, poursuivre l’exécution forcée, obtenir une réduction du prix, provoquer la résolution du contrat (y mettre fin), demander réparation. Les sanctions compatibles peuvent se cumuler ; des dommages et intérêts peuvent toujours s’y ajouter."],
       ["Mise en demeure", "Une demande officielle, en général par écrit, d’exécuter ses obligations. Elle précède la plupart des sanctions."],
       ["Responsabilité contractuelle", "Réparer le dommage causé par l’inexécution. Il faut une inexécution, un dommage et un lien de causalité."],
       ["Force majeure (art. 1218)", "Un événement qui échappe au contrôle du débiteur, imprévisible et irrésistible. Elle l’exonère de sa responsabilité."],
@@ -575,7 +575,7 @@ const CHAPITRES = [
       ["Hypertrucage (deepfake)", "Une vidéo ou une voix fabriquée par l’IA qui fait dire ou faire à quelqu’un ce qu’il n’a jamais dit ni fait."],
       ["Biais de confirmation", "On croit plus facilement ce qui confirme ce qu’on pense déjà."],
       ["The Truman Show (Peter Weir, 1998)", "Truman vit depuis sa naissance dans une émission de téléréalité sans le savoir : tout son monde est faux."],
-      ["Arrête-moi si tu peux (Spielberg, 2002)", "L’histoire vraie de Frank Abagnale, imposteur qui se fait passer pour pilote, médecin et avocat."],
+      ["Arrête-moi si tu peux (Spielberg, 2002)", "Présenté comme l’histoire vraie de Frank Abagnale, faux pilote, médecin et avocat. Or l’enquête du journaliste Alan Logan, fondée sur des archives, montre qu’une grande partie de ses exploits a été inventée : le récit « vrai » serait lui-même une imposture."],
       ["L’Adversaire (Emmanuel Carrère, 2000)", "Le récit d’une affaire réelle : Jean-Claude Romand a menti 18 ans sur sa vie, se disant médecin, avant de tuer sa famille en 1993."],
       ["La Rumeur d’Orléans (Edgar Morin, 1969)", "Une enquête sur une fausse rumeur d’enlèvements de jeunes femmes dans des boutiques : comment un faux récit se propage."],
       ["« Le Mentir-vrai » (Aragon)", "La fiction ment pour dire une vérité : un roman inventé peut révéler quelque chose de vrai sur nous."]
