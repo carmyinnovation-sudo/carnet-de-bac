@@ -3,3 +3,4 @@ test/*.png
 __pycache__/
 node_modules/
 site-bts/
+outils/package-lock.json
