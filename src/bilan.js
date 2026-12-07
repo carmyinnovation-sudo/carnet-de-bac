@@ -66,13 +66,16 @@ function chiffresFenetre(f, mpj, auj) {
   for (const n of parSoir.values()) if (!n) sansSortie++;
   const pire = [...parSoir.entries()].sort((a, b) => b[1] - a[1])[0] || null;
   // sérieux : les soirs comptent à partir du premier jour de travail ; aujourd’hui seulement s’il est validé
+  // sur les soirs prévus seulement : un soir de repos n’est pas raté ; travaillé jusqu’au bout, c’est un bonus
   const debut = premierJourTravail();
-  let jours = 0, soirs = 0, minutes = 0;
+  let jours = 0, soirs = 0, minutes = 0, bonus = 0;
   for (let d = f.du; d <= f.au; d = addDays(d, 1)) {
     if (d < debut || d > auj) continue;
     const ok = jourValide(d, mpj);
     if (d === auj && !ok) continue;
-    jours++; minutes += mpj.get(d) || 0;
+    minutes += mpj.get(d) || 0;
+    if (!soirPrevu(d)) { if (ok) bonus++; continue; }
+    jours++;
     if (ok) soirs++;
   }
   // méthode : les missions corrigées (note estimée et critères), et les missions faites sur celles prévues
@@ -85,7 +88,7 @@ function chiffresFenetre(f, mpj, auj) {
     if (d === auj && !faite) continue; // la mission du jour n’est pas « ratée » avant la fin de la soirée
     prevues++; if (faite) faites++;
   }
-  return { dom, sorties, seances, sansSortie, pire, passees, depassees, perdu, jours, soirs, minutes, corrigees, prevues, faites };
+  return { dom, sorties, seances, sansSortie, pire, passees, depassees, perdu, jours, soirs, minutes, bonus, corrigees, prevues, faites };
 }
 
 /* Connaissances : la flèche seulement si l’écart dépasse 5 points ET le hasard des questions tombées
@@ -182,7 +185,7 @@ function detailBilan(l) {
   if (l.cle === "serieux") {
     const c0 = l.c0, c1 = l.c1;
     return [h("ul", null,
-      h("li", null, `Soirs complets : ${c0.soirs} sur ${c0.jours} (avant : ${c1.soirs} sur ${c1.jours}).`),
+      h("li", null, `Soirs complets : ${c0.soirs} sur ${c0.jours}${c0.bonus ? `, + ${pluriel(c0.bonus, "soir")} bonus` : ""} (avant : ${c1.soirs} sur ${c1.jours}).`),
       h("li", null, `Temps de travail : ${fmtMin(c0.minutes)} (avant : ${fmtMin(c1.minutes)}).`),
       h("li", null, `Pauses dépassées : ${c0.depassees}${c0.perdu ? `, ${fmtMin(c0.perdu)} perdues` : ""} (avant : ${c1.depassees}).`),
       h("li", null, `Activités passées sans être faites : ${c0.passees} (avant : ${c1.passees}).`)),

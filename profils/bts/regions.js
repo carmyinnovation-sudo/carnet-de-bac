@@ -20,26 +20,6 @@ const DEFAUTS = {
 //== appoint-quiz
 // Pas de banque d’appoint en BTS : chaque chapitre a ses propres questions
 const appointQuiz = () => null;
-//== series
-// Une série compte les soirs de travail prévus : un soir de repos ne la casse pas, un soir de repos travaillé compte en plus
-function series() {
-  const mpj = minutesParJour();
-  const auj = todayKey();
-  const ok = (d) => jourValide(d, mpj);
-  const prevu = (d) => !estDimanche(d);
-  let k = ok(auj) || !prevu(auj) ? auj : addDays(auj, -1);
-  let actuelle = 0;
-  for (let n = 0; n < 400; n++, k = addDays(k, -1)) {
-    if (ok(k)) actuelle++;
-    else if (prevu(k)) break;
-  }
-  const jours = [...mpj.keys()].sort();
-  let record = 0, cur = 0;
-  if (jours.length) for (let d = jours[0]; d <= auj; d = addDays(d, 1)) {
-    if (ok(d)) { cur++; record = Math.max(record, cur); } else if (prevu(d) && d < auj) cur = 0;
-  }
-  return { actuelle, record: Math.max(record, actuelle) };
-}
 //== route-phases
 /* ---------- La route vers le BTS : 3 phases ----------
    1 · Les bases (déc.–janv.) : chaque chapitre au moins « Correct », la SFD d’abord ;
@@ -146,7 +126,7 @@ const MISSIONS = {
 function minutesMission(M) { return M && MISSIONS[M.type] ? MISSIONS[M.type].minutes : 0; }
 //== jour-libre
 // « jour sans mission » : un soir qui n’est pas dans ses soirs de travail (rattrapage seulement)
-const estDimanche = (d) => !(Array.isArray(S.config.joursTravail) && S.config.joursTravail.length ? S.config.joursTravail : [2, 3, 4]).includes(parseKey(d).getDay());
+const estDimanche = (d) => !soirPrevu(d);
 //== missions-type
 /* La mission de chaque soir suit ses besoins, pas un cycle fixe :
    1 · un quiz à pièges + erreurs toutes les six missions ;
@@ -448,3 +428,6 @@ const domaineDe = (chapId) => {
   return c && c.bac && MATIERES[c.mat] ? c.mat : null;
 };
 const nomDomaine = (d) => (MATIERES[d] ? MATIERES[d].nom : d);
+//== soir-prevu
+// Ses soirs prévus : les soirs de travail choisis au premier lancement (0 = dimanche). Les autres sont du repos.
+const soirPrevu = (d) => (Array.isArray(S.config.joursTravail) && S.config.joursTravail.length ? S.config.joursTravail : [2, 3, 4]).includes(parseKey(d).getDay());

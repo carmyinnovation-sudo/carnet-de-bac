@@ -131,22 +131,22 @@ function programmeSemaine(auj) {
     const f = parDate.get(d);
     if (d < auj) {
       if (f) Object.assign(e, { type: f.type, statut: "fait", note: f.note });
-      else e.statut = estDimanche(d) ? "libre" : "rate";
+      else e.statut = !soirPrevu(d) ? "repos" : estDimanche(d) ? "libre" : "rate";
     } else if (d === auj) {
       if (Mauj) Object.assign(e, { type: Mauj.type, statut: Mauj.faite ? "fait" : "auj", note: Mauj.note, retard: Mauj.retard });
-      else e.statut = "libre";
+      else e.statut = soirPrevu(d) ? "libre" : "repos";
     } else if (estDimanche(d)) {
-      if (missionsAttendues(d) - q > 0) { Object.assign(e, { type: typeMission(q), statut: "rattrapage" }); q++; } else e.statut = "libre";
+      if (missionsAttendues(d) - q > 0) { Object.assign(e, { type: typeMission(q), statut: "rattrapage" }); q++; } else e.statut = soirPrevu(d) ? "libre" : "repos";
     } else { Object.assign(e, { type: typeMission(q), statut: "futur" }); q++; }
     return e;
   });
 }
 function bandeSemaine(sem, aria) {
-  const lib = { fait: "faite", rate: "ratée", auj: "ce soir", futur: "prévue", libre: "pas de mission, séance de révisions", rattrapage: "rattrapage", avant: "" };
+  const lib = { fait: "faite", rate: "ratée", auj: "ce soir", futur: "prévue", libre: "pas de mission, séance de révisions", repos: "repos", rattrapage: "rattrapage", avant: "" };
   return h("div", { class: "prog-semaine", role: "list", "aria-label": aria || "Programme de la semaine" }, sem.map((e) =>
     h("div", { class: "pj " + e.statut, role: "listitem", "aria-label": `${e.jour} : ${e.type ? MISSIONS[e.type].nom + ", " : ""}${lib[e.statut]}` },
       h("span", { class: "pj-j" }, e.jour),
-      h("span", { class: "pj-m" + (e.type && MISSIONS[e.type].court.length > 6 ? " long" : "") }, e.type ? MISSIONS[e.type].court : e.statut === "libre" ? "Révisions" : "—"),
+      h("span", { class: "pj-m" + (e.type && MISSIONS[e.type].court.length > 6 ? " long" : "") }, e.type ? MISSIONS[e.type].court : e.statut === "libre" ? "Révisions" : e.statut === "repos" ? "Repos" : "—"),
       h("span", { class: "pj-s", "aria-hidden": "true" }, e.statut === "fait" ? "✓" : e.statut === "rate" ? "✗" : e.statut === "auj" ? "●" : e.statut === "rattrapage" ? "↺" : ""))));
 }
 // avant le début du programme : la première semaine, sans jour « ce soir »

@@ -326,16 +326,18 @@ function etatJourTravail(d, mpj, auj) {
   const reponses = [...S.progres.values()].filter((x) => x && !x.mission && x.last === d).length;
   const actif = minutes > 0 || ses.length > 0 || reponses > 0;
   let statut;
-  if (d > auj) statut = "futur";
-  else if (jourValide(d, mpj)) statut = "ok";
+  if (d > auj) statut = soirPrevu(d) ? "futur" : "repos";
+  else if (jourValide(d, mpj)) statut = soirPrevu(d) ? "ok" : "bonus"; // un soir de repos travaillé jusqu’au bout : un soir bonus
+  else if (!soirPrevu(d)) statut = "repos"; // jamais « raté » : ce soir-là n’était pas prévu
   else if (d === auj) statut = actif ? "encours" : "auj";
   else statut = actif ? "mi" : "ko";
   return { d, statut, minutes, ses, reponses, blocs: blocsFaitsDuJour(d), prevus: d >= debutBlocs() || enRythmeCourt(d) ? nbBlocsDuJour(d) : 0 };
 }
 function detailJourTravail(e, auj) {
   const out = [];
-  const titre = `${fmtDateLongue(e.d)}${e.statut === "ok" ? " · séance complète" : e.statut === "mi" ? " · commencée, pas finie" : e.statut === "ko" ? " · rien" : ""}`;
+  const titre = `${fmtDateLongue(e.d)}${e.statut === "ok" ? " · séance complète" : e.statut === "bonus" ? " · séance bonus complète" : e.statut === "repos" ? " · repos" : e.statut === "mi" ? " · commencée, pas finie" : e.statut === "ko" ? " · rien" : ""}`;
   if (e.statut === "futur") return [titre, "À venir."];
+  if (e.statut === "repos" && (e.d > auj || (!e.ses.length && !e.reponses))) return [titre, "Soir de repos prévu."];
   const ligneMission = () => {
     if (e.d < debutProgramme() || estDimanche(e.d)) return null;
     const m = missionFaiteLe(e.d);
@@ -380,6 +382,7 @@ function cartePlanning() {
   for (let l = lundiDe(debut); l <= fin; l = addDays(l, 7)) semaines.push([0, 1, 2, 3, 4, 5, 6].map((k) => { const d = addDays(l, k); return d < debut ? { d, statut: "avant" } : etatJourTravail(d, mpj, auj); }));
   const passes = semaines.flat().filter((e) => e.statut !== "avant" && e.d < auj);
   const nb = (st) => passes.filter((e) => e.statut === st).length;
+  const prevus = passes.filter((e) => soirPrevu(e.d)).length, aRepos = semaines.flat().some((e) => e.statut === "repos" || e.statut === "bonus");
   const det = h("div", { class: "plan-det", "aria-live": "polite" });
   const montrer = (e, bouton) => {
     grille.querySelectorAll(".pc[aria-pressed]").forEach((b) => b.setAttribute("aria-pressed", "false"));
@@ -387,7 +390,7 @@ function cartePlanning() {
     const [t, ...lignes] = detailJourTravail(e, auj);
     vider(det).append(h("b", null, t), ...lignes.map((l) => h("p", null, l)));
   };
-  const symb = { ok: "✓", mi: "◐", ko: "✗", auj: "●", encours: "◐", futur: "", avant: "" };
+  const symb = { ok: "✓", bonus: "✓", repos: "–", mi: "◐", ko: "✗", auj: "●", encours: "◐", futur: "", avant: "" };
   const MAX = 6;
   let tout = semaines.length <= MAX;
   const grille = h("div", { class: "planning", role: "grid", "aria-label": "Planning jour par jour" });
@@ -406,10 +409,10 @@ function cartePlanning() {
   return h("section", { class: "carte large", "aria-labelledby": "t-planning" },
     h("div", { class: "carte-titre" }, h("h2", { id: "t-planning" }, `Planning depuis le ${fmtDateCourte(debut)}`)),
     h("div", { class: "plan-stats" },
-      h("div", { class: "ok" }, h("b", { class: "tnum" }, `${nb("ok")} sur ${passes.length}`), h("span", null, "soirs complets")),
+      h("div", { class: "ok" }, h("b", { class: "tnum" }, `${nb("ok")} sur ${prevus}`), h("span", null, nb("bonus") ? `soirs complets, + ${nb("bonus")} bonus` : "soirs complets")),
       h("div", { class: "mi" }, h("b", { class: "tnum" }, String(nb("mi"))), h("span", null, "commencés, pas finis")),
       h("div", { class: "ko" }, h("b", { class: "tnum" }, String(nb("ko"))), h("span", null, "sans rien"))),
-    h("p", { class: "petit" }, "✓ séance complète (tous les sprints, et la mission depuis le programme) · ◐ commencée, pas finie · ✗ rien. Touche un jour pour le détail."),
+    h("p", { class: "petit" }, `✓ séance complète (tous les sprints, et la mission depuis le programme) · ◐ commencée, pas finie · ✗ rien${aRepos ? " · – repos (soir non prévu ; travaillé jusqu’au bout, c’est un bonus)" : ""}. Touche un jour pour le détail.`),
     grille,
     !tout ? h("button", { class: "btn fantome petit-btn", type: "button", onclick: (ev) => { tout = true; dessiner(); ev.currentTarget.remove(); } }, "Voir depuis le début") : null,
     det);

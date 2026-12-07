@@ -86,6 +86,7 @@ function vueCeSoir() {
   const fait = minutesDuJour(auj);
   // l’anneau suit ce qui valide la soirée : les sprints de la séance (et la mission), pas les minutes d’activités libres
   const nbS = nbBlocsDuJour(auj), faitsS = Math.min(blocsFaitsDuJour(auj), nbS), valide = jourValide(auj), motS = motDuJour(auj);
+  const repos = !soirPrevu(auj) && !valide;
   const ser = series();
   const jPhilo = daysBetween(auj, DATE_PHILO);
   const heure = new Date().getHours();
@@ -107,11 +108,11 @@ function vueCeSoir() {
       jPhilo > 0 ? h("div", { class: "compte" }, `J-${jPhilo}`) : h("div", { class: "compte" }, jPhilo === 0 ? "Jour J" : "Bac passé"),
       sv("svg", { class: "trait", viewBox: "0 0 220 10", preserveAspectRatio: "none", "aria-hidden": "true" }, sv("path", { d: "M2 7 C 50 2, 90 9, 130 5 S 200 3, 218 6", fill: "none", stroke: "var(--rouge)", "stroke-width": 2.5, "stroke-linecap": "round" })),
       h("div", { class: "compte-sous" }, jPhilo > 0 ? ["avant la philo, ", h("strong", null, "lundi 14 juin 2027"), ". Spécialités les 16 et 17 juin."] : "Bon courage pour la suite.")),
-    h("div", { class: "anneau", role: "img", "aria-label": `${pluriel(faitsS, motS)} sur ${nbS} ce soir${valide ? ", soir validé" : ""}` },
+    h("div", { class: "anneau", role: "img", "aria-label": repos ? `Repos ce soir${faitsS ? `, ${pluriel(faitsS, motS)} en plus` : ""}` : `${pluriel(faitsS, motS)} sur ${nbS} ce soir${valide ? ", soir validé" : ""}` },
       sv("svg", { viewBox: "0 0 128 128" },
         sv("circle", { cx: 64, cy: 64, r: R, fill: "none", stroke: "var(--ligne-forte)", "stroke-width": 11 }),
         sv("circle", { cx: 64, cy: 64, r: R, fill: "none", stroke: valide ? "var(--vert)" : "var(--bic)", "stroke-width": 11, "stroke-linecap": "round", "stroke-dasharray": C, "stroke-dashoffset": C * (1 - ratio) })),
-      h("div", { class: "val" }, h("b", { class: "tnum" }, String(faitsS)), h("span", null, valide ? `${motS}s · validé` : `sur ${nbS} ${motS}s`)))));
+      h("div", { class: "val" }, h("b", { class: "tnum" }, String(faitsS)), h("span", null, valide ? `${motS}s · validé` : repos ? (faitsS ? `${motS}s en plus` : "repos ce soir") : `sur ${nbS} ${motS}s`)))));
 
   /* Semaine */
   const lundi = lundiDe(auj); const mpj = minutesParJour();
@@ -121,7 +122,7 @@ function vueCeSoir() {
       h("span", null, "Record : ", h("b", { class: "tnum" }, String(ser.record)))),
     h("div", { class: "semaine", role: "list", "aria-label": "Cette semaine" }, [0, 1, 2, 3, 4, 5, 6].map((k) => {
       const d = addDays(lundi, k); const m = mpj.get(d) || 0;
-      const cls = d <= auj && jourValide(d, mpj) ? "plein" : m > 0 ? "part" : "";
+      const cls = d <= auj && jourValide(d, mpj) ? "plein" : m > 0 ? "part" : !soirPrevu(d) ? "repos" : "";
       return h("div", { class: "j" + (d === auj ? " auj" : ""), role: "listitem", "aria-label": `${fmtDate(d)} : ${fmtMin(m)}` }, h("span", { class: "rond " + cls }), "LMMJVSD"[k]);
     })),
     pro ? h("p", { class: "petit" }, icone("calendrier"), " Prochaine échéance : ", h("b", null, pro.titre), ` — ${fmtDateCourte(pro.date)} (dans ${pluriel(Math.max(0, daysBetween(auj, pro.date)), "jour")})`) : null));
@@ -191,19 +192,27 @@ function carteRoute() {
     h("button", { class: "btn fantome petit-btn", type: "button", onclick: () => { location.hash = "#progres"; } }, "Voir chapitre par chapitre", icone("fleche")));
 }
 
-// « Mieux qu’hier », concrètement : ce qu’il a fait hier, et ce qui suffit ce soir pour faire mieux
+// « Mieux qu’hier », concrètement : ce qu’il a fait au dernier soir prévu (hier, ou jeudi après un
+// week-end de repos), et ce qui suffit ce soir pour faire mieux. Un soir de repos le dit simplement.
 function ligneMieuxQuHier() {
-  const auj = todayKey(), hier = addDays(auj, -1), mot = motDuJour(auj);
+  const auj = todayKey(), hier = soirPrevuAvant(auj), mot = motDuJour(auj);
+  const Hier = majuscule(nomSoir(hier, auj)), qu = queSoir(hier, auj);
   const nb = nbBlocsDuJour(auj), fa = Math.min(blocsFaitsDuJour(auj), nb);
   const okAuj = jourValide(auj), okHier = jourValide(hier), serie = series().actuelle;
+  if (!soirPrevu(auj)) {
+    const suivant = NOMS_JOURS[parseKey(soirPrevuApres(auj)).getDay()], M = missionDuJour(auj);
+    if (okAuj) return "Séance bonus validée ce soir : elle compte en plus.";
+    if (M && !M.faite && M.retard) return `Repos prévu ce soir, mais une mission est en retard : la rattraper ce soir te remet à jour. Sinon, elle passe en premier ${suivant}.`;
+    return fa ? `Repos prévu ce soir, et déjà ${pluriel(fa, mot)} en plus. Bien joué.` : `Repos ce soir. Prochain rendez-vous : ${suivant}.`;
+  }
   const fh = blocsFaitsDuJour(hier), memeRythme = enRythmeCourt(hier) === enRythmeCourt(auj);
-  if (okAuj) return okHier ? `${serie} soirs validés d’affilée : c’est ça, faire mieux qu’hier.` : "Soirée validée : tu as fait mieux qu’hier.";
-  if (okHier) return `Hier, soirée validée. Ce soir, refais-le : ta série passe à ${serie + 1}.`;
-  if (!fh) return fa ? `Hier : rien. Ce soir : déjà ${pluriel(fa, mot)}. C’est mieux qu’hier.` : `Hier : rien. Ce soir, un seul ${mot} suffit pour faire mieux.`;
+  if (okAuj) return okHier ? `${serie} soirs validés d’affilée : c’est ça, faire mieux ${qu}.` : `Soirée validée : tu as fait mieux ${qu}.`;
+  if (okHier) return `${Hier}, soirée validée. Ce soir, refais-le : ta série passe à ${serie + 1}.`;
+  if (!fh) return fa ? `${Hier} : rien. Ce soir : déjà ${pluriel(fa, mot)}. C’est mieux ${qu}.` : `${Hier} : rien. Ce soir, un seul ${mot} suffit pour faire mieux.`;
   if (!memeRythme) return fa ? `Ce soir : déjà ${pluriel(fa, mot)}. Continue.` : `Ce soir, commence par un ${mot} : c’est le plus dur.`;
-  if (fh >= nb) return `Hier : tous les ${mot}s, mais pas la mission. Ce soir, finis-la et tu fais mieux.`;
+  if (fh >= nb) return `${Hier} : tous les ${mot}s, mais pas la mission. Ce soir, finis-la et tu fais mieux.`;
   const cible = fh + 1;
-  return fa >= cible ? `Hier : ${pluriel(fh, mot)}. Ce soir : déjà ${fa}. Tu fais mieux qu’hier.` : `Hier : ${pluriel(fh, mot)}. Ce soir, ${cible} et tu fais mieux.`;
+  return fa >= cible ? `${Hier} : ${pluriel(fh, mot)}. Ce soir : déjà ${fa}. Tu fais mieux ${qu}.` : `${Hier} : ${pluriel(fh, mot)}. Ce soir, ${cible} et tu fais mieux.`;
 }
 
 function carteMission() {
@@ -216,7 +225,8 @@ function carteMission() {
   }
   const M = missionDuJour(auj), sem = programmeSemaine(auj);
   let titre, texte;
-  if (!M) { titre = "Dimanche : pas de mission"; texte = "Aucune mission en retard : ce soir, ta séance revoit tes cartes et tes quiz à pièges. Elle compte comme les autres soirs."; }
+  if (!M && !soirPrevu(auj)) { titre = "Repos ce soir : pas de mission"; texte = "Si tu en as envie, une séance bonus revoit tes cartes et tes quiz à pièges : elle compte en plus, et rien n’est raté si tu te reposes."; }
+  else if (!M) { titre = "Dimanche : pas de mission"; texte = "Aucune mission en retard : ce soir, ta séance revoit tes cartes et tes quiz à pièges. Elle compte comme les autres soirs."; }
   else if (M.faite) { titre = "Mission accomplie"; texte = `${titreMission(M)}${M.note != null ? ` · note estimée ${fmtNote(M.note)}/20` : ""}. Prochaine : ${MISSIONS[typeMission(M.n + 1)].nom}.`; }
   else {
     titre = `Mission du soir · ${titreMission(M)}`;
@@ -263,7 +273,7 @@ function carteSeance(fait) {
       h("span", { class: "min tnum" }, `${b.duree || DUREE_BLOC} min`)));
   });
   return h("section", { class: "carte", "aria-labelledby": "titre-plan" },
-    h("div", { class: "carte-titre" }, h("h2", { id: "titre-plan" }, faits ? `Il te reste ${pluriel(reste.length, enRythmeCourt(auj) ? "sprint" : "bloc")}` : `Ta séance de ce soir · ${fmtMin(dureeDesBlocs(reste, auj))}`)),
+    h("div", { class: "carte-titre" }, h("h2", { id: "titre-plan" }, faits ? `Il te reste ${pluriel(reste.length, enRythmeCourt(auj) ? "sprint" : "bloc")}` : !soirPrevu(auj) ? `Séance bonus, si tu veux · ${fmtMin(dureeDesBlocs(reste, auj))}` : `Ta séance de ce soir · ${fmtMin(dureeDesBlocs(reste, auj))}`)),
     h("p", { class: "sous" }, rythme),
     h("ol", { class: "plan" }, lignes),
     h("p", { class: "petit" }, "Le programme est fixé par l’appli : les chapitres sont choisis là où tu en as le plus besoin."),

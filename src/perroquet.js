@@ -69,12 +69,13 @@ function noterDecollage(d, sprintsAvant) {
   jour.decolle = Math.max(0, sprintsAvant);
   Store.ecrire("progres", "perroquet", Object.assign(e, { jour }));
 }
-// triste et affamé : le soir d’hier n’a pas été validé, et il n’a pas encore assez mangé aujourd’hui.
+// triste et affamé : le dernier soir prévu (hier, ou jeudi après un week-end de repos) n’a pas été validé,
+// et il n’a pas encore assez mangé aujourd’hui. Un soir de repos ne le rend jamais triste.
 // Rien avant le début du voyage (1er déc.) : pas de reproche pour un soir où il n’existait pas.
 function cocoTriste() {
-  const auj = todayKey(), hier = addDays(auj, -1);
-  if (hier < RYTHME_COURT.depuis || hier < premierJourTravail()) return false;
-  return !jourValide(hier) && grainesDuJour(auj) < GRAINES_DECOLLAGE;
+  const auj = todayKey(), veille = soirPrevuAvant(auj);
+  if (veille < RYTHME_COURT.depuis || veille < premierJourTravail()) return false;
+  return !jourValide(veille) && grainesDuJour(auj) < GRAINES_DECOLLAGE;
 }
 function cocoGagner(n, raison, opts) {
   opts = opts || {};
@@ -182,7 +183,7 @@ function carteCoco() {
     h("div", { class: "coco-tete" }, avatarCoco(88, etatAvatar),
       h("div", null,
         h("h2", { id: "titre-coco" }, `${nomCoco()} · ${niv.nom.toLowerCase()}`),
-        triste ? h("p", { class: "coco-regle" }, "Triste et affamé : il n’a pas mangé hier soir.") : null,
+        triste ? h("p", { class: "coco-regle" }, `Triste et affamé : il n’a pas mangé ${nomSoir(soirPrevuAvant(todayKey()))} soir.`) : null,
         h("p", { class: "petit" }, `${pluriel(e.plumes || 0, "plume")}${niv.suivant ? ` · encore ${reste} pour devenir ${niv.suivant.nom.toLowerCase()}` : " · le plus haut niveau"}`))),
     h("p", { class: "petit", style: "margin:2px 0 -4px" }, "Ce soir avec " + nomCoco()),
     voyageCoco(v, { texte: true, triste }),
@@ -199,7 +200,7 @@ function carteCocoSuivi() {
     h("div", { class: "carte-titre" }, h("h2", { id: "t-coco" }, `${nomCoco()}, le perroquet`)),
     h("div", { class: "coco-tete" }, avatarCoco(64),
       h("div", null, h("p", null, `${niv.nom} · ${pluriel(e.plumes || 0, "plume")}. Cette semaine : ${parMotif.length ? parMotif.map(([k, n]) => `${n} pour ${COCO_MOTIFS[k]}`).join(", ") : "aucune plume"}.`),
-        h("p", { class: "petit" }, `Ce soir : ${voyageDuSoir().texte}${cocoTriste() ? " (triste et affamé : la séance d’hier n’a pas été faite)" : ""}`))),
+        h("p", { class: "petit" }, `Ce soir : ${voyageDuSoir().texte}${cocoTriste() ? ` (triste et affamé : la séance ${deSoir(soirPrevuAvant(todayKey()))} n’a pas été faite)` : ""}`))),
     (e.mots || []).length ? h("div", null, h("p", { class: "petit" }, `${pluriel(e.mots.length, "ancienne erreur", "anciennes erreurs")} maintenant ${e.mots.length > 1 ? "sues" : "sue"} :`),
       h("ul", { class: "liste-corrige" }, e.mots.slice(-8).reverse().map((m) => h("li", null, `${m.q} → ${m.r}`)))) : h("p", { class: "petit" }, "Pas encore d’ancienne erreur maîtrisée : elles comptent quand il réussit, un autre jour, une question ratée."));
 }

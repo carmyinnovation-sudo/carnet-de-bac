@@ -239,17 +239,38 @@ function jourValide(d, mpj) {
   if (blocsFaitsDuJour(d) < nbBlocsDuJour(d)) return false;
   return d < debutProgramme() || estDimanche(d) || !!missionFaiteLe(d);
 }
+/* Les soirs prévus : ceux où l’élève s’est engagée à travailler. Par défaut, tous les soirs.
+   À ne pas confondre avec un soir sans mission (le dimanche du carnet de bac) : il reste un soir prévu.
+   Un soir non prévu, c’est du repos : il ne casse pas la série, ne rend pas Coco triste, ne compte pas
+   comme raté ; s’il est travaillé jusqu’au bout, c’est un soir bonus, compté en plus. */
+//<<soir-prevu
+const soirPrevu = (d) => true;
+//>>
+// le dernier soir prévu avant d (exclu), et le prochain après d
+function soirPrevuAvant(d) { for (let k = addDays(d, -1), n = 0; n < 14; n++, k = addDays(k, -1)) if (soirPrevu(k)) return k; return addDays(d, -1); }
+function soirPrevuApres(d) { for (let k = addDays(d, 1), n = 0; n < 14; n++, k = addDays(k, 1)) if (soirPrevu(k)) return k; return addDays(d, 1); }
+const NOMS_JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+// « hier » si k est la veille de d, sinon le nom du jour : « jeudi »
+const nomSoir = (k, d) => (k === addDays(d || todayKey(), -1) ? "hier" : NOMS_JOURS[parseKey(k).getDay()]);
+const deSoir = (k, d) => { const n = nomSoir(k, d); return n === "hier" ? "d’hier" : "de " + n; };
+const queSoir = (k, d) => { const n = nomSoir(k, d); return n === "hier" ? "qu’hier" : "que " + n; };
 //<<series
+// La série : les soirs prévus validés d’affilée ; un soir de repos ne la casse pas, un soir bonus validé compte en plus
 function series() {
   const mpj = minutesParJour();
   const auj = todayKey();
   const ok = (d) => jourValide(d, mpj);
-  let k = ok(auj) ? auj : addDays(auj, -1);
+  let k = ok(auj) || !soirPrevu(auj) ? auj : addDays(auj, -1);
   let actuelle = 0;
-  while (ok(k)) { actuelle++; k = addDays(k, -1); }
+  for (let n = 0; n < 400; n++, k = addDays(k, -1)) { if (ok(k)) actuelle++; else if (soirPrevu(k)) break; }
   const jours = [...mpj.keys()].filter(ok).sort();
   let record = 0, cur = 0, prev = null;
-  for (const d of jours) { cur = prev && daysBetween(prev, d) === 1 ? cur + 1 : 1; record = Math.max(record, cur); prev = d; }
+  for (const d of jours) {
+    // deux soirs validés se suivent si aucun soir prévu n’a été manqué entre eux
+    let suite = !!prev;
+    for (let x = prev ? addDays(prev, 1) : d; suite && x < d; x = addDays(x, 1)) if (soirPrevu(x)) suite = false;
+    cur = suite ? cur + 1 : 1; record = Math.max(record, cur); prev = d;
+  }
   return { actuelle, record: Math.max(record, actuelle) };
 }
 //>>

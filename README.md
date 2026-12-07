@@ -56,6 +56,7 @@ Carnet de BTS (après `python3 build.py bts`) :
 python3 test/bts_test.py             # questionnaire de départ, missions, correction par Claude, bilan de DS
 python3 test/bts_adaptation_test.py  # la mission et la séance suivent les notes et le prochain DS
 python3 test/bts_bilan_test.py       # bilan par domaine avec les épreuves du BTS (région bilan-domaines)
+python3 test/bts_soirs_test.py       # ses vrais soirs (mar, mer, jeu) : un soir de repos n’est jamais un soir raté
 python3 test/sw_bts_test.py          # service worker de bts/ : garde le cache du carnet de bac (après les deux builds)
 python3 test/balayage_bts.py         # chaque écran et chaque mission jusqu’au corrigé : aucune erreur,
                                      # aucun mot du carnet de terminale, matière par défaut des formulaires
@@ -82,6 +83,14 @@ La fonction Supabase `correcteur` reçoit la copie et la clé du carnet, vérifi
 (`carnet.ia_acces`, plafond d’appels par jour dans `carnet.ia_usage`, fonction `carnet_ia_autoriser`),
 puis appelle l’API Claude avec la clé `ANTHROPIC_API_KEY` rangée dans les secrets des fonctions.
 Sans cette clé, le carnet propose l’auto-correction guidée avec le corrigé.
+
+## Soirs prévus
+
+`soirPrevu(d)` (région `soir-prevu` de `src/donnees.js`) dit si l’élève s’est engagée à travailler ce soir-là.
+Par défaut, tous les soirs (carnet de bac) ; profil BTS : ses soirs de travail. Un soir non prévu est du repos :
+Coco n’est pas triste, « mieux qu’hier » compare au dernier soir prévu, le planning et le bilan ne le comptent
+pas comme raté, la série ne casse pas ; travaillé jusqu’au bout, c’est un soir bonus, compté en plus.
+À ne pas confondre avec `estDimanche(d)`, un soir sans mission (le dimanche du carnet de bac reste un soir prévu).
 
 ## Où est quoi
 
