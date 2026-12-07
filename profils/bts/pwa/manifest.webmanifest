@@ -1,0 +1,32 @@
+{
+  "name": "Carnet de BTS 2027",
+  "short_name": "Carnet BTS",
+  "description": "Révisions du soir pour le BTS GPME : missions, cartes mémoire, quiz et corrections.",
+  "lang": "fr",
+  "dir": "ltr",
+  "display": "standalone",
+  "orientation": "portrait",
+  "scope": "./",
+  "background_color": "#f6f8fc",
+  "theme_color": "#1f4fd8",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

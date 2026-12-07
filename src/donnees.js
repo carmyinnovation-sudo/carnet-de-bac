@@ -295,7 +295,7 @@ function niveauExplique(chapId) {
   return `${pc} % du chapitre est sûr (une question l’est après 3 réussites d’affilée).${m < 3 ? ` ${NIVEAUX[m + 1]} à ${m < 2 ? 40 : 75} %.` : ""}`;
 }
 
-//<<route
+//<<route-phases
 /* ---------- La route vers le bac : 3 phases ----------
    1 · Les bases (déc.–janv.) : chaque chapitre du bac au moins « Correct » ;
    2 · On rédige (févr.–mars) : les missions se rédigent en entier ;
@@ -305,18 +305,20 @@ const PHASES = [
   { n: 2, nom: "On rédige", debut: "2027-02-01", fin: "2027-03-31", objectif: "rédiger en entier : une partie, puis deux" },
   { n: 3, nom: "Conditions du bac", debut: "2027-04-01", fin: "2027-06-13", objectif: "un sujet complet chronométré par semaine" }
 ];
+//>>
 const phaseDu = (d) => { d = d || todayKey(); return PHASES.find((p) => d >= p.debut && d <= p.fin) || null; };
 function semaineDePhase(P, d) {
   const total = Math.ceil((daysBetween(P.debut, P.fin) + 1) / 7);
   return { k: clamp(Math.floor(daysBetween(P.debut, d || todayKey()) / 7) + 1, 1, total), total };
 }
+//<<route-objectif
 // ce qui compte pour l’objectif : les chapitres de l’écrit de HGGSP, les notions de philo
 const chapitresObjectif = (mat) => (epreuveActive(mat) ? CHAPITRES.filter((c) => c.mat === mat && (mat === "philo" ? c.id !== "ph-reperes" : c.bac)) : []);
+//>>
 function couverture(mat) {
   const liste = chapitresObjectif(mat).map((c) => ({ c, m: maitriseDe(c.id) }));
   return { liste, atteints: liste.filter((x) => x.m >= 2).length, total: liste.length };
 }
-//>>
 
 /* ---------- TikTok ---------- */
 const TIKTOK = [["0", "0"], ["30", "< 30 min"], ["60", "30 min – 1 h"], ["120", "1 h – 2 h"], ["180", "2 h – 3 h"], ["240", "3 h et +"]];

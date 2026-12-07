@@ -1,0 +1,9 @@
+{
+  "sortie": "site-bts",
+  "ajouts": ["accueil.js"],
+  "css": "styles.css",
+  "textes": "textes.json",
+  "stockage": "carnet-bts",
+  "cles_stockage": 13,
+  "pwa": "pwa"
+}

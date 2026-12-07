@@ -2,3 +2,4 @@ site/
 test/*.png
 __pycache__/
 node_modules/
+site-bts/

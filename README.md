@@ -3,14 +3,34 @@
 Le site publié par GitHub Pages est sur la branche `main` : c’est le fichier construit `index.html`.
 Cette branche `source` garde le code qui le produit, les tests et la façon de publier.
 
+## Un moteur, un profil par élève
+
+`src/` est le moteur commun : séance en sprints, Coco, cartes, quiz à pièges, missions, synchronisation.
+Chaque élève a son profil dans `profils/<nom>/` ; le profil par défaut (terminale, HGGSP et philo) n’a
+aucun fichier : c’est le contenu de `src/`.
+
+Un profil peut :
+- remplacer un fichier du moteur (`content.js`, `quiz.js`, `documents.js`…) en le mettant dans son dossier ;
+- remplacer une **région** du moteur : dans `src/`, une région est encadrée par `//<<nom` et `//>>` ;
+  le code de remplacement est dans `profils/<nom>/regions.js`, après une ligne `//== nom` ;
+- ajouter ses modules (`profil.json` → `ajouts`), sa feuille de style (`css`), ses remplacements de textes
+  vérifiés (`textes.json` : chaque remplacement doit trouver exactement le nombre d’occurrences prévu),
+  son préfixe de stockage local (`stockage`, pour que deux carnets ouverts dans le même navigateur ne se
+  mélangent pas) et ses fichiers d’appli installable (`pwa`).
+
+Les lignes de balisage disparaissent du site construit : le profil par défaut donne un site identique
+à l’octet près à celui d’avant le moteur commun.
+
 ## Construire
 
 ```
-python3 build.py
+python3 build.py         # profil par défaut (terminale) → site/
+python3 build.py bts     # profil BTS GPME → site-bts/
 ```
 
-Le script assemble `src/*.js` dans l’ordre fixé dans `build.py`, insère `src/styles.css`, `src/polices.css`
-et l’image de Coco (`src/coco.webp`) dans `src/index.html`, copie `pwa/*`, et écrit le tout dans `site/`.
+Le script assemble `src/*.js` (ou leur remplaçant du profil) dans l’ordre fixé dans `build.py`, applique
+les régions et les textes du profil, insère les styles, les polices et l’image de Coco dans `index.html`,
+copie les fichiers de l’appli installable, et écrit le tout dans le dossier de sortie.
 
 ## Tester
 
@@ -37,6 +57,16 @@ Relecture du code : `outils/eslint.config.mjs` (ESLint 9) sur le script assembl�
 2. `python3 build.py`, puis vérifier que la clé privée du carnet (celle du lien `?k=…`) n’apparaît
    dans aucun fichier. Elle ne va jamais dans le dépôt.
 3. Copier le contenu de `site/` à la racine de la branche `main`, commit, push. GitHub Pages publie en une minute.
+
+Le carnet de BTS (`site-bts/`) se publie dans le dossier `bts/` de la branche `main`, avec sa propre clé
+(lien `bts/?k=…`). Il ne touche à aucun fichier du carnet de bac.
+
+## Correction par Claude (profil BTS)
+
+La fonction Supabase `correcteur` reçoit la copie et la clé du carnet, vérifie que ce carnet y a droit
+(`carnet.ia_acces`, plafond d’appels par jour dans `carnet.ia_usage`, fonction `carnet_ia_autoriser`),
+puis appelle l’API Claude avec la clé `ANTHROPIC_API_KEY` rangée dans les secrets des fonctions.
+Sans cette clé, le carnet propose l’auto-correction guidée avec le corrigé.
 
 ## Où est quoi
 

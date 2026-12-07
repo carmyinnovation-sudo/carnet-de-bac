@@ -1,0 +1,394 @@
+//== defauts
+const DEFAUTS = {
+  prenom: "",
+  objectif: 45,            // gardé pour compatibilité : la séance se règle par « travail » et « sprint »
+  rythme: { mode: "montee", debut: null },
+  moyennePrecedente: null,
+  epreuves: { sfd: true, cejm: true, cge: true, anglais: true },
+  lva: "Anglais", lvb: "",
+  questionsGO: ["", ""],
+  mot: { texte: "", date: null },
+  echeances: [],
+  joursTravail: [2, 3, 4], // soirs de travail prévus (0 = dimanche) : mardi, mercredi, jeudi
+  sprint: 10,              // minutes par sprint, réglées au premier lancement
+  travail: 45,             // minutes de travail par soir
+  cible: null,             // moyenne visée au BTS
+  accueil: null            // réponses du premier lancement
+};
+//== couleur-matiere
+  const couleur = { sfd: "var(--s-sfd)", cejm: "var(--s-cejm)", cge: "var(--s-cge)", anglais: "var(--s-anglais)" }[mat] || "var(--encre-3)";
+//== appoint-quiz
+// Pas de banque d’appoint en BTS : chaque chapitre a ses propres questions
+const appointQuiz = () => null;
+//== series
+// Une série compte les soirs de travail prévus : un soir de repos ne la casse pas, un soir de repos travaillé compte en plus
+function series() {
+  const mpj = minutesParJour();
+  const auj = todayKey();
+  const ok = (d) => jourValide(d, mpj);
+  const prevu = (d) => !estDimanche(d);
+  let k = ok(auj) || !prevu(auj) ? auj : addDays(auj, -1);
+  let actuelle = 0;
+  for (let n = 0; n < 400; n++, k = addDays(k, -1)) {
+    if (ok(k)) actuelle++;
+    else if (prevu(k)) break;
+  }
+  const jours = [...mpj.keys()].sort();
+  let record = 0, cur = 0;
+  if (jours.length) for (let d = jours[0]; d <= auj; d = addDays(d, 1)) {
+    if (ok(d)) { cur++; record = Math.max(record, cur); } else if (prevu(d) && d < auj) cur = 0;
+  }
+  return { actuelle, record: Math.max(record, actuelle) };
+}
+//== route-phases
+/* ---------- La route vers le BTS : 3 phases ----------
+   1 · Les bases (déc.–janv.) : chaque chapitre au moins « Correct », la SFD d’abord ;
+   2 · On rédige (févr.–mars) : notes, comptes rendus et raisonnements en entier ;
+   3 · Conditions du BTS (avril → 10 mai) : sujets complets chronométrés. */
+const PHASES = [
+  { n: 1, nom: "Les bases", debut: "2026-12-07", fin: "2027-01-31", objectif: "chaque chapitre au moins « Correct », la SFD en premier" },
+  { n: 2, nom: "On rédige", debut: "2027-02-01", fin: "2027-03-31", objectif: "rédiger en entier : notes, comptes rendus, raisonnements juridiques" },
+  { n: 3, nom: "Conditions du BTS", debut: "2027-04-01", fin: "2027-05-10", objectif: "un sujet complet chronométré par semaine" }
+];
+//== route-objectif
+// ce qui compte pour l’objectif : tous les chapitres au programme de mai 2027
+const chapitresObjectif = (mat) => (epreuveActive(mat) ? CHAPITRES.filter((c) => c.mat === mat && c.bac) : []);
+//== matieres-notes
+const MATIERES_NOTES = () => [
+  ["sfd", "SFD (bloc 4)"], ["cejm", "CEJM"], ["cge", "Culture générale"], ["anglais", "Anglais"],
+  ["grcf", "Relation clients-fournisseurs (bloc 1)"], ["risques", "Gestion des risques (bloc 2)"], ["grh", "GRH (bloc 3)"],
+  ["communication", "Communication"], ["autre", "Autre"]
+];
+//== poids-matiere
+/* Le poids d’une matière dans le choix du chapitre du soir : son coefficient au BTS, la difficulté
+   mesurée par ses dernières notes (plus la note est basse, plus elle pèse), et le prochain DS. */
+const POIDS_BASE = { sfd: 1, cejm: 0.9, cge: 0.6, anglais: 0.55 };
+function difficulteMatiere(mat) {
+  const ns = [...S.notes.values()].filter((n) => n.mat === mat && Number.isFinite(Number(n.valeur))).sort((a, b) => (b.date || "").localeCompare(a.date || "")).slice(0, 3);
+  if (!ns.length) return 1.2; // pas encore de note : on la suppose difficile, comme elle l’a dit
+  const moy = ns.reduce((s, n) => s + (Number(n.valeur) / (Number(n.sur) || 20)) * 20, 0) / ns.length;
+  return clamp(1 + (10 - moy) / 10, 0.6, 1.9);
+}
+// un DS ou un BTS blanc dans les 4 jours : sa matière passe devant
+const MOTS_MATIERE = { sfd: /\bsfd\b|bloc\s*4|soutenir le fonctionnement/i, cejm: /\bcejm\b|[ée]conomi|juridique|droit|management/i, cge: /\bcge\b|culture g[ée]n[ée]rale/i, anglais: /anglais|english|\blv\b/i };
+function dsProche(mat) {
+  const auj = todayKey(), lim = addDays(auj, 4);
+  return (S.config.echeances || []).some((e) => e && e.date >= auj && e.date <= lim && (e.mat === mat || (!e.mat && MOTS_MATIERE[mat] && MOTS_MATIERE[mat].test(e.titre || ""))));
+}
+function poidsMatiere(mat) {
+  return (POIDS_BASE[mat] ?? 0.3) * difficulteMatiere(mat) * (dsProche(mat) ? 1.8 : 1);
+}
+//== rythme
+// Le rythme se règle au premier lancement : la durée d’un sprint suit sa concentration réelle
+const RYTHME_COURT = { depuis: "2026-12-01", get bloc() { return clamp(Number(S.config.sprint) || 10, 8, 15); }, pause: 3, get travail() { return clamp(Number(S.config.travail) || 45, 30, 90); } };
+//== plan
+/* Le plan du soir : la mission imposée d’abord, puis le chapitre le plus prioritaire (points faibles,
+   prochain DS, matières à gros coefficient), un deuxième chapitre d’une autre matière, et les erreurs.
+   Un sprint = une activité. */
+function planSeance(nb, opts) {
+  nb = nb || nbBlocsDuJour();
+  opts = opts || {};
+  const classes = classementChapitres();
+  const X = classes[0] || null;
+  const Y = (X && classes.find((c) => c.mat !== X.mat)) || classes[1] || X;
+  const rev = (ch) => [ch.id, ...classementMat(ch.mat).filter((c) => c.id !== ch.id).slice(0, 2).map((c) => c.id)];
+  const bloc = (role, ch, file) => ({ role, mat: ch.mat, chap: ch.id, file, revisions: rev(ch), titre: `${MATIERES[ch.mat].nom} · ${ROLES_BLOC[role].nom}` });
+  const cartes = (ch) => bloc("cartes", ch, [["dues"], ["cartes", ch.id]]);
+  const quiz = (ch) => bloc("quiz", ch, [["quiz", ch.id]]);
+  const expl = (ch) => bloc("explique", ch, [["explique", ch.id]]);
+  const erreurs = (ch) => bloc("entrainer2", ch, [["erreurs"], ["quiz", ch.id]]);
+  const M = missionDuJour();
+  const avecMission = M && (!opts.bonus || !M.faite);
+  let blocs = [];
+  if (opts.bonus) blocs = avecMission ? [blocMission(M, 1, true, 1)] : X ? [quiz(X)] : [];
+  else {
+    if (avecMission) {
+      const nbM = Math.min(Math.ceil((minutesMission(M) || 24) / RYTHME_COURT.bloc), nb);
+      for (let k = 1; k <= nbM; k++) blocs.push(blocMission(M, k, k === nbM, nbM));
+    }
+    const suite = X ? [() => cartes(X), () => quiz(X), () => quiz(Y), () => erreurs(Y), () => expl(X), () => quiz(X)] : [];
+    blocs.push(...suite.slice(0, Math.max(0, nb - blocs.length)).map((f) => f()));
+  }
+  const total = nbBlocsDuJour();
+  const debut = opts.bonus ? 0 : total - blocs.length;
+  blocs.forEach((b, k) => { b.duree = opts.bonus ? RYTHME_COURT.bloc : dureeBlocK(debut + k); });
+  return { nb: blocs.length, blocs, chapH: X, chapP: Y, duree: dureeDesBlocs(blocs), mission: M, pause: RYTHME_COURT.pause };
+}
+function blocMission(M, k, dernier, nbM) {
+  const def = MISSIONS[M.type], chapM = chapitreMission(M) || ((classementMat(def.mat)[0] || {}).id);
+  const matM = (CHAP[chapM] || {}).mat || def.mat;
+  const suite = !dernier ? [] : [["quiz", chapM]];
+  return { role: "mission", mat: matM, chap: chapM, mission: M.type, file: [["mission"], ...suite],
+    revisions: [chapM, ...classementMat(matM).filter((c) => c.id !== chapM).slice(0, 2).map((c) => c.id)],
+    titre: M.faite ? `Suite de la mission · ${CHAP[chapM] ? CHAP[chapM].court : def.court}` : `Mission · ${titreMission(M)}${nbM > 1 ? ` (${k}/${nbM})` : ""}`,
+    detail: M.faite ? "mission accomplie : quiz sur son chapitre" : k > 1 ? "suite : tu reprends ton brouillon là où tu t’es arrêtée" : def.detail };
+}
+//== missions-config
+const PROGRAMME_DEBUT = "2026-12-08"; // remplacé par le jour du premier lancement
+const CYCLE_MISSIONS = ["calcul", "redaction", "quiz", "anglais", "processus", "cejm"];
+const MISSIONS = {
+  calcul: { nom: "Calculs financiers", court: "Calculs", ico: "quiz", mat: "sfd", blocs: 1, minutes: 24, detail: "des calculs vérifiés tout de suite, puis ce qu’ils montrent" },
+  redaction: { nom: "Écrit professionnel", court: "Rédaction", ico: "stylo", mat: "sfd", blocs: 1, minutes: 24, detail: "lire la consigne, rédiger, puis le corrigé" },
+  quiz: { nom: "Quiz à pièges + erreurs", court: "Quiz", ico: "quiz", mat: "sfd", blocs: 1, minutes: 16, detail: "tes erreurs, les questions ratées, puis un quiz" },
+  anglais: { nom: "Anglais", court: "Anglais", ico: "bulle", mat: "anglais", blocs: 1, minutes: 24, detail: "compte rendu ou e-mail, puis le corrigé" },
+  processus: { nom: "Système d’information", court: "SI", ico: "stylo", mat: "sfd", blocs: 1, minutes: 24, detail: "analyser un processus ou choisir un logiciel" },
+  cejm: { nom: "CEJM : raisonnement juridique", court: "CEJM", ico: "stylo", mat: "cejm", blocs: 1, minutes: 24, detail: "les 5 temps du raisonnement, puis le corrigé" }
+};
+//== missions-minutes
+function minutesMission(M) { return M && MISSIONS[M.type] ? MISSIONS[M.type].minutes : 0; }
+//== jour-libre
+// « jour sans mission » : un soir qui n’est pas dans ses soirs de travail (rattrapage seulement)
+const estDimanche = (d) => !(Array.isArray(S.config.joursTravail) && S.config.joursTravail.length ? S.config.joursTravail : [2, 3, 4]).includes(parseKey(d).getDay());
+//== missions-type
+function typeMission(n) {
+  const t = CYCLE_MISSIONS[n % CYCLE_MISSIONS.length];
+  return epreuveActive(MISSIONS[t].mat) ? t : "quiz";
+}
+//== missions-contenu
+// Le cas imposé : celui qui n’a pas encore servi, en commençant par les chapitres les plus prioritaires
+const TYPES_DE_CAS = { calcul: ["calcul"], redaction: ["redaction"], anglais: ["anglais-cr", "anglais-mail"], processus: ["processus"], cejm: ["cejm"] };
+function choisirContenu(n, type) {
+  const types = TYPES_DE_CAS[type];
+  if (!types) return {};
+  let candidats = DOCUMENTS.filter((d) => types.includes(d.type) && CHAP[d.chap] && epreuveActive(CHAP[d.chap].mat));
+  if (type === "anglais") { // en anglais, on alterne compte rendu et e-mail
+    const voulu = Math.floor(n / CYCLE_MISSIONS.length) % 2 === 0 ? "anglais-cr" : "anglais-mail";
+    if (candidats.some((d) => d.type === voulu)) candidats = candidats.filter((d) => d.type === voulu);
+  }
+  const rang = new Map(classementChapitres().map((c, i) => [c.id, i]));
+  candidats.sort((a, b) => (rang.get(a.chap) ?? 99) - (rang.get(b.chap) ?? 99));
+  return candidats.length ? { doc: choisirParmi(candidats.map((d) => d.id), "doc") } : {};
+}
+function chapitreMission(M) {
+  if (!M) return null;
+  const c = M.contenu || {};
+  if (c.doc && DOCS[c.doc]) return DOCS[c.doc].chap;
+  return (classementMat((MISSIONS[M.type] || {}).mat || "sfd")[0] || classementChapitres()[0] || {}).id || null;
+}
+const titreMission = (M) => {
+  const def = MISSIONS[M.type], d = DOCS[(M.contenu || {}).doc];
+  return d ? `${def.court} · ${d.titre}` : def.nom;
+};
+//== missions-types
+  /* ---- Les missions du BTS : un cas, sa consigne, ses annexes, ta copie, puis la correction ----
+     Les calculs sont vérifiés tout de suite. Avant d’écrire, on vérifie la lecture de la consigne :
+     c’est là que partaient le plus de points dans ses copies. */
+  const doc = DOCS[(etat.contenu || {}).doc] || null;
+  const R = etat.reponses;
+  const lireNombre = (s) => {
+    const t = String(s == null ? "" : s).replace(/[\s  ]/g, "").replace(/[−–]/g, "-").replace(",", ".").replace(/(€|%|jours?|j)$/i, "");
+    const n = parseFloat(t);
+    return Number.isFinite(n) ? n : null;
+  };
+  const fmtNombre = (n) => (Math.round(n * 1000) / 1000).toLocaleString("fr-FR");
+  const vueCas = (d) => h("div", { class: "doc-texte" }, h("p", { class: "doc-titre" }, d.titre),
+    d.entreprise ? h("p", { class: "petit" }, d.entreprise) : null,
+    ...(d.texte || []).map((t) => h("p", { lang: "en" }, t)),
+    d.source ? h("p", { class: "doc-source" }, d.source) : null,
+    d.annexe ? h("table", { class: "tab annexe" }, h("tbody", null, d.annexe.map(([k, v]) => h("tr", null, h("th", { scope: "row" }, k), h("td", null, v))))) : null);
+  const blocCas = (ouvert) => h("details", { class: "repli doc-mission", open: ouvert }, h("summary", null, doc && doc.texte ? "Le texte" : "Le cas et ses annexes"), vueCas(doc));
+  const consigneCas = () => h("div", { class: "sujet" }, h("div", { class: "petit" }, `${(MATIERES[mat] || {}).nom || ""} · ${doc.titre}`), h("div", { class: "t" }, doc.consigne));
+  const exoDe = (d) => ({ calcul: "sfd-calcul", processus: "sfd-processus", cejm: "cejm-juridique", "anglais-cr": "anglais-cr", "anglais-mail": "anglais-mail" })[d.type] || (d.chap === "sfd-com" ? "sfd-com" : "sfd-note");
+  const typeAttendu = (t) => (/recommand|conseil|conclu/i.test(t) ? "conclusion" : /mot français|franglais/i.test(t) ? "anglais"
+    : /présentation|en-tête|objet|formule|support|consigne/i.test(t) ? "consigne" : /annexe|chiffre|exact|invent|information/i.test(t) ? "annexe" : "developpe");
+  const leCorrige = () => h("div", { class: "carte" }, h("h3", { class: "h2" }, "Un corrigé possible"), ...String(doc.corrige || "").split("\n").filter(Boolean).map((t) => h("p", null, t)));
+  const resultatsCalc = () => doc.champs ? h("div", { class: "carte" }, h("h3", { class: "h2" }, "Les bons résultats"),
+    h("table", { class: "tab" }, h("tbody", null, doc.champs.map((c) => {
+      const ok = ((etat.calc || {}).justes || []).includes(c.id);
+      return h("tr", null, h("th", { scope: "row" }, c.label), h("td", { class: "n tnum" }, fmtNombre(c.valeur)), h("td", null, ok ? "✓ juste" : `✗ tu avais ${R[c.id] || "—"}`));
+    }))),
+    h("details", { class: "repli" }, h("summary", null, "Les formules et les calculs"), h("ul", null, doc.champs.map((c) => h("li", null, h("b", null, c.label + " : "), c.formule))))) : null;
+
+  // 1 · Lire la consigne : une question, une réponse immédiate ; on recommence tant que c’est faux
+  const verifsConsigne = (etapesA, ensuite) => {
+    const vs = doc.verifs || [];
+    if (!vs.length || etat.verifsOk) return ensuite();
+    const affichage = [{ titre: "Lire la consigne", duree: "2 min" }, ...etapesA];
+    const restants = new Set(vs.map((_, i) => i));
+    const suite = h("button", { class: "btn grand primaire", type: "button", disabled: true, onclick: () => { etat.verifsOk = true; sauver(true, false); ensuite(); vider2(); } }, "C’est clair : je commence");
+    const cartesV = vs.map((v, i) => {
+      const msg = h("p", { class: "petit", "aria-live": "polite" });
+      const options = melanger([v.r, ...v.p]);
+      const boutons = options.map((o) => h("button", { type: "button", class: "btn", style: "justify-content:flex-start;text-align:left", onclick: (e) => {
+        const b = e.currentTarget;
+        if (o === v.r) {
+          b.classList.add("ok"); msg.textContent = "Oui."; restants.delete(i);
+          boutons.forEach((x) => { x.disabled = true; });
+          if (!restants.size) suite.disabled = false;
+        } else {
+          b.disabled = true; msg.textContent = "Non : relis la consigne et les annexes, puis réessaie.";
+          etat.verifsRates = (etat.verifsRates || 0) + 1; sauver(false, false);
+        }
+      } }, o));
+      return h("div", { class: "carte" }, h("p", null, h("b", null, v.q)), h("div", { class: "pile" }, ...boutons), msg);
+    });
+    vider(zone).append(entete(affichage, 0), consigneCas(), blocCas(true),
+      bandeau("info", "Avant d’écrire, vérifie ta lecture de la consigne : c’est là que partent le plus de points."), ...cartesV, suite);
+  };
+
+  // 2 · La correction : par Claude si possible, sinon le corrigé et la grille
+  const autoCorrection = (etapesA) => {
+    vider(zone).append(entete(etapesA, etapesA.length), consigneCas(),
+      bandeau("info", "Compare ta copie au corrigé, puis coche honnêtement ce qui y est vraiment."),
+      resultatsCalc(), leCorrige(), vueCopie(etapesA),
+      grilleFinale(doc.attendus.map((t) => [typeAttendu(t), t]),
+        () => ({ type: exoDe(doc), sujet: doc.consigne, reponse: copieTexte(etapesA).slice(0, 20000), document: doc.id, correction: "auto" })));
+    vider2();
+  };
+  const retourMission = (ret, etapesA) => {
+    const choix = ret.erreurs.map((e) => ({ e, ok: true }));
+    vider(zone).append(entete(etapesA, etapesA.length),
+      h("div", { class: "retour" },
+        h("div", { class: "rangee", style: "justify-content:space-between" }, h("span", { class: "note" }, `${fmtNote(ret.note)}/20`), h("span", { class: "puce" }, "Corrigé par Claude")),
+        ret.forts.length ? h("div", null, h("h3", null, "Points forts"), h("ul", null, ret.forts.map((t) => h("li", null, t)))) : null,
+        ret.ameliorer.length ? h("div", null, h("h3", null, "À améliorer"), h("ul", null, ret.ameliorer.map((t) => h("li", null, t)))) : null,
+        ret.conseil ? bandeau("info", h("b", null, "Pour la prochaine fois : "), ret.conseil) : null,
+        ret.exemple ? h("div", { class: "sujet" }, h("div", { class: "petit" }, "Exemple de phrase réussie"), h("p", null, ret.exemple)) : null),
+      resultatsCalc(),
+      h("details", { class: "repli" }, h("summary", null, "Un corrigé possible"), leCorrige()),
+      vueCopie(etapesA),
+      choix.length ? h("div", { class: "carte" }, h("h3", { class: "h2" }, "Ajouter au carnet d’erreurs"),
+        choix.map((c) => h("label", { class: "case" }, h("input", { type: "checkbox", checked: true, onchange: (ev) => { c.ok = ev.target.checked; } }),
+          h("span", null, h("b", null, typeErreur(c.e.type).nom + " · "), c.e.description, c.e.aRetenir ? h("span", { class: "petit", style: "display:block" }, "À retenir : " + c.e.aRetenir) : null)))) : null,
+      h("button", { class: "btn grand primaire", type: "button", onclick: () => terminer({ note: ret.note, erreurs: choix.filter((c) => c.ok).map((c) => c.e),
+        exo: { type: exoDe(doc), sujet: doc.consigne, reponse: copieTexte(etapesA).slice(0, 20000), document: doc.id, correction: "ia", forts: ret.forts, ameliorer: ret.ameliorer, conseil: ret.conseil } }) }, "Enregistrer et terminer la mission"));
+    vider2();
+  };
+  const corrigerIA = async (etapesA) => {
+    vider(zone).append(entete(etapesA, etapesA.length), chargement("Claude corrige ta copie…"));
+    const calcTxt = doc.champs ? doc.champs.map((c) => `${c.label} : élève ${R[c.id] || "—"}, attendu ${fmtNombre(c.valeur)}`).join(" ; ") : "";
+    const prompt = `Tu es correcteur du BTS Gestion de la PME (session 2027), épreuve : ${(MATIERES[mat] || {}).long}.
+Cas : « ${doc.titre} »${doc.entreprise ? " — " + doc.entreprise : ""}.
+Consigne : « ${doc.consigne} »
+${doc.annexe ? "Annexes : " + doc.annexe.map(([k, v]) => k + " : " + v).join(" | ") : ""}
+${doc.texte ? "Texte en anglais : «« " + doc.texte.join(" ") + " »» (" + (doc.source || "") + ")" : ""}
+Ce que le correcteur attend : ${doc.attendus.join(" ; ")}.
+Un corrigé possible : «« ${doc.corrige} »»
+${calcTxt ? "Calculs de l’élève, déjà vérifiés par l’application : " + calcTxt + "." : ""}
+Copie de l’élève : «« ${copieTexte(etapesA).slice(0, 12000)} »»
+Corrige comme un vrai correcteur de BTS : franc, précis et exigeant, sans méchanceté. Tutoie l’élève. Vérifie les attendus un par un et dis lesquels manquent. Ne réécris pas toute sa copie.${doc.type === "anglais-mail" ? " Relève chaque mot français ou inventé (franglais) et donne le mot anglais correct." : ""}${doc.type === "anglais-cr" ? " Vérifie d’abord que le thème du texte a été bien compris : un contresens sur le thème est l’erreur la plus grave." : ""}
+Donne une note sur 20, 2 à 4 points forts, 2 à 4 points à améliorer, les erreurs précises (type parmi : ${ERREUR_TYPES.map((t) => t.id).join(", ")}), une phrase de conseil pour la prochaine fois et un exemple de phrase réussie.
+Réponds uniquement avec un objet JSON valide : {"note":12,"points_forts":["..."],"a_ameliorer":["..."],"erreurs":[{"type":"developpe","description":"...","a_retenir":"..."}],"conseil":"...","exemple":"..."}`;
+    try {
+      const r = await demanderJSON(prompt, "complex");
+      if (typeof r.note !== "number" && typeof r.note !== "string") throw { code: "format" };
+      retourMission({ note: clamp(Number(String(r.note).replace(",", ".")) || 0, 0, 20), forts: (r.points_forts || []).map(String), ameliorer: (r.a_ameliorer || []).map(String),
+        erreurs: (r.erreurs || []).filter((e) => e && e.description).map((e) => ({ type: ERREUR_TYPES.some((t) => t.id === e.type) ? e.type : "developpe", description: String(e.description), aRetenir: String(e.a_retenir || "") })),
+        conseil: r.conseil ? String(r.conseil) : "", exemple: r.exemple ? String(r.exemple) : "" }, etapesA);
+    } catch (e) {
+      vider(zone).append(entete(etapesA, etapesA.length), bandeau("alerte", messageErreurIA(e)),
+        h("div", { class: "pile" },
+          h("button", { class: "btn primaire", type: "button", onclick: () => corrigerIA(etapesA) }, "Réessayer avec Claude"),
+          h("button", { class: "btn", type: "button", onclick: () => autoCorrection(etapesA) }, "Me corriger avec le corrigé")));
+    }
+  };
+  const corrigeCas = (etapesA) => (S.ia ? corrigerIA(etapesA) : autoCorrection(etapesA));
+
+  // Les étapes de chaque type de cas (champs obligatoires, nombre de mots minimum)
+  const etapesCas = () => {
+    const avant = () => [consigneCas(), blocCas(false)];
+    const avantLecture = () => [consigneCas(), blocCas(true)];
+    if (doc.type === "redaction") return [
+      { titre: "Ta liste à cocher", duree: "environ 3 min", avant: avantLecture, champs: [
+        { id: "liste", label: "Ce que ta production doit contenir", aide: "Le support, le destinataire, puis chaque élément exigé par la consigne. Une ligne par élément.", min: 10 }] },
+      { titre: "Rédiger", duree: "environ 18 min", avant, champs: [
+        { id: "texte", label: "Ta production", aide: "Pour l’entreprise du cas, avec ses vraies informations. Vérifie ta liste à la fin.", min: 60, long: true, copie: "Production" }] }];
+    if (doc.type === "processus" && doc.chap === "sfd-logiciel") return [
+      { titre: "La grille", duree: "environ 8 min", avant: avantLecture, champs: [
+        { id: "grille", label: "Ta grille de comparaison", aide: "Pour chaque logiciel, critère par critère : oui ou non, d’après l’annexe seulement.", min: 25, long: true }] },
+      { titre: "Le coût", duree: "environ 5 min", avant, champs: [
+        { id: "cout", label: "Le coût de la 1re année de chaque logiciel", aide: "Prix mensuel × 12 × nombre d’utilisateurs + frais de la 1re année. Écris les calculs.", min: 8 }] },
+      { titre: "Recommander", duree: "environ 8 min", avant, champs: [
+        { id: "reco", label: "Ta recommandation au gérant", aide: "Le logiciel choisi et au moins deux arguments tirés des annexes.", min: 30, long: true }] }];
+    if (doc.type === "processus") return [
+      { titre: "Les étapes", duree: "environ 7 min", avant: avantLecture, champs: [
+        { id: "etapes", label: "Les étapes et leurs acteurs", aide: "Dans l’ordre : qui fait quoi, avec quel outil.", min: 30, long: true }] },
+      { titre: "Les dysfonctionnements", duree: "environ 7 min", avant, champs: [
+        { id: "dysf", label: "Au moins trois dysfonctionnements", aide: "Pour chacun : le fait précis de l’annexe, puis sa conséquence pour l’entreprise.", min: 30, long: true }] },
+      { titre: "Les solutions", duree: "environ 7 min", avant, champs: [
+        { id: "solutions", label: "Une solution par dysfonctionnement", aide: "Quel outil ou quelle règle, et comment il règle le problème.", min: 25, long: true }] }];
+    if (doc.type === "cejm") return [
+      { titre: "Faits et problème", duree: "environ 7 min", avant: avantLecture, champs: [
+        { id: "faits", label: "Les faits qualifiés", aide: "Avec des mots juridiques : vendeur, acheteur, salarié, employeur, contrat…", min: 15 },
+        { id: "probleme", label: "Le problème juridique", aide: "Une question générale, sans noms propres.", min: 8, question: true }] },
+      { titre: "Règle et application", duree: "environ 13 min", avant, champs: [
+        { id: "regle", label: "La règle de droit", aide: "L’article ou le principe, avec ses conditions (l’annexe t’aide).", min: 15, long: true },
+        { id: "application", label: "L’application aux faits", aide: "Chaque condition de la règle, vérifiée dans le cas.", min: 25, long: true },
+        { id: "conclusion", label: "La conclusion", aide: "La réponse au problème juridique.", min: 10 }] }];
+    if (doc.type === "anglais-cr") return [
+      { titre: "Présenter", duree: "environ 6 min", avant: avantLecture, champs: [
+        { id: "presentation", label: "La présentation du document", aide: "En français : nature, source, auteur, date et thème.", min: 20 }] },
+      { titre: "Les idées", duree: "environ 15 min", avant, champs: [
+        { id: "idees", label: "Les idées principales, dans l’ordre", aide: "Avec tes mots, en français, avec les chiffres importants. Pas d’avis personnel.", min: 60, long: true }] }];
+    if (doc.type === "anglais-mail") return [
+      { titre: "Ta liste", duree: "environ 3 min", avant: avantLecture, champs: [
+        { id: "liste", label: "Les points à traiter (en français)", aide: "Recopie chaque point de la consigne : aucun ne doit manquer.", min: 10 }] },
+      { titre: "Ton e-mail", duree: "environ 17 min", avant, champs: [
+        { id: "mail", label: "Ton e-mail en anglais", aide: "Des formules sûres, des phrases courtes, aucun mot français.", min: 70, long: true, copie: "E-mail" }] }];
+    return null;
+  };
+  const missionRedigee = () => {
+    const etapesA = etapesCas();
+    if (!etapesA) return quizSeq();
+    verifsConsigne(etapesA, () => assistant(etapesA, () => corrigeCas(etapesA)));
+  };
+
+  // Les calculs : vérifiés dès qu’elle les donne, avec la formule ; une erreur va tout de suite au carnet
+  const missionCalcul = () => {
+    const etapesI = [{ titre: "Interpréter", duree: "environ 10 min", avant: () => [consigneCas(), resultatsCalc(), blocCas(false)], champs: [
+      { id: "interpretation", label: "Ce que montrent ces chiffres", aide: "Pour chaque résultat : ce qu’il veut dire pour l’entreprise, en une phrase au moins.", min: 40, long: true },
+      { id: "conclusion", label: "Ta conclusion", aide: "La situation est-elle saine ? Quel conseil donnes-tu au dirigeant ?", min: 15 }] }];
+    const affichage = [{ titre: "Calculer", duree: "environ 10 min" }, ...etapesI];
+    const interpreter = () => { assistant(etapesI, () => corrigeCas(etapesI)); vider2(); };
+    if (etat.calc && etat.calc.verifie) return interpreter();
+    const afficherResultats = () => {
+      const nbOk = etat.calc.justes.length, n = doc.champs.length;
+      vider(zone).append(entete(affichage, 1),
+        bulleCoco(nbOk === n ? "Tout est juste. Maintenant, fais parler les chiffres." : `${nbOk} sur ${n}. Lis la formule de ceux qui sont faux : ils sont dans ton carnet d’erreurs.`, 44),
+        resultatsCalc(),
+        h("button", { class: "btn grand primaire", type: "button", onclick: interpreter }, "Interpréter les résultats"));
+      vider2();
+    };
+    const champs = doc.champs.map((c) => {
+      const inp = h("input", { type: "text", inputmode: "decimal", autocomplete: "off", id: "c-" + c.id, value: R[c.id] || "", oninput: (e) => { R[c.id] = e.target.value; noterJourChamp(c.id); sauver(); } });
+      return { c, inp, el: h("label", { class: "champ", for: "c-" + c.id }, h("b", null, c.label), inp) };
+    });
+    const verifier = h("button", { class: "btn grand primaire", type: "button", onclick: () => {
+      const vide = champs.find((x) => lireNombre(R[x.c.id]) == null);
+      if (vide) { toast("Calcule chaque indicateur avant de vérifier."); vide.inp.focus(); return; }
+      const justes = [];
+      for (const x of champs) {
+        const v = lireNombre(R[x.c.id]);
+        if (Math.abs(v - x.c.valeur) <= (x.c.tolerance ?? 1)) justes.push(x.c.id);
+        else ajouterErreur({ mat, chap, type: "formule", description: `${doc.titre} : ${x.c.label} = ${fmtNombre(v)} au lieu de ${fmtNombre(x.c.valeur)}`, aRetenir: x.c.formule, source: "mission" });
+      }
+      etat.calc = { verifie: true, justes };
+      sauver(true);
+      afficherResultats();
+    } }, "Vérifier mes calculs");
+    vider(zone).append(entete(affichage, 0), consigneCas(), blocCas(true),
+      h("div", { class: "carte" }, h("h3", { class: "h2" }, "Tes calculs"),
+        h("p", { class: "sous" }, "Écris la formule sur ton brouillon, puis le résultat ici : en €, en % ou en jours selon l’indicateur. Un ratio sans unité s’écrit 0,6."),
+        ...champs.map((x) => x.el)),
+      verifier);
+  };
+//== quiz-chap
+      const chapQ = (classementChapitres()[0] || {}).id;
+//== missions-dispatch
+  if (M.type === "quiz" || !doc) quizSeq();
+  else if (doc.type === "calcul" && doc.champs) missionCalcul();
+  else missionRedigee();
+//== accueil
+  const contenu = S.sync === "sans-cle" ? ecranSansCle() : besoinAccueil() ? vueAccueil() : { "ce-soir": vueCeSoir, reviser: vueReviser, progres: vueProgres, plus: vuePlus }[ong]();
+//== route-lignes
+    ...Object.keys(MATIERES).map((m) => ligne(m)),
+//== filtres-reviser
+  const filtres = [["tous", "Tout"], ...Object.values(MATIERES).map((m) => [m.id, m.nom])].filter(([k]) => k === "tous" || epreuveActive(k));
+//== note-enregistree
+          f.fermer(true); toast("Note enregistrée.");
+          if (!existante && ["DS", "BTS blanc"].includes(n.type)) setTimeout(() => bilanDS({ mat: n.mat, valeur: v, sur, type: n.type, date: n.date }), 250);
+//== plus-epreuves
+  out.push(carteReglagesBTS());
+//== plus-go
+//== demarrage
+initIA();

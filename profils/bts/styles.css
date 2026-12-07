@@ -1,0 +1,8 @@
+/* Profil BTS : couleurs des matières et écrans propres au profil */
+:root { --s-sfd: #eb6834; --s-cejm: #2a78d6; --s-anglais: #1baf7a; --s-cge: #8a5cd0; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --s-sfd: #d95926; --s-cejm: #3987e5; --s-anglais: #199e70; --s-cge: #9a70e0; }
+}
+:root[data-theme="dark"] { --s-sfd: #d95926; --s-cejm: #3987e5; --s-anglais: #199e70; --s-cge: #9a70e0; }
+.carte.accueil { display: flex; flex-direction: column; gap: 12px; }
+table.tab.annexe th { font-size: var(--t-s); color: inherit; font-weight: 600; width: 45%; border-bottom: 1px solid var(--ligne); }

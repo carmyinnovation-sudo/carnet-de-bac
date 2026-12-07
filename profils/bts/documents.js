@@ -1,0 +1,353 @@
+/* ============================================================
+   BANQUE DE CAS (missions du soir)
+   Entreprises, chiffres et articles inventés pour le carnet, dans le
+   style des sujets de BTS GPME. Chaque cas a sa consigne, ses annexes,
+   les attendus du correcteur et un corrigé possible : ils ne
+   s’affichent qu’après la copie de l’élève.
+   type : calcul · redaction · processus · cejm · anglais-cr · anglais-mail
+   ============================================================ */
+const DOCUMENTS = [
+  /* ---------------- Calculs financiers ---------------- */
+  {
+    id: "cas-ponthieu-bilan", type: "calcul", chap: "sfd-bilan",
+    titre: "SARL Ponthieu : l’équilibre du bilan",
+    entreprise: "SARL Ponthieu, grossiste en fournitures de bureau (14 salariés)",
+    consigne: "À partir du bilan fonctionnel, calculez le FRNG, le BFR et la trésorerie nette, puis interprétez la situation pour le gérant.",
+    annexe: [
+      ["Emplois stables", "410 000 €"], ["Ressources stables", "482 000 €"],
+      ["Actif circulant hors trésorerie", "96 500 €"], ["Passif circulant hors trésorerie", "71 000 €"],
+      ["Trésorerie active", "46 500 €"], ["Trésorerie passive", "0 €"]
+    ],
+    champs: [
+      { id: "frng", label: "FRNG", valeur: 72000, formule: "Ressources stables − emplois stables = 482 000 − 410 000" },
+      { id: "bfr", label: "BFR", valeur: 25500, formule: "Actif circulant hors trésorerie − passif circulant hors trésorerie = 96 500 − 71 000" },
+      { id: "tn", label: "Trésorerie nette", valeur: 46500, formule: "FRNG − BFR = 72 000 − 25 500 (et trésorerie active − passive = 46 500 − 0)" }
+    ],
+    attendus: [
+      "FRNG positif (72 000 €) : les ressources stables financent toutes les immobilisations et dégagent un surplus",
+      "BFR positif (25 500 €) : le cycle d’exploitation a besoin d’être financé (stocks, crédit clients)",
+      "Le FRNG couvre largement le BFR : trésorerie nette positive de 46 500 €",
+      "Conclusion : équilibre financier sain ; la trésorerie pourrait financer une partie d’un investissement"
+    ],
+    corrige: "Le FRNG est positif (72 000 €) : les ressources stables de la SARL Ponthieu financent la totalité de ses immobilisations et il reste 72 000 € pour financer l’exploitation. Le BFR est positif (25 500 €) : comme tout grossiste, l’entreprise finance des stocks et le crédit accordé à ses clients. Ce besoin est entièrement couvert par le FRNG, ce qui laisse une trésorerie nette positive de 46 500 €. L’équilibre financier est donc sain : l’entreprise ne dépend pas du découvert bancaire et pourrait autofinancer une partie de ses prochains investissements."
+  },
+  {
+    id: "cas-ferrand-sig", type: "calcul", chap: "sfd-sig",
+    titre: "Garage Ferrand : SIG et CAF",
+    entreprise: "SAS Garage Ferrand, réparation automobile et vente de pièces (9 salariés)",
+    consigne: "Calculez les soldes intermédiaires de gestion demandés et la capacité d’autofinancement, puis expliquez ce qu’ils montrent.",
+    annexe: [
+      ["Ventes de marchandises (pièces)", "180 000 €"], ["Achats de marchandises", "120 000 €"],
+      ["Variation de stock de marchandises (stock initial − stock final)", "−5 000 €"], ["Production vendue (réparations)", "260 000 €"],
+      ["Achats de matières et autres charges externes", "95 000 €"], ["Impôts et taxes", "8 000 €"],
+      ["Charges de personnel", "150 000 €"], ["Dotations aux amortissements", "22 000 €"],
+      ["Charges financières (intérêts)", "4 000 €"], ["Impôt sur les bénéfices", "9 000 €"]
+    ],
+    champs: [
+      { id: "mc", label: "Marge commerciale", valeur: 65000, formule: "180 000 − (120 000 − 5 000) = 180 000 − 115 000" },
+      { id: "va", label: "Valeur ajoutée", valeur: 230000, formule: "65 000 + 260 000 − 95 000" },
+      { id: "ebe", label: "EBE", valeur: 72000, formule: "230 000 − 8 000 − 150 000" },
+      { id: "re", label: "Résultat d’exploitation", valeur: 50000, formule: "72 000 − 22 000" },
+      { id: "res", label: "Résultat de l’exercice", valeur: 37000, formule: "50 000 − 4 000 (charges financières) − 9 000 (impôt)" },
+      { id: "caf", label: "CAF", valeur: 59000, formule: "Résultat + dotations = 37 000 + 22 000" }
+    ],
+    attendus: [
+      "La valeur ajoutée (230 000 €) vient surtout des réparations : c’est le cœur du métier",
+      "Les charges de personnel absorbent une grande part de la valeur ajoutée (150 000 € sur 230 000 €)",
+      "Le résultat est positif (37 000 €) : l’entreprise est rentable",
+      "La CAF (59 000 €) permet de financer des investissements ou de rembourser des emprunts"
+    ],
+    corrige: "Le garage crée une valeur ajoutée de 230 000 €, surtout grâce à son activité de réparation (260 000 €). Les charges de personnel en absorbent près des deux tiers, ce qui est normal pour une activité de main-d’œuvre, et laissent un EBE de 72 000 €. Après les amortissements, les intérêts et l’impôt, le résultat reste positif : 37 000 €. La CAF de 59 000 € montre que l’activité dégage chaque année de quoi rembourser des emprunts ou autofinancer du matériel."
+  },
+  {
+    id: "cas-lemaire-bilan", type: "calcul", chap: "sfd-bilan",
+    titre: "Boulangerie Lemaire : un FRNG négatif",
+    entreprise: "EURL Boulangerie Lemaire (5 salariés), clients payés comptant",
+    consigne: "Calculez le FRNG, le BFR et la trésorerie nette. Expliquez pourquoi la trésorerie reste positive malgré un FRNG négatif, et le risque que cela représente.",
+    annexe: [
+      ["Emplois stables", "300 000 €"], ["Ressources stables", "260 000 €"],
+      ["Actif circulant hors trésorerie", "30 000 €"], ["Passif circulant hors trésorerie", "85 000 €"],
+      ["Trésorerie active", "15 000 €"], ["Trésorerie passive", "0 €"]
+    ],
+    champs: [
+      { id: "frng", label: "FRNG", valeur: -40000, formule: "260 000 − 300 000" },
+      { id: "bfr", label: "BFR", valeur: -55000, formule: "30 000 − 85 000" },
+      { id: "tn", label: "Trésorerie nette", valeur: 15000, formule: "FRNG − BFR = −40 000 − (−55 000) = −40 000 + 55 000" }
+    ],
+    attendus: [
+      "FRNG négatif : une partie des immobilisations (40 000 €) est financée par des ressources à court terme",
+      "BFR négatif (−55 000 €) : clients payés comptant, fournisseurs payés plus tard ; le cycle d’exploitation apporte de l’argent",
+      "La trésorerie est positive (15 000 €) seulement grâce au BFR négatif",
+      "Risque : si les fournisseurs exigent d’être payés plus vite ou si l’activité baisse, la trésorerie devient négative ; il faudrait renforcer les ressources stables (emprunt à long terme, apport)"
+    ],
+    corrige: "Le FRNG est négatif (−40 000 €) : les ressources stables ne suffisent pas à financer les immobilisations, une partie est financée par des dettes à court terme. Mais la boulangerie a un BFR négatif (−55 000 €) : ses clients paient comptant alors qu’elle paie ses fournisseurs plus tard. Ce décalage lui apporte 55 000 €, ce qui laisse une trésorerie positive de 15 000 €. La situation est fragile : si les fournisseurs raccourcissent leurs délais ou si les ventes baissent, la trésorerie deviendra négative. Il faudrait renforcer les ressources stables, par exemple par un emprunt à long terme ou un apport en capital."
+  },
+  {
+    id: "cas-vasseur-ratios", type: "calcul", chap: "sfd-ratios",
+    titre: "Électricité Vasseur : trois ratios",
+    entreprise: "SARL Électricité Vasseur, Niort (6 salariés)",
+    consigne: "Calculez le ratio d’indépendance financière, le taux de profitabilité et le délai moyen de paiement des clients. Comparez-les au secteur et concluez.",
+    annexe: [
+      ["Capitaux propres", "210 000 €"], ["Ressources stables", "350 000 €"],
+      ["Résultat de l’exercice", "24 000 €"], ["Chiffre d’affaires HT", "480 000 €"],
+      ["Chiffre d’affaires TTC", "576 000 €"], ["Créances clients TTC", "64 000 €"],
+      ["Moyennes du secteur", "profitabilité 4 % · délai clients 45 jours"]
+    ],
+    champs: [
+      { id: "indep", label: "Indépendance financière (sans unité)", valeur: 0.6, tolerance: 0.005, formule: "Capitaux propres / ressources stables = 210 000 / 350 000" },
+      { id: "profit", label: "Taux de profitabilité (en %)", valeur: 5, tolerance: 0.05, formule: "Résultat / CA HT × 100 = 24 000 / 480 000 × 100" },
+      { id: "delai", label: "Délai clients (en jours)", valeur: 40, tolerance: 0.5, formule: "Créances clients TTC / CA TTC × 360 = 64 000 / 576 000 × 360" }
+    ],
+    attendus: [
+      "Indépendance financière 0,6 (sans %) : au-dessus de 0,5, l’entreprise est indépendante et peut encore emprunter",
+      "Profitabilité 5 % : meilleure que le secteur (4 %)",
+      "Délai clients 40 jours : plus court que le secteur (45 jours), bon pour la trésorerie",
+      "Conclusion : entreprise saine, rentable et indépendante"
+    ],
+    corrige: "Le ratio d’indépendance financière est de 0,6 : les capitaux propres représentent 60 % des ressources stables, l’entreprise est indépendante et garde une capacité d’emprunt. Sa profitabilité (5 %) dépasse celle du secteur (4 %) : sur 100 € de ventes, elle garde 5 € de bénéfice. Ses clients la paient en 40 jours, plus vite que la moyenne du secteur (45 jours), ce qui limite son besoin en fonds de roulement. La situation financière est donc saine sur les trois points."
+  },
+
+  /* ---------------- Rédaction professionnelle ---------------- */
+  {
+    id: "cas-vasseur-facebook", type: "redaction", chap: "sfd-com",
+    titre: "Électricité Vasseur : la rubrique « À propos »",
+    entreprise: "SARL Électricité Vasseur, Niort",
+    consigne: "Rédigez la rubrique « À propos » de la page Facebook d’Électricité Vasseur, en mettant en valeur ses atouts. Vous vous appuierez sur l’annexe 2 ; l’annexe 1 vous montre la forme attendue.",
+    annexe: [
+      ["Annexe 1 · Exemple (autre entreprise)", "« La Boulange de Marie — Boulangerie artisanale depuis 1998. Pains au levain, viennoiseries maison. 4 place du Marché, 17000 La Rochelle. Du mardi au dimanche, 6 h 30 – 19 h. »"],
+      ["Annexe 2 · Électricité Vasseur", "Électricien à Niort depuis 2009 ; équipe de 6 salariés. Installation et rénovation électrique, bornes de recharge pour voitures électriques, dépannage 7 j/7. Devis gratuit sous 48 h. Entreprise certifiée RGE. 12 rue des Tanneurs, 79000 Niort · 05 49 00 00 00 · contact@electricite-vasseur.fr. Bureau ouvert du lundi au vendredi, 8 h – 18 h."]
+    ],
+    verifs: [
+      { q: "De quelle entreprise parle ta rubrique ?", r: "Électricité Vasseur", p: ["La Boulange de Marie", "Les deux entreprises"] },
+      { q: "À quoi sert l’annexe 1 ?", r: "À montrer la forme : je n’en reprends aucune information", p: ["À donner les informations à recopier", "À donner les horaires"] }
+    ],
+    attendus: [
+      "Toutes les informations viennent de l’annexe 2, aucune de la Boulange de Marie",
+      "L’activité est précise : installation, rénovation, bornes de recharge, dépannage",
+      "Les atouts sont mis en valeur : dépannage 7 j/7, devis gratuit sous 48 h, certification RGE, entreprise locale depuis 2009",
+      "Coordonnées et horaires exacts, rien d’inventé",
+      "Un ton accueillant et court, adapté à Facebook"
+    ],
+    corrige: "Électricité Vasseur — Votre électricien à Niort depuis 2009. Notre équipe de 6 professionnels s’occupe de vos installations et rénovations électriques, et installe des bornes de recharge pour voitures électriques. Une panne ? Nous intervenons 7 jours sur 7. Devis gratuit sous 48 h. Entreprise certifiée RGE. 📍 12 rue des Tanneurs, 79000 Niort · 📞 05 49 00 00 00 · ✉️ contact@electricite-vasseur.fr · Bureau ouvert du lundi au vendredi, 8 h – 18 h (dépannage 7 j/7)."
+  },
+  {
+    id: "cas-metzger-avis", type: "redaction", chap: "sfd-com",
+    titre: "Maçonnerie Metzger : facture et avis Google",
+    entreprise: "SARL Alain Metzger, maçonnerie, Delme (57)",
+    consigne: "M. Claude Dubois vient de faire construire sa terrasse. Rédigez le courriel qui accompagne la facture n° 2713 et l’invite à laisser un avis Google.",
+    annexe: [
+      ["Client", "M. Claude Dubois · claude.dubois@exemple.fr · terrasse en pierre terminée le 12 octobre"],
+      ["Facture", "n° 2713 du 15 octobre, jointe au courriel"],
+      ["Lien direct vers la page d’avis Google", "[lien à compléter]"],
+      ["Expéditeur", "l’assistant(e) de gestion · 03 87 00 00 00"]
+    ],
+    verifs: [
+      { q: "Quels éléments la consigne exige-t-elle ?", r: "La facture en pièce jointe et l’invitation à laisser un avis Google", p: ["Seulement la facture", "Un devis pour un nouveau chantier"] }
+    ],
+    attendus: [
+      "Un objet précis (facture n° 2713, terrasse)",
+      "Une formule d’appel et une formule de politesse adaptées",
+      "La facture annoncée en pièce jointe avec son numéro",
+      "Un remerciement pour sa confiance",
+      "La demande d’avis qui nomme Google, dit à quoi sert l’avis et donne le lien direct",
+      "Une proposition de rester disponible, une signature avec la fonction"
+    ],
+    corrige: "Objet : Votre facture n° 2713 – terrasse\n\nBonjour Monsieur Dubois,\n\nNous vous remercions de nous avoir confié la construction de votre terrasse. Vous trouverez en pièce jointe la facture n° 2713 du 15 octobre.\n\nVotre avis compte beaucoup pour nous : il aide d’autres particuliers de la région à nous choisir en confiance. Si vous êtes satisfait de notre travail, pourriez-vous prendre une minute pour le partager sur Google ? Il suffit de cliquer sur ce lien : [lien à compléter].\n\nNous restons à votre disposition pour toute question.\n\nBien cordialement,\n\nL’assistant(e) de gestion\nSARL Alain Metzger – Maçonnerie\n03 87 00 00 00"
+  },
+  {
+    id: "cas-ponthieu-note", type: "redaction", chap: "sfd-ratios",
+    titre: "SARL Ponthieu : note au gérant",
+    entreprise: "SARL Ponthieu, grossiste en fournitures de bureau",
+    consigne: "Le gérant, M. Ponthieu, envisage un nouvel emprunt de 80 000 € pour agrandir son entrepôt. Rédigez une note qui présente la situation financière et lui donne votre avis sur ce projet.",
+    annexe: [
+      ["Taux de profitabilité", "4,2 % en N-1 → 2,1 % en N (secteur : 3,5 %)"],
+      ["Ratio d’indépendance financière", "0,61 en N-1 → 0,48 en N"],
+      ["Délai moyen de paiement des clients", "38 jours en N-1 → 52 jours en N (secteur : 40 jours)"]
+    ],
+    verifs: [
+      { q: "Quel support la consigne demande-t-elle ?", r: "Une note au gérant", p: ["Un courriel à un client", "Un tableau seul"] }
+    ],
+    attendus: [
+      "L’en-tête complet d’une note (De, À, Date, Objet)",
+      "La profitabilité divisée par deux, désormais sous le secteur",
+      "L’indépendance financière passe sous 0,5 : l’entreprise dépend déjà de ses prêteurs",
+      "Le délai clients s’allonge de 14 jours, au-dessus du secteur : BFR plus élevé, trésorerie sous tension",
+      "Une recommandation argumentée : reporter l’emprunt, d’abord relancer les clients et restaurer la rentabilité (ou un autre financement)"
+    ],
+    corrige: "NOTE\nDe : l’assistant(e) de gestion\nÀ : M. Ponthieu, gérant\nDate : …\nObjet : situation financière et projet d’emprunt\n\nVous m’avez demandé mon avis sur l’emprunt de 80 000 € envisagé pour l’entrepôt.\n\nLa rentabilité s’est fortement dégradée : le taux de profitabilité est passé de 4,2 % à 2,1 %, sous la moyenne du secteur (3,5 %). L’entreprise est aussi devenue dépendante de ses prêteurs : le ratio d’indépendance financière est tombé de 0,61 à 0,48, sous le seuil de 0,5. Enfin, les clients paient en 52 jours au lieu de 38, alors que le secteur est à 40 jours : ce retard augmente le besoin en fonds de roulement et pèse sur la trésorerie.\n\nJe vous conseille de reporter ce nouvel emprunt : il ferait encore baisser l’indépendance financière et les banques risquent de le refuser ou de le faire payer cher. Il serait préférable d’abord de relancer systématiquement les clients pour revenir vers 40 jours, ce qui libérerait de la trésorerie, et de rechercher les causes de la baisse de rentabilité. Une fois la situation redressée, l’agrandissement pourrait être financé en partie par autofinancement."
+  },
+
+  /* ---------------- Système d’information ---------------- */
+  {
+    id: "cas-morel-processus", type: "processus", chap: "sfd-processus",
+    titre: "Menuiserie Morel : du devis à l’encaissement",
+    entreprise: "SARL Menuiserie Morel (8 salariés)",
+    consigne: "Analysez le processus « du devis à l’encaissement » de la menuiserie, puis proposez des améliorations.",
+    annexe: [
+      ["Témoignage de Sophie, secrétaire", "« Le client appelle et je note sa demande sur mon carnet. M. Morel va voir le chantier, puis écrit le devis à la main le soir. Je le tape sous traitement de texte et je l’envoie par courrier, parfois une semaine plus tard. À la fin du chantier, je saisis la facture dans un tableur. Je range les factures payées et non payées dans le même classeur, et personne n’a le temps de relancer. Quand je suis absente, personne ne retrouve les devis. »"],
+      ["Constat du gérant", "« Des clients signent chez la concurrence avant d’avoir reçu notre devis, et 18 000 € de factures sont impayées depuis plus de 60 jours. »"]
+    ],
+    attendus: [
+      "Les étapes dans l’ordre avec leurs acteurs : client → secrétaire (prise de demande) → gérant (visite, devis manuscrit) → secrétaire (saisie, envoi) → chantier → secrétaire (facture) → classement",
+      "Dysfonctionnement : demandes notées sur un carnet personnel (perte d’information, dépendance à Sophie)",
+      "Dysfonctionnement : devis écrit à la main puis ressaisi (perte de temps, erreurs) et envoyé une semaine plus tard (clients perdus)",
+      "Dysfonctionnement : aucune distinction entre factures payées et impayées, aucune relance (18 000 € d’impayés, trésorerie dégradée)",
+      "Solutions : logiciel de devis-factures en ligne utilisable sur chantier (devis envoyé le jour même, transformé en facture sans ressaisie), relances automatiques et suivi des encaissements, documents partagés (GED)"
+    ],
+    corrige: "Le processus compte six étapes : le client appelle ; Sophie note la demande sur son carnet ; M. Morel visite le chantier et rédige le devis à la main ; Sophie le ressaisit et l’envoie par courrier ; à la fin du chantier, elle saisit la facture dans un tableur ; la facture est classée. Trois dysfonctionnements principaux : (1) l’information dépend d’une seule personne (carnet de Sophie, devis introuvables en son absence) ; (2) le devis est ressaisi et envoyé jusqu’à une semaine après la visite, si bien que des clients signent ailleurs ; (3) les factures payées et impayées sont mélangées et personne ne relance : 18 000 € sont impayés depuis plus de 60 jours. Améliorations : un logiciel de gestion de devis et factures en ligne, utilisable sur tablette pendant la visite (devis envoyé le jour même, puis transformé en facture sans ressaisie) ; des relances automatiques et un tableau de suivi des encaissements ; le stockage partagé des documents (GED) pour que chacun les retrouve."
+  },
+  {
+    id: "cas-morel-logiciel", type: "processus", chap: "sfd-logiciel",
+    titre: "Menuiserie Morel : choisir le logiciel",
+    entreprise: "SARL Menuiserie Morel, 3 utilisateurs",
+    consigne: "Présentez une grille de comparaison des trois logiciels, calculez le coût de la 1re année de chacun et recommandez un logiciel au gérant.",
+    annexe: [
+      ["Besoins de l’entreprise", "devis et factures · relances automatiques · accès sur chantier par téléphone · notifications SMS aux clients · 3 utilisateurs"],
+      ["BatiGest", "39 € HT par mois et par utilisateur · devis, factures, relances automatiques · pas d’application mobile"],
+      ["ChantierPro en ligne", "52 € HT par mois et par utilisateur · devis, factures, relances, notifications SMS, GED, application mobile · mise en service 300 € HT"],
+      ["Devisio", "25 € HT par mois et par utilisateur · devis seulement"]
+    ],
+    attendus: [
+      "Une grille : les besoins en lignes, les trois logiciels en colonnes, oui/non d’après l’annexe",
+      "Coût 1re année : BatiGest 1 404 € HT ; ChantierPro 2 172 € HT ; Devisio 900 € HT",
+      "BatiGest éliminé (pas de mobile ni de SMS), Devisio éliminé (devis seulement)",
+      "Recommandation : ChantierPro, seul à couvrir tous les besoins ; son surcoût est justifié"
+    ],
+    corrige: "Grille : seul ChantierPro coche les cinq besoins (devis-factures, relances, mobile, SMS, 3 utilisateurs) ; BatiGest n’a ni application mobile ni SMS ; Devisio ne fait que les devis. Coût de la 1re année : BatiGest 39 × 12 × 3 = 1 404 € HT ; ChantierPro 52 × 12 × 3 + 300 = 2 172 € HT ; Devisio 25 × 12 × 3 = 900 € HT. Je recommande ChantierPro : c’est le seul qui répond à tous les besoins, notamment l’accès sur chantier pour envoyer le devis le jour même et les SMS aux clients. Son surcoût d’environ 770 € par rapport à BatiGest est faible face aux 18 000 € d’impayés que les relances aideront à récupérer."
+  },
+
+  /* ---------------- CEJM ---------------- */
+  {
+    id: "cas-vitalys-livraison", type: "cejm", chap: "cejm-contrat",
+    titre: "SARL Vitalys : les chaises jamais livrées",
+    entreprise: "SARL Vitalys, restaurant",
+    consigne: "Le gérant veut annuler la commande et se faire rembourser la location des chaises. Rédigez le raisonnement juridique.",
+    annexe: [
+      ["Les faits", "La SARL Vitalys a commandé 200 chaises à un fabricant, livrables le 1er mars pour l’ouverture de son restaurant. Le 20 mars, rien n’est livré malgré deux lettres demandant la livraison. Le restaurant a dû louer des chaises pour 1 800 €."],
+      ["D’après l’article 1217 du Code civil", "La partie envers laquelle l’engagement n’a pas été exécuté peut notamment provoquer la résolution du contrat et demander réparation des conséquences de l’inexécution."]
+    ],
+    attendus: [
+      "Faits qualifiés : un acheteur professionnel, un vendeur qui n’a pas livré à la date prévue au contrat, un préjudice de 1 800 €",
+      "Problème : l’acheteur peut-il obtenir la résolution du contrat et la réparation de son préjudice quand le vendeur ne livre pas ?",
+      "Règles : force obligatoire du contrat (art. 1103) ; sanctions de l’inexécution (art. 1217), cumulables ; mise en demeure préalable ; dommages et intérêts si inexécution, préjudice et lien de causalité",
+      "Application : livraison non faite malgré deux lettres (mise en demeure) ; préjudice de 1 800 € causé directement par le défaut de livraison ; aucune force majeure",
+      "Conclusion : la SARL Vitalys peut résoudre le contrat et obtenir 1 800 € de dommages et intérêts"
+    ],
+    corrige: "Faits : un acheteur professionnel a commandé du mobilier livrable à une date précise ; le vendeur n’a pas livré, malgré deux demandes écrites, et l’acheteur a dû louer des chaises pour 1 800 €.\nProblème juridique : un acheteur peut-il obtenir la résolution d’un contrat de vente et la réparation de son préjudice lorsque le vendeur n’exécute pas son obligation de livraison ?\nRègles : les contrats légalement formés tiennent lieu de loi à ceux qui les ont faits (art. 1103). En cas d’inexécution, le créancier peut notamment provoquer la résolution du contrat et demander réparation (art. 1217) ; ces sanctions se cumulent. La résolution et les dommages et intérêts supposent en principe une mise en demeure préalable ; la réparation exige une inexécution, un préjudice et un lien de causalité.\nApplication : le vendeur n’a pas livré au 1er mars ni au 20 mars : l’inexécution est établie. Les deux lettres demandant la livraison valent mise en demeure. Le restaurant a subi un préjudice de 1 800 €, directement causé par l’absence de livraison. Aucun événement de force majeure n’est évoqué.\nConclusion : la SARL Vitalys peut résoudre le contrat (et récupérer un éventuel acompte) et obtenir 1 800 € de dommages et intérêts."
+  },
+  {
+    id: "cas-tessier-licenciement", type: "cejm", chap: "cejm-travail",
+    titre: "M. Tessier : licencié sans entretien",
+    entreprise: "Une PME de 20 salariés",
+    consigne: "M. Tessier conteste son licenciement. Rédigez le raisonnement juridique.",
+    annexe: [
+      ["Les faits", "M. Tessier, employé en CDI depuis 3 ans, arrive régulièrement en retard malgré deux avertissements écrits. Son employeur lui envoie directement une lettre de licenciement, sans l’avoir convoqué à un entretien."],
+      ["D’après le Code du travail", "Tout licenciement pour motif personnel est justifié par une cause réelle et sérieuse (art. L1232-1). L’employeur qui envisage de licencier un salarié le convoque, avant toute décision, à un entretien préalable (art. L1232-2). Si la procédure n’est pas respectée mais que le licenciement a une cause réelle et sérieuse, le juge accorde au salarié une indemnité qui ne peut être supérieure à un mois de salaire (art. L1235-2)."]
+    ],
+    attendus: [
+      "Faits qualifiés : un salarié en CDI, sanctionné pour des retards répétés, licencié pour motif personnel sans convocation à un entretien préalable",
+      "Problème : un employeur peut-il licencier un salarié pour motif personnel sans le convoquer à un entretien préalable ?",
+      "Règles : cause réelle et sérieuse (L1232-1) ; entretien préalable obligatoire (L1232-2) ; sanction de la procédure irrégulière (L1235-2)",
+      "Application : retards répétés malgré deux avertissements = cause réelle et sérieuse probable ; mais aucune convocation = procédure irrégulière",
+      "Conclusion : licenciement justifié sur le fond mais irrégulier : indemnité d’au plus un mois de salaire"
+    ],
+    corrige: "Faits : un salarié en CDI, déjà sanctionné par deux avertissements pour des retards répétés, est licencié pour motif personnel par une simple lettre, sans convocation à un entretien préalable.\nProblème juridique : un employeur peut-il licencier un salarié pour motif personnel sans l’avoir convoqué à un entretien préalable, et quelles en sont les conséquences ?\nRègles : le licenciement pour motif personnel doit reposer sur une cause réelle et sérieuse (L1232-1). Avant toute décision, l’employeur doit convoquer le salarié à un entretien préalable (L1232-2). Si la procédure n’est pas respectée mais que la cause est réelle et sérieuse, le salarié a droit à une indemnité d’au plus un mois de salaire (L1235-2).\nApplication : les retards répétés, malgré deux avertissements, constituent des faits réels et suffisamment sérieux : le motif semble justifié. En revanche, M. Tessier n’a jamais été convoqué : la procédure n’a pas été respectée.\nConclusion : le licenciement est justifié sur le fond mais irrégulier en la forme ; M. Tessier peut obtenir une indemnité d’au plus un mois de salaire."
+  },
+
+  /* ---------------- Anglais ---------------- */
+  {
+    id: "cas-en-fourday", type: "anglais-cr", chap: "anglais-cr",
+    titre: "Four days, same pay: a Bristol firm counts the results",
+    source: "The Westbridge Post, by Emma Clarke, 14 October 2026 (article written for the carnet)",
+    consigne: "Rendez compte en français de cet article (environ 120 mots).",
+    texte: [
+      "Six months ago, Harbour Software, a Bristol company with 85 employees, stopped opening its offices on Fridays. Staff now work four days a week for the same salary. The managers were worried: would customers complain? Would work be left unfinished?",
+      "The results, published last week, are surprising. Sick leave has fallen by 40 per cent, and only two employees have left the company, compared with eleven the year before. “People come in on Monday with more energy,” says Priya Shah, the head of human resources. Productivity has not dropped: the number of projects delivered on time has even risen slightly.",
+      "However, the change was not easy. Meetings were shortened to 25 minutes, and every team had to agree on which tasks could be stopped. Some employees admit that their four days are more intense. “I work faster, but I am more tired on Thursday evening,” explains Tom, a developer.",
+      "Experts warn that the model does not suit every sector: a hospital or a shop cannot simply close on Fridays. But for Harbour Software, there is no going back. The company now uses its four-day week to attract new talent in a difficult job market."
+    ],
+    verifs: [
+      { q: "De quoi parle l’article ?", r: "D’une entreprise qui passe à la semaine de quatre jours, sans baisse de salaire", p: ["D’une entreprise qui fait travailler ses salariés le week-end", "D’une entreprise qui ferme définitivement", "Du télétravail le vendredi"] },
+      { q: "Que veut dire « sick leave has fallen by 40 per cent » ?", r: "Les arrêts maladie ont baissé de 40 %", p: ["40 % des salariés sont partis", "Les salaires ont baissé de 40 %"] }
+    ],
+    attendus: [
+      "La présentation : article du Westbridge Post, écrit par Emma Clarke, publié le 14 octobre 2026, sur la semaine de quatre jours",
+      "Le contexte : Harbour Software, à Bristol, 85 salariés, fermée le vendredi depuis six mois, même salaire",
+      "Les résultats : arrêts maladie −40 %, deux départs contre onze l’an dernier, productivité maintenue, plus d’énergie (Priya Shah, DRH)",
+      "Les difficultés : réunions de 25 minutes, choix des tâches à abandonner, journées plus intenses et fatigue (Tom, développeur)",
+      "Les limites et la conclusion : modèle pas adapté à tous les secteurs (hôpital, magasin) ; l’entreprise le garde et s’en sert pour recruter"
+    ],
+    corrige: "Cet article du Westbridge Post, écrit par Emma Clarke et publié le 14 octobre 2026, présente l’expérience de la semaine de quatre jours dans une entreprise britannique. Depuis six mois, Harbour Software, à Bristol (85 salariés), ferme ses bureaux le vendredi sans baisser les salaires. Les résultats sont positifs : les arrêts maladie ont baissé de 40 %, seuls deux salariés sont partis contre onze l’année précédente, et la productivité n’a pas diminué. Selon la responsable des ressources humaines, les salariés reviennent plus énergiques. Le changement a pourtant demandé des efforts : réunions limitées à 25 minutes, abandon de certaines tâches, et des journées plus intenses qui fatiguent certains salariés. Les experts rappellent que ce modèle ne convient pas à tous les secteurs, mais l’entreprise le conserve et l’utilise pour attirer de nouveaux talents."
+  },
+  {
+    id: "cas-en-bureau", type: "anglais-cr", chap: "anglais-cr",
+    titre: "Back to the office? Companies are paying with perks",
+    source: "The Morning Ledger, by James Holloway, 2 October 2026 (article written for the carnet)",
+    consigne: "Rendez compte en français de cet article (environ 120 mots).",
+    texte: [
+      "After years of working from home, many employees in London are being asked to return to the office three days a week. Not everyone is happy. According to a survey of 2,000 workers published in September, 58 per cent would prefer to stay at home most of the time, mainly to avoid long and expensive journeys.",
+      "To convince their staff, companies are getting creative. A London bank now offers free breakfasts and a gym in its building. An insurance company has opened a quiet room with sofas and plants, and organises cooking classes at lunchtime. “We want the office to be a place where people want to be, not a place where they have to be,” says its director, Mark Ellis.",
+      "But perks are not always enough. Unions point out that the cost of transport has increased by 9 per cent this year, and that free coffee does not pay for a train ticket. Some firms have chosen a different solution: they let each team decide together which days they come in.",
+      "For many experts, the future is hybrid. The question is no longer “office or home?” but “what is the office for?”"
+    ],
+    verifs: [
+      { q: "Quel est le thème de l’article ?", r: "Le retour au bureau et les avantages offerts pour convaincre les salariés", p: ["La fermeture des bureaux à Londres", "Les vacances des salariés", "Le prix des petits-déjeuners"] },
+      { q: "Que veut dire « perks » ?", r: "Des avantages pour les salariés", p: ["Des parcs", "Des primes de départ"] }
+    ],
+    attendus: [
+      "La présentation : article du Morning Ledger, écrit par James Holloway, publié le 2 octobre 2026, sur le retour au bureau",
+      "Le constat : les salariés londoniens doivent revenir trois jours par semaine ; 58 % des 2 000 sondés préfèrent rester chez eux (trajets longs et chers)",
+      "Les avantages offerts : petits-déjeuners gratuits, salle de sport, salle calme avec canapés, cours de cuisine ; l’idée de Mark Ellis",
+      "Les limites : transports +9 % selon les syndicats, les avantages ne paient pas le trajet ; autre solution : chaque équipe choisit ses jours",
+      "La conclusion : l’avenir est hybride, la question devient « à quoi sert le bureau ? »"
+    ],
+    corrige: "Cet article du Morning Ledger, écrit par James Holloway le 2 octobre 2026, traite du retour au bureau après des années de télétravail. À Londres, de nombreux salariés doivent désormais revenir trois jours par semaine, mais selon un sondage auprès de 2 000 salariés, 58 % préféreraient rester chez eux, surtout pour éviter des trajets longs et coûteux. Pour les convaincre, des entreprises offrent des avantages : petits-déjeuners gratuits et salle de sport dans une banque, salle calme avec canapés et cours de cuisine dans une compagnie d’assurance, dont le directeur veut que le bureau soit un lieu où l’on a envie d’être. Ces avantages ne suffisent pas toujours : les syndicats rappellent que les transports ont augmenté de 9 %. Certaines entreprises laissent donc les équipes choisir leurs jours de présence. Pour les experts, l’avenir est hybride : il faut repenser l’utilité du bureau."
+  },
+  {
+    id: "cas-en-mail-bienetre", type: "anglais-mail", chap: "anglais-mail",
+    titre: "Corporate Happiness : les nouvelles mesures de bien-être",
+    consigne: "Vous êtes Dylan Robinson, coach chez Corporate Happiness. Écrivez un e-mail (environ 120 mots) au personnel de l’entreprise cliente pour présenter les nouvelles mesures de bien-être.",
+    annexe: [
+      ["Les mesures à présenter (toutes)", "ordinateurs portables et espace de travail flexible · un cours de cuisine et une séance de sophrologie chaque semaine · une salle de repos avec fauteuils et canapés · boissons gratuites · possibilité de passer à la semaine de 4 jours avant les vacances d’été"]
+    ],
+    verifs: [
+      { q: "Combien de mesures ton e-mail doit-il présenter ?", r: "Les cinq", p: ["Deux ou trois, au choix", "Une seule, bien développée"] }
+    ],
+    attendus: [
+      "Un objet, une formule d’appel (Dear all, / Dear colleagues,)",
+      "La raison de l’e-mail (I am writing to tell you about our new well-being measures)",
+      "Les cinq mesures, toutes présentes : laptops and flexible workspace, weekly cooking class and sophrology session, break room with armchairs and sofas, free drinks, four-day week before the summer holidays",
+      "Le but des mesures (to improve your well-being / work-life balance)",
+      "Une formule de fin et une signature (Kind regards, Dylan Robinson, Coach)",
+      "Aucun mot français ; verbes corrects"
+    ],
+    corrige: "Subject: New well-being measures\n\nDear all,\n\nI am writing to tell you about the new measures we are introducing to improve your well-being at work.\n\nFirst, every employee will receive a laptop, and you will be able to work in a flexible workspace. Every week, we will offer a cooking class and a sophrology session. We have also opened a break room with armchairs and sofas, where drinks are free. Finally, before the summer holidays, you will have the possibility to work a four-day week.\n\nWe hope these changes will help you feel better and find a good work-life balance. If you have any questions, please do not hesitate to contact me.\n\nKind regards,\n\nDylan Robinson\nCoach, Corporate Happiness"
+  },
+  {
+    id: "cas-en-mail-gite", type: "anglais-mail", chap: "anglais-mail",
+    titre: "Gîte Les Hirondelles : répondre à un client anglais",
+    consigne: "Vous êtes l’assistant(e) du gîte Les Hirondelles. M. Thompson, un touriste britannique, demande s’il peut réserver 3 nuits en juillet. Répondez-lui en anglais (environ 100 mots).",
+    annexe: [
+      ["Les informations à donner (toutes)", "c’est disponible du 14 au 17 juillet · 95 € la nuit, petit-déjeuner compris · pour réserver : un acompte de 30 % · parking gratuit · les animaux ne sont pas acceptés · remercier M. Thompson de sa demande"]
+    ],
+    verifs: [
+      { q: "Quels éléments ta réponse doit-elle contenir ?", r: "Les six informations de la consigne", p: ["Seulement le prix", "Le prix et les dates seulement"] }
+    ],
+    attendus: [
+      "Dear Mr Thompson, et un remerciement pour sa demande",
+      "Les dates disponibles (from 14 to 17 July)",
+      "Le prix (95 euros per night, breakfast included)",
+      "La réservation (a deposit of 30 %)",
+      "Le parking gratuit et le refus des animaux (pets are not allowed)",
+      "Une formule de fin (Kind regards,) et une signature ; aucun mot français"
+    ],
+    corrige: "Subject: Your booking request\n\nDear Mr Thompson,\n\nThank you for your email and for your interest in Les Hirondelles.\n\nI am pleased to tell you that the cottage is available from 14 to 17 July. The price is 95 euros per night, breakfast included. To book, please pay a deposit of 30 %. Free parking is available, but I am sorry to inform you that pets are not allowed.\n\nIf you have any questions, please do not hesitate to contact me.\n\nKind regards,\n\nLéa Martin\nAssistant, Gîte Les Hirondelles"
+  }
+];
+const TEXTES_PHILO = [];
+const DOCS = Object.fromEntries(DOCUMENTS.map((d) => [d.id, d]));
+// les articles d’anglais servent aussi de sujets dans « Exercice type BTS »
+for (const d of DOCUMENTS) if (d.type === "anglais-cr") {
+  const ch = CHAPITRES.find((c) => c.id === d.chap);
+  if (ch) ch.sujets.push({ type: "cr", texte: `${d.titre}\n\n${d.texte.join("\n\n")}\n\n(${d.source})\n\nConsigne : ${d.consigne}` });
+}
