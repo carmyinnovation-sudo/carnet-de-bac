@@ -23,6 +23,9 @@ function vueProgres() {
   const out = [];
   out.push(h("div", { class: "entete" }, h("div", { class: "page-titre" }, h("h1", null, "Progrès"), h("p", null, S.config.prenom ? `La progression de ${S.config.prenom}, mise à jour automatiquement.` : "Toute la progression, mise à jour automatiquement.")), etatSync()));
 
+  /* Le bilan par domaine : 7 derniers jours contre les 7 d’avant */
+  out.push(carteBilan());
+
   const tuile = (lab, v, d, cls) => h("div", { class: "tuile" }, h("span", { class: "lab" }, lab), h("span", { class: "v" }, v), d ? h("span", { class: "d " + (cls || "") }, d) : null);
   let dMoy = prev ? `L’an dernier : ${fmtNote(prev)}` : "Ajoute des notes";
   let clsMoy = "";

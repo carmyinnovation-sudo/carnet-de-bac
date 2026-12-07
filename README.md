@@ -20,6 +20,7 @@ serveur local et un faux Supabase : aucune vraie donnée n’est lue ni écrite.
 ```
 python3 test/seance_test.py     # séance en sprints, Coco et son voyage du soir
 python3 test/route_test.py      # Ma route vers le bac, niveaux calculés sur les réponses
+python3 test/bilan_test.py      # bilan par domaine (Progrès), 7 jours contre 7
 python3 test/mission_test.py    # missions imposées
 python3 test/compris_test.py    # « compris ? » après une erreur
 python3 test/quiz_ui.py         # quiz à pièges
@@ -49,4 +50,5 @@ Relecture du code : `outils/eslint.config.mjs` (ESLint 9) sur le script assembl�
 | `src/missions.js` | la mission imposée de chaque soir |
 | `src/perroquet.js` | Coco : plumes, graines, voyage du soir |
 | `src/soiree.js` | la séance en sprints de 8 min et pauses de 3 min |
+| `src/bilan.js` | bilan par domaine en haut de Progrès : 4 thèmes de HGGSP, philo, méthode, sérieux |
 | `src/vues.js`, `src/progres.js`, `src/plus.js` | les écrans Ce soir, Réviser, Progrès, Plus |

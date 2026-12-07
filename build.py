@@ -4,7 +4,7 @@ racine = pathlib.Path(__file__).parent
 src, sortie = racine / "src", racine / "site"
 sortie.mkdir(exist_ok=True)
 css = (src / "styles.css").read_text(encoding="utf-8")
-ordre = ["content.js", "quiz.js", "documents.js", "core.js", "donnees.js", "comprendre.js", "activites.js", "missions.js", "perroquet.js", "recre.js", "soiree.js", "vues.js", "progres.js", "plus.js"]
+ordre = ["content.js", "quiz.js", "documents.js", "core.js", "donnees.js", "comprendre.js", "activites.js", "missions.js", "perroquet.js", "recre.js", "soiree.js", "vues.js", "bilan.js", "progres.js", "plus.js"]
 js = "\n".join((src / f).read_text(encoding="utf-8") for f in ordre)
 # le portrait de Coco (image détourée, ~15 Ko) est inséré dans la page : un seul fichier, et il marche hors ligne
 import base64
