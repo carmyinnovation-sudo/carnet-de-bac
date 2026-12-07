@@ -3592,6 +3592,7 @@ function enregistrerSeance({ etapes, minutes, chrono, concentration, commentaire
     etapes: etapes.map((e) => ({ type: e.type, chap: e.chap || null, mat: e.mat || (e.chap && CHAP[e.chap] ? CHAP[e.chap].mat : null), resume: e.resume || "", note: e.note ?? null, n: e.n ?? null, ok: e.ok ?? null })),
     sorties: chrono.sorties, decroches: chrono.decroches, concentration: concentration ?? null, commentaire: commentaire || "", origine
   });
+  noterAcquis(); // la photo du jour de ce qui est sûr, pour le bilan par domaine
   return id;
 }
 
@@ -4677,6 +4678,7 @@ function lancerSoiree(opts) {
       commentaire: extra && "commentaire" in extra ? extra.commentaire : (avant.commentaire || ""),
       origine: "soiree"
     });
+    noterAcquis(); // la photo du jour de ce qui est sûr, pour le bilan par domaine
   };
   const garderEcran = async () => {
     try { if (navigator.wakeLock && !verrou && !document.hidden) { verrou = await navigator.wakeLock.request("screen"); verrou.addEventListener("release", () => { verrou = null; }); } } catch (e) { verrou = null; }
@@ -5475,17 +5477,14 @@ function formMot() {
    L’acquis (part des questions et cartes sûres) est photographié chaque jour de travail :
    il montre, en détail, ce qui reste vraiment d’une semaine à l’autre.
    ============================================================ */
-const THEMES_BAC = [["t2", "Guerre et paix"], ["t4", "Patrimoine"], ["t5", "Environnement"], ["t6", "Connaissance"]];
-const DOMAINES_SAVOIR = [...THEMES_BAC.map(([k]) => k), "philo"];
+// Le bilan par domaine (en haut de Progrès) : en BTS, un domaine = une épreuve écrite préparée par le carnet
+const DOMAINES_SAVOIR = Object.keys(MATIERES);
 const MIN_REPONSES = 10; // en dessous, une comparaison de pourcentages ne veut rien dire
 const domaineDe = (chapId) => {
   const c = chapId && CHAP[chapId];
-  if (!c) return null;
-  if (c.mat === "philo") return "philo";
-  const m = /^hg-(t\d)/.exec(chapId);
-  return c.mat === "hggsp" && c.bac && m ? m[1] : null;
+  return c && c.bac && MATIERES[c.mat] ? c.mat : null;
 };
-const nomDomaine = (d) => d === "philo" ? "Philo" : `${d.toUpperCase()} · ${(THEMES_BAC.find(([k]) => k === d) || [d, d])[1]}`;
+const nomDomaine = (d) => (MATIERES[d] ? MATIERES[d].nom : d);
 
 // le score d’une étape de séance : champs n/ok (depuis le 7 déc.), sinon relu dans le résumé (« Quiz 9/10 », « 12 cartes · 9 sues »)
 function scoreEtape(e) {
@@ -5633,8 +5632,8 @@ function detailBilan(l) {
     const ligne = (x) => h("li", null, `${fmtDateCourte(x.date)} · ${CHAP[x.chap] ? CHAP[x.chap].court : "mission"} : ${x.note != null ? `${fmtNote(Number(x.note))}/20` : "sans note"}${(x.forts || x.ameliorer) ? ` · ${(x.forts || []).length} critère${(x.forts || []).length > 1 ? "s" : ""} réussi${(x.forts || []).length > 1 ? "s" : ""} sur ${(x.forts || []).length + (x.ameliorer || []).length}` : ""}`);
     return [
       c0.prevues || c1.prevues ? h("p", null, `Missions faites : ${c0.faites} sur ${c0.prevues} prévues (7 jours d’avant : ${c1.faites} sur ${c1.prevues}).`) : null,
-      c0.corrigees.length ? h("ul", null, c0.corrigees.map(ligne)) : h("p", null, "Aucune étude ni dissertation corrigée ces 7 jours."),
-      h("p", { class: "petit" }, "Note estimée par lui après le corrigé ; un critère réussi = une case cochée du corrigé.")
+      c0.corrigees.length ? h("ul", null, c0.corrigees.map(ligne)) : h("p", null, "Aucune mission corrigée ces 7 jours."),
+      h("p", { class: "petit" }, "Note donnée par Claude ou estimée par elle après le corrigé ; un critère réussi = une case cochée du corrigé.")
     ];
   }
   if (l.cle === "serieux") {
@@ -5653,7 +5652,7 @@ function detailBilan(l) {
       h("li", null, `Sorties de l’appli pendant les sprints : ${parS(c0)} par séance du soir (avant : ${parS(c1)}).`),
       h("li", null, `Soirs sans aucune sortie : ${c0.sansSortie} sur ${c0.seances} (avant : ${c1.sansSortie} sur ${c1.seances}).`),
       c0.pire && c0.pire[1] ? h("li", null, `Le soir le plus dispersé : ${fmtDateCourte(c0.pire[0])}, ${pluriel(c0.pire[1], "sortie")}.`) : null),
-      h("p", { class: "petit" }, "Une sortie = il quitte l’appli pendant un sprint (téléphone, autre appli). Les pauses ne comptent pas.")];
+      h("p", { class: "petit" }, "Une sortie = elle quitte l’appli pendant un sprint (téléphone, autre appli). Les pauses ne comptent pas.")];
   }
   const chaps = [...new Set([...l.x0.chaps.keys(), ...l.x1.chaps.keys()])].sort((a, b) => {
     const pa = l.x0.chaps.get(a), pb = l.x0.chaps.get(b);
@@ -5719,7 +5718,7 @@ function vueProgres() {
   out.push(h("div", { class: "entete" }, h("div", { class: "page-titre" }, h("h1", null, "Progrès"), h("p", null, S.config.prenom ? `La progression de ${S.config.prenom}, mise à jour automatiquement.` : "Toute la progression, mise à jour automatiquement.")), etatSync()));
 
   /* Le bilan par domaine : 7 derniers jours contre les 7 d’avant */
-// Le bilan par domaine du carnet de bac (thèmes de HGGSP, philo) n’a pas de sens en BTS : pas affiché
+  out.push(carteBilan());
 
   const tuile = (lab, v, d, cls) => h("div", { class: "tuile" }, h("span", { class: "lab" }, lab), h("span", { class: "v" }, v), d ? h("span", { class: "d " + (cls || "") }, d) : null);
   let dMoy = prev ? `L’an dernier : ${fmtNote(prev)}` : "Ajoute des notes";
