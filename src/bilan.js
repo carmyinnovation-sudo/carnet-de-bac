@@ -154,7 +154,12 @@ function bilanSemaine(auj) {
   lignes.push({ cle: "methode", nom: "Méthode", v0: n0 != null ? n0 / 20 : null, v1: n1 != null ? n1 / 20 : null, t: tm, c0, c1,
     val: n0 != null ? `${fmtNote(n0)}/20` : "—", delta: tm.d != null ? `${tm.d >= 0 ? "+" : "−"}${fmtNote(Math.abs(tm.d))}` : "" });
   const s0 = c0.jours ? c0.soirs / c0.jours : null, s1 = c1.jours ? c1.soirs / c1.jours : null;
-  const ts = tendance(s0, s1, 0.1, c0.jours >= 3 && c1.jours >= 3);
+  // comparable dès 2 soirs prévus comptés dans chaque fenêtre : avec 3 soirs prévus par semaine, les soirs
+  // de travail avant la séance n’en comptent que 2 (aujourd’hui ne compte qu’une fois validé) ; 1 si un seul est prévu
+  let prevusSemaine = 0;
+  for (let d = f0.du; d <= f0.au; d = addDays(d, 1)) if (soirPrevu(d)) prevusSemaine++;
+  const minSoirs = Math.min(2, Math.max(1, prevusSemaine));
+  const ts = tendance(s0, s1, 0.1, c0.jours >= minSoirs && c1.jours >= minSoirs);
   const ds = ts.d != null ? c0.soirs - Math.round(s1 * c0.jours) : null;
   lignes.push({ cle: "serieux", nom: "Sérieux · soirs", v0: s0, v1: s1, t: ts, c0, c1,
     val: c0.jours ? `${c0.soirs}/${c0.jours} soirs` : "—", delta: ds != null && ds !== 0 ? `${ds > 0 ? "+" : "−"}${pluriel(Math.abs(ds), "soir")}` : "" });

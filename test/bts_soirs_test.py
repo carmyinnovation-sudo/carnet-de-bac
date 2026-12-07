@@ -55,7 +55,7 @@ try:
                 const B = window.__carnet.bilanSemaine().lignes.find((l) => l.cle === 'serieux');
                 return { mieux: sel('.devise-cible'), anneau: sel('.anneau .val'), mission: sel('#titre-mission'), coco: sel('.coco-regle'),
                          semaine: [...document.querySelectorAll('.prog-semaine .pj')].map((e) => e.innerText.replace(/\\n/g, ' ')),
-                         serie: window.__bts.series(), serieux: B.val }; }""")
+                         serie: window.__bts.series(), serieux: B.val, tendance: B.t.etat }; }""")
             pg.evaluate("location.hash = '#progres'"); pg.wait_for_timeout(500)
             r["planning"] = pg.locator(".plan-stats .ok").inner_text().replace("\n", " ")
             r["repos"] = pg.locator(".planning .pc.repos").count()
@@ -82,6 +82,11 @@ try:
         verifie("sur 5" in M["anneau"], f"mardi : l’anneau doit compter les sprints ({M['anneau']!r})")
         verifie(M["planning"].startswith("9 sur 9") and M["serieux"] == "2/2 soirs", f"mardi : planning {M['planning']!r}, bilan {M['serieux']!r}")
         verifie(M["serie"]["actuelle"] == 9, f"mardi : série = {M['serie']}")
+        # avant sa séance du mardi, la fenêtre ne compte que 2 soirs prévus (mercredi, jeudi) : la comparaison doit déjà se faire
+        verifie(M["tendance"] == "stable", f"mardi : bilan sérieux sans comparaison ({M['tendance']}, {M['serieux']})")
+        W = etat(carnet(SOIRS + [date(2027, 1, 26)]), date(2027, 1, 27))  # mercredi, mardi validé, avant la séance
+        print("mercredi :", W["serieux"], W["tendance"])
+        verifie(W["serieux"] == "2/2 soirs" and W["tendance"] == "stable", f"mercredi : bilan sérieux {W['serieux']} {W['tendance']}")
 
         # Un jeudi raté : le mardi suivant, Coco est triste et le dit (jeudi, pas « hier »)
         R = etat(carnet(SOIRS[:-1]), MARDI)
@@ -90,6 +95,7 @@ try:
         verifie(R["mieux"].startswith("Jeudi : rien"), f"jeudi raté : « mieux qu’hier » = {R['mieux']!r}")
         verifie(R["planning"].startswith("8 sur 9") and R["rates"] == 1, f"jeudi raté : planning {R['planning']!r}, {R['rates']} ✗")
         verifie(R["serie"]["actuelle"] == 0 and R["serie"]["record"] == 8, f"jeudi raté : série = {R['serie']}")
+        verifie(R["serieux"] == "1/2 soirs" and R["tendance"] == "baisse", f"jeudi raté : le recul doit se voir dès le mardi ({R['serieux']}, {R['tendance']})")
 
         V = etat(carnet(SOIRS[:-1]), date(2027, 1, 22))  # le vendredi (repos) après le jeudi raté
         print("jeudi raté, vendredi :", V)
