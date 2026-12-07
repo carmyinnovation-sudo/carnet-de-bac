@@ -603,6 +603,36 @@ table.tab td.n { text-align: right; font-variant-numeric: tabular-nums; }
 .route-compte { font-weight: 700; font-size: var(--t-s); }
 .route .btn.fantome { align-self: flex-start; }
 @media (prefers-reduced-motion: reduce) { .coco-avatar.vol { animation: none; } .v-coco { transition: none; } }
+/* Bilan par domaine (Progrès) : une ligne par domaine, barre = 7 derniers jours, trait = 7 jours d’avant */
+.bilan .sous { margin: 0; }
+.bilan-resume { display: flex; flex-wrap: wrap; gap: 6px; }
+.bilan-resume span, .bilan-tend { font-size: var(--t-xs); font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--ligne-forte); color: var(--encre-2); background: var(--feuille); white-space: nowrap; }
+.bilan-resume .e-monte, .bilan-ligne.e-monte .bilan-tend { color: var(--vert); background: var(--vert-doux); border-color: var(--vert); }
+.bilan-resume .e-baisse, .bilan-ligne.e-baisse .bilan-tend { color: var(--rouge); background: var(--rouge-doux); border-color: var(--rouge); }
+.bilan-resume .e-arret, .bilan-ligne.e-arret .bilan-tend { color: var(--orange); background: var(--orange-doux); border-color: var(--orange); }
+.bilan-ligne.e-nouveau .bilan-tend { color: var(--bic); background: var(--bic-doux); border-color: var(--bic); }
+.bilan-resume .e-confirmer, .bilan-ligne.e-confirmer .bilan-tend { border-style: dashed; border-color: var(--encre-2); }
+.bilan-lignes { display: flex; flex-direction: column; }
+.bilan-ligne { border-top: 1px solid var(--ligne); }
+.bilan-ligne:last-child { border-bottom: 1px solid var(--ligne); }
+.bilan-ligne > summary { list-style: none; display: grid; grid-template-columns: minmax(170px, 1.1fr) minmax(120px, 2fr) 96px 160px; align-items: center; gap: 14px; padding: 11px 2px; cursor: pointer; }
+.bilan-ligne > summary::-webkit-details-marker { display: none; }
+.bilan-ligne > summary:focus-visible { outline: 3px solid var(--bic); outline-offset: 2px; border-radius: 8px; }
+.bilan-nom { font-weight: 700; font-size: var(--t-s); }
+.bilan-barre { position: relative; height: 12px; border-radius: 999px; background: var(--ligne-forte); }
+.bilan-barre i { position: absolute; inset: 0 auto 0 0; background: var(--bic); border-radius: 999px; }
+.bilan-barre b { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1.5px; background: var(--encre); border-radius: 2px; }
+.bilan-val { font-weight: 700; text-align: right; white-space: nowrap; }
+.bilan-tend { justify-self: start; }
+.bilan-detail { padding: 0 2px 14px; font-size: var(--t-s); display: flex; flex-direction: column; gap: 6px; }
+.bilan-detail p { margin: 0; }
+.bilan-detail ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.bilan-detail ul.bilan-chaps { list-style: none; padding-left: 0; }
+.bilan-chaps li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+@media (max-width: 640px) {
+  .bilan-ligne > summary { grid-template-columns: 1fr auto; grid-template-areas: "nom tend" "barre val"; gap: 8px 12px; }
+  .bilan-nom { grid-area: nom; } .bilan-tend { grid-area: tend; justify-self: end; } .bilan-barre { grid-area: barre; } .bilan-val { grid-area: val; }
+}
 .coco-tete { display: flex; align-items: center; gap: 14px; }
 .coco-tete > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .coco-tete h2 { margin: 0; }
@@ -786,7 +816,7 @@ const EXERCICES = {
 /* Méthodes du BTS */
 const METHODES = [
   { id: "m-consigne", mat: "sfd", titre: "Lire une consigne de BTS en une minute",
-    intro: "La moitié des points perdus dans tes copies vient de là : une réponse juste, mais à une autre question. Une minute de lecture active évite ça.",
+    intro: "Dans ton BTS blanc, une seule erreur de lecture t’a coûté 18 points : la rubrique Facebook écrite pour l’entreprise de l’exemple. Une minute de lecture active évite ça.",
     etapes: [
       ["Le verbe", "Calculer, analyser, présenter, rédiger, proposer, justifier, comparer : chaque verbe attend une forme de réponse précise. « Analyser » = expliquer, pas recopier."],
       ["Le support", "Note, rapport, courriel, tableau, publication : la forme compte dans la note. Le support est écrit dans la consigne, souvent à la fin."],
@@ -1057,7 +1087,7 @@ const CHAPITRES = [
       ["Conditions de validité (art. 1128)", "Le consentement des parties, leur capacité de contracter, un contenu licite et certain."],
       ["Vices du consentement", "L’erreur, le dol (tromperie volontaire) et la violence. Ils permettent de demander la nullité du contrat."],
       ["Force obligatoire (art. 1103)", "Les contrats légalement formés tiennent lieu de loi à ceux qui les ont faits : on doit les exécuter."],
-      ["Inexécution du contrat (art. 1217)", "Le créancier peut : suspendre sa propre exécution, demander l’exécution forcée, réduire le prix, résoudre (annuler pour l’avenir) le contrat, demander des dommages et intérêts. Ces sanctions peuvent se cumuler si elles sont compatibles."],
+      ["Inexécution du contrat (art. 1217)", "Le créancier peut : refuser ou suspendre sa propre exécution, poursuivre l’exécution forcée, obtenir une réduction du prix, provoquer la résolution du contrat (y mettre fin), demander réparation. Les sanctions compatibles peuvent se cumuler ; des dommages et intérêts peuvent toujours s’y ajouter."],
       ["Mise en demeure", "Une demande officielle, en général par écrit, d’exécuter ses obligations. Elle précède la plupart des sanctions."],
       ["Responsabilité contractuelle", "Réparer le dommage causé par l’inexécution. Il faut une inexécution, un dommage et un lien de causalité."],
       ["Force majeure (art. 1218)", "Un événement qui échappe au contrôle du débiteur, imprévisible et irrésistible. Elle l’exonère de sa responsabilité."],
@@ -1209,7 +1239,7 @@ const CHAPITRES = [
       ["Hypertrucage (deepfake)", "Une vidéo ou une voix fabriquée par l’IA qui fait dire ou faire à quelqu’un ce qu’il n’a jamais dit ni fait."],
       ["Biais de confirmation", "On croit plus facilement ce qui confirme ce qu’on pense déjà."],
       ["The Truman Show (Peter Weir, 1998)", "Truman vit depuis sa naissance dans une émission de téléréalité sans le savoir : tout son monde est faux."],
-      ["Arrête-moi si tu peux (Spielberg, 2002)", "L’histoire vraie de Frank Abagnale, imposteur qui se fait passer pour pilote, médecin et avocat."],
+      ["Arrête-moi si tu peux (Spielberg, 2002)", "Présenté comme l’histoire vraie de Frank Abagnale, faux pilote, médecin et avocat. Or l’enquête du journaliste Alan Logan, fondée sur des archives, montre qu’une grande partie de ses exploits a été inventée : le récit « vrai » serait lui-même une imposture."],
       ["L’Adversaire (Emmanuel Carrère, 2000)", "Le récit d’une affaire réelle : Jean-Claude Romand a menti 18 ans sur sa vie, se disant médecin, avant de tuer sa famille en 1993."],
       ["La Rumeur d’Orléans (Edgar Morin, 1969)", "Une enquête sur une fausse rumeur d’enlèvements de jeunes femmes dans des boutiques : comment un faux récit se propage."],
       ["« Le Mentir-vrai » (Aragon)", "La fiction ment pour dire une vérité : un roman inventé peut révéler quelque chose de vrai sur nous."]
@@ -1314,8 +1344,8 @@ const QUIZ = {
   "sfd-logiciel": [
     { t: "c", q: "Qu’est-ce qui caractérise un PGI (ERP) ?", r: "Une base de données unique partagée par toutes les fonctions de l’entreprise", p: ["Un logiciel de traitement de texte partagé par tous les services", "Un antivirus qui protège toutes les données de l’entreprise", "Un site web vitrine qui présente l’entreprise à ses clients"], e: "Un PGI relie ventes, achats, comptabilité, stocks : une information saisie une fois sert partout." },
     { t: "c", q: "Abonnement à 52 € HT par mois et par utilisateur, 3 utilisateurs, mise en service 300 €. Coût de la 1re année ?", r: "2 172 € HT", p: ["1 872 € HT", "456 € HT", "624 € HT"], e: "52 × 12 × 3 = 1 872 € ; + 300 = 2 172 € HT." },
-    { t: "c", q: "Les SMS aux clients sont indispensables. Le logiciel le moins cher ne les propose pas. Que faire ?", r: "L’éliminer, même s’il est le moins cher", p: ["Le choisir quand même : le prix compte d’abord", "Le choisir et ajouter les SMS à la main", "Ne rien choisir"], e: "Un critère indispensable non rempli élimine l’offre. Ensuite seulement on compare les prix." },
-    { t: "c", q: "Peut-on affirmer qu’un logiciel envoie des SMS si l’annexe ne le dit pas ?", r: "Non : on ne prête à un logiciel que les fonctions indiquées dans l’annexe", p: ["Oui : la plupart des logiciels de gestion le font aujourd’hui", "Oui, si c’est un logiciel en ligne : ils ont tous cette fonction", "Oui, si son prix est élevé : les logiciels chers font tout"], e: "Dans ton BTS blanc, Mediabat était choisi pour une fonction SMS « non attestée » : points perdus." },
+    { t: "c", q: "Les SMS aux clients sont indispensables. Le logiciel le moins cher ne les propose pas. Que faire ?", r: "L’éliminer, même s’il est le moins cher", p: ["Le choisir quand même : le prix compte d’abord", "Le choisir et ajouter les SMS à la main", "Ne rien choisir"], e: "Un critère indispensable non rempli élimine l’offre. Ensuite seulement on compare les prix. Dans ton BTS blanc, Mediabat ne remplissait pas le critère des notifications SMS : il fallait ERPBAT en ligne." },
+    { t: "c", q: "Peut-on affirmer qu’un logiciel envoie des SMS si l’annexe ne le dit pas ?", r: "Non : on ne prête à un logiciel que les fonctions indiquées dans l’annexe", p: ["Oui : la plupart des logiciels de gestion le font aujourd’hui", "Oui, si c’est un logiciel en ligne : ils ont tous cette fonction", "Oui, si son prix est élevé : les logiciels chers font tout"], e: "Le correcteur vérifie avec l’annexe : une fonction qui n’y est pas écrite n’existe pas pour lui." },
     { t: "c", q: "Quel est un inconvénient d’un logiciel en ligne (SaaS) ?", r: "Il faut une connexion Internet et on dépend de l’éditeur", p: ["On ne peut pas y accéder à distance", "Il faut installer les mises à jour soi-même", "Il ne fonctionne que sur un seul ordinateur"], e: "Ses avantages : accès partout, mises à jour et sauvegardes incluses, paiement par abonnement." },
     { t: "c", q: "À quoi sert une GED ?", r: "À numériser, classer, retrouver et partager les documents de l’entreprise", p: ["À gérer la paie et les fiches de salaire de tous les employés", "À calculer automatiquement la TVA due sur chaque facture", "À créer des publicités pour les réseaux sociaux de l’entreprise"], e: "Gestion électronique des documents : devis, factures, contrats retrouvés en quelques secondes, avec des droits d’accès." },
     { t: "c", q: "Que signifie la règle de sauvegarde 3-2-1 ?", r: "3 copies, sur 2 supports différents, dont 1 hors de l’entreprise", p: ["3 sauvegardes par jour, 2 par semaine, 1 par mois", "3 mots de passe, 2 utilisateurs, 1 administrateur", "3 ordinateurs, 2 serveurs, 1 disque"], e: "Si l’entreprise brûle ou subit un rançongiciel, la copie extérieure sauve les données." },
@@ -1337,10 +1367,10 @@ const QUIZ = {
   /* ---------------- SFD · Communication ---------------- */
   "sfd-com": [
     { t: "c", q: "Que doit contenir la rubrique « À propos » d’une page Facebook d’entreprise ?", r: "La présentation exacte de l’entreprise : activité, atouts, coordonnées, horaires", p: ["L’exemple de l’annexe, recopié tel quel pour respecter la forme", "Les avis des clients et la note moyenne obtenue sur Google", "Les tarifs détaillés de tous les produits et services proposés"], e: "Uniquement des informations vraies de l’entreprise du sujet. Ne rien inventer." },
-    { t: "c", q: "Un courriel qui demande un avis Google doit contenir…", r: "Un remerciement, l’utilité de l’avis, le lien direct vers la page d’avis", p: ["Seulement « N’hésitez pas à nous laisser un commentaire »", "La facture recopiée dans le message", "Une promotion obligatoire"], e: "Le corrigé de ton BTS blanc : la demande « reste générale, ne mentionne pas Google et ne comporte pas le lien direct »." },
+    { t: "c", q: "Un courriel qui demande un avis Google doit contenir…", r: "Un remerciement, l’utilité de l’avis, le lien direct vers la page d’avis", p: ["Seulement « N’hésitez pas à nous laisser un commentaire »", "La facture recopiée dans le message", "Une promotion obligatoire"], e: "Le corrigé de ton BTS blanc : « La demande d’avis reste toutefois générale : elle ne mentionne pas Google et ne comporte pas le lien direct à compléter. »" },
     { t: "c", q: "Qu’est-ce que l’e-réputation ?", r: "L’image de l’entreprise sur Internet : avis, commentaires, réseaux sociaux", p: ["Le classement de l’entreprise à la Bourse de Paris", "Le nombre d’abonnés de l’entreprise sur les réseaux sociaux", "Le logo et la charte graphique de l’entreprise sur son site"], e: "Elle influence les futurs clients : un avis Google compte souvent plus qu’une publicité." },
     { t: "c", q: "Un client laisse un avis négatif. Quelle réponse est la bonne ?", r: "Remercier, reconnaître le problème, proposer une solution, inviter à poursuivre en privé", p: ["Supprimer l’avis au plus vite pour protéger l’image de l’entreprise", "Expliquer en détail, point par point, pourquoi le client a tort", "Ne pas répondre : une réponse attirerait l’attention sur l’avis"], e: "Une réponse calme et utile rassure les futurs clients qui la lisent." },
-    { t: "c", q: "Quelle formule d’appel convient dans un courriel à un client ?", r: "Bonjour Monsieur Dubois,", p: ["Salut,", "Coucou M. Dubois !", "Yo"], e: "Courtois et simple. La formule de politesse finale : « Bien cordialement, »." },
+    { t: "c", q: "Quelle formule d’appel convient dans un courriel à un client ?", r: "Bonjour Monsieur Dubois,", p: ["Cher Dubois,", "Bonjour Claude,", "Monsieur Dubois Claude,"], e: "Courtois et simple. La formule de politesse finale : « Bien cordialement, »." },
     { t: "c", q: "Le courriel accompagne une facture. Que faut-il écrire ?", r: "Que la facture est en pièce jointe, avec son numéro", p: ["Le détail de chaque ligne de la facture", "Rien : la pièce jointe suffit", "Le RIB du client"], e: "« Veuillez trouver ci-joint la facture n° 2713 relative à… »." },
     { t: "c", q: "Une publication sur un réseau social doit être…", r: "Courte, accrocheuse, adaptée à la cible, avec un visuel", p: ["Aussi longue et détaillée qu’une note de service", "Écrite comme une lettre recommandée, très formelle", "Identique à celle d’un concurrent qui marche bien"], e: "Chaque support a ses codes : le message s’adapte." },
     { t: "c", q: "Qui signe un document rédigé dans un sujet de BTS ?", r: "La fonction donnée dans le sujet (assistant(e) de gestion), jamais ton vrai nom", p: ["Ton nom et ton prénom, pour que le correcteur te reconnaisse", "Le nom de ton lycée et de ta classe, en bas à droite", "Personne : un document professionnel ne se signe jamais"], e: "L’anonymat des copies est obligatoire à l’examen." }
@@ -1375,7 +1405,7 @@ const QUIZ = {
     { t: "c", q: "Durée maximale de la période d’essai d’un CDI pour un employé ?", r: "2 mois", p: ["1 mois", "3 mois", "4 mois"], e: "2 mois pour les ouvriers et employés, 3 pour les agents de maîtrise et techniciens, 4 pour les cadres (renouvelable une fois si prévu)." },
     { t: "c", q: "Quelle procédure est obligatoire avant un licenciement pour motif personnel ?", r: "Convoquer le salarié à un entretien préalable", p: ["Prévenir l’inspection du travail", "Obtenir l’accord du salarié", "Aucune, une lettre suffit"], e: "Convocation, entretien, puis lettre de licenciement motivée. Sans entretien, la procédure est irrégulière." },
     { t: "c", q: "Que faut-il pour qu’un licenciement pour motif personnel soit justifié ?", r: "Une cause réelle et sérieuse", p: ["L’accord du salarié", "Une faute grave, toujours", "Un an d’ancienneté"], e: "Réelle (des faits vérifiables), sérieuse (assez importante pour justifier le licenciement)." },
-    { t: "c", q: "Un salarié licencié pour faute grave a droit…", r: "À ni préavis ni indemnité de licenciement", p: ["À une indemnité doublée", "À 3 mois de préavis", "À une rupture conventionnelle"], e: "La faute grave rend impossible son maintien dans l’entreprise. Il garde ses congés payés acquis." },
+    { t: "c", q: "Un salarié licencié pour faute grave…", r: "N’a droit ni au préavis ni à l’indemnité de licenciement", p: ["A droit à une indemnité de licenciement doublée", "A droit à 3 mois de préavis payé", "A droit à une rupture conventionnelle"], e: "La faute grave rend impossible son maintien dans l’entreprise. Il garde ses congés payés acquis." },
     { t: "c", q: "Combien de jours pour se rétracter après la signature d’une rupture conventionnelle ?", r: "15 jours calendaires", p: ["7 jours", "14 jours ouvrés", "1 mois"], e: "Puis la convention doit être homologuée par l’administration." },
     { t: "c", q: "Quand un CDD est-il possible ?", r: "Pour une tâche précise et temporaire : remplacement, surcroît d’activité, saison", p: ["Pour n’importe quel emploi permanent, si le salarié est d’accord", "Seulement pour les cadres et les agents de maîtrise de l’entreprise", "Quand l’employeur le préfère, pour pouvoir rompre le contrat plus facilement"], e: "Le CDD ne peut pas pourvoir durablement un emploi permanent. L’écrit est obligatoire." },
     { t: "c", q: "Une démission doit être…", r: "Claire et non équivoque", p: ["Toujours écrite en recommandé", "Acceptée par l’employeur", "Précédée d’un entretien"], e: "Le salarié doit vouloir rompre, sans ambiguïté. Il respecte en principe un préavis." },
@@ -1421,7 +1451,7 @@ const QUIZ = {
   /* ---------------- Anglais · Vocabulaire du travail ---------------- */
   "anglais-travail": [
     { t: "c", q: "« Well-being » veut dire…", r: "Le bien-être", p: ["Le bien-fait", "Le salaire", "La semaine"], e: "Employee well-being = le bien-être des salariés." },
-    { t: "c", q: "« Sick leave » veut dire…", r: "L’arrêt maladie", p: ["Le départ en vacances", "La démission", "Le malaise"], e: "Fewer sick leaves = moins d’arrêts maladie." },
+    { t: "c", q: "« Sick leave » veut dire…", r: "L’arrêt maladie", p: ["Le départ en vacances", "La démission", "Le malaise"], e: "Less sick leave = moins d’arrêts maladie (sick leave est indénombrable)." },
     { t: "c", q: "Comment dit-on « le télétravail » ?", r: "Remote work", p: ["Television work", "Distance job", "Far working"], e: "Ou working from home (WFH)." },
     { t: "c", q: "« Work-life balance » veut dire…", r: "L’équilibre entre vie professionnelle et vie privée", p: ["La balance commerciale entre deux pays", "Le salaire de base, sans les primes", "Le travail en équipe dans un bureau"], e: "Un argument fréquent pour la semaine de quatre jours." },
     { t: "c", q: "« To hire » veut dire…", r: "Embaucher", p: ["Licencier", "Monter", "Louer une maison"], e: "To fire = licencier. To retain staff = fidéliser le personnel." },
@@ -1434,7 +1464,7 @@ const QUIZ = {
 
   /* ---------------- Anglais · Franglais ---------------- */
   "anglais-franglais": [
-    { t: "c", q: "Comment dit-on « nous avons amélioré » ?", r: "We have improved", p: ["We have amelioried", "We have ameliorated the bien-être", "We have bettered"], e: "Improve = améliorer. « Amelioried » n’existe pas : c’est du franglais relevé dans ta copie." },
+    { t: "c", q: "Comment dit-on « nous avons amélioré » ?", r: "We have improved", p: ["We have amelioried", "We have ameliorated the bien-être", "We have ameliored"], e: "Improve = améliorer. « Amelioried » n’existe pas : c’est du franglais relevé dans ta copie." },
     { t: "c", q: "Comment dit-on « nous mettons à disposition des ordinateurs portables » ?", r: "We provide laptops", p: ["We put at disposition laptops", "We mise à disposition laptops", "We dispose laptops"], e: "To provide ou to make available. To dispose of = se débarrasser de !" },
     { t: "c", q: "« Actually » veut dire…", r: "En fait", p: ["Actuellement", "Activement", "Exactement"], e: "Faux ami : « actuellement » se dit currently ou at the moment." },
     { t: "c", q: "« Eventually » veut dire…", r: "Finalement", p: ["Éventuellement", "Évidemment", "Parfois"], e: "Faux ami : « éventuellement » se dit possibly." },
@@ -1575,7 +1605,7 @@ const DOCUMENTS = [
       ["Moyennes du secteur", "profitabilité 4 % · délai clients 45 jours"]
     ],
     champs: [
-      { id: "indep", label: "Indépendance financière (sans unité)", valeur: 0.6, tolerance: 0.005, formule: "Capitaux propres / ressources stables = 210 000 / 350 000" },
+      { id: "indep", label: "Indépendance financière (sans unité)", valeur: 0.6, tolerance: 0.005, sansUnite: true, formule: "Capitaux propres / ressources stables = 210 000 / 350 000" },
       { id: "profit", label: "Taux de profitabilité (en %)", valeur: 5, tolerance: 0.05, formule: "Résultat / CA HT × 100 = 24 000 / 480 000 × 100" },
       { id: "delai", label: "Délai clients (en jours)", valeur: 40, tolerance: 0.5, formule: "Créances clients TTC / CA TTC × 360 = 64 000 / 576 000 × 360" }
     ],
@@ -1802,7 +1832,7 @@ const DOCUMENTS = [
       "Une formule de fin et une signature (Kind regards, Dylan Robinson, Coach)",
       "Aucun mot français ; verbes corrects"
     ],
-    corrige: "Subject: New well-being measures\n\nDear all,\n\nI am writing to tell you about the new measures we are introducing to improve your well-being at work.\n\nFirst, every employee will receive a laptop, and you will be able to work in a flexible workspace. Every week, we will offer a cooking class and a sophrology session. We have also opened a break room with armchairs and sofas, where drinks are free. Finally, before the summer holidays, you will have the possibility to work a four-day week.\n\nWe hope these changes will help you feel better and find a good work-life balance. If you have any questions, please do not hesitate to contact me.\n\nKind regards,\n\nDylan Robinson\nCoach, Corporate Happiness"
+    corrige: "Subject: New well-being measures\n\nDear all,\n\nI am writing to tell you about the new measures we are introducing to improve your well-being at work.\n\nFirst, every employee will receive a laptop, and you will be able to work in a flexible workspace. Every week, we will offer a cooking class and a sophrology session. We have also opened a break room with armchairs and sofas, where drinks are free. Finally, before the summer holidays, you will be able to work a four-day week.\n\nWe hope these changes will help you feel better and find a good work-life balance. If you have any questions, please do not hesitate to contact me.\n\nKind regards,\n\nDylan Robinson\nCoach, Corporate Happiness"
   },
   {
     id: "cas-en-mail-gite", type: "anglais-mail", chap: "anglais-mail",
@@ -2655,14 +2685,19 @@ function difficulteMatiere(mat) {
   const moy = ns.reduce((s, n) => s + (Number(n.valeur) / (Number(n.sur) || 20)) * 20, 0) / ns.length;
   return clamp(1 + (10 - moy) / 10, 0.6, 1.9);
 }
-// un DS ou un BTS blanc dans les 4 jours : sa matière passe devant
+// Un DS dans les 7 jours (elle travaille 3 soirs par semaine) : sa matière passe en premier,
+// pour la mission comme pour le reste de la séance. Le plus proche l’emporte.
 const MOTS_MATIERE = { sfd: /\bsfd\b|bloc\s*4|soutenir le fonctionnement/i, cejm: /\bcejm\b|[ée]conomi|juridique|droit|management/i, cge: /\bcge\b|culture g[ée]n[ée]rale/i, anglais: /anglais|english|\blv\b/i };
-function dsProche(mat) {
-  const auj = todayKey(), lim = addDays(auj, 4);
-  return (S.config.echeances || []).some((e) => e && e.date >= auj && e.date <= lim && (e.mat === mat || (!e.mat && MOTS_MATIERE[mat] && MOTS_MATIERE[mat].test(e.titre || ""))));
+const matiereEcheance = (e) => (e.mat && MATIERES[e.mat] ? e.mat : Object.keys(MOTS_MATIERE).find((m) => MOTS_MATIERE[m].test(e.titre || "")) || null);
+function matiereDSProche() {
+  const auj = todayKey(), lim = addDays(auj, 7);
+  const proches = (S.config.echeances || []).filter((e) => e && /^\d{4}-\d{2}-\d{2}$/.test(e.date || "") && e.date >= auj && e.date <= lim)
+    .map((e) => ({ date: e.date, mat: matiereEcheance(e) })).filter((e) => e.mat && epreuveActive(e.mat)).sort((a, b) => a.date.localeCompare(b.date));
+  return proches.length ? proches[0].mat : null;
 }
+const dsProche = (mat) => matiereDSProche() === mat;
 function poidsMatiere(mat) {
-  return (POIDS_BASE[mat] ?? 0.3) * difficulteMatiere(mat) * (dsProche(mat) ? 1.8 : 1);
+  return (POIDS_BASE[mat] ?? 0.3) * difficulteMatiere(mat) * (dsProche(mat) ? 3 : 1);
 }
 function classementChapitres() {
   const auj = todayKey(); const derMat = derniereMatiere();
@@ -2772,8 +2807,10 @@ function planSeance(nb, opts) {
   nb = nb || nbBlocsDuJour();
   opts = opts || {};
   const classes = classementChapitres();
-  const X = classes[0] || null;
-  const Y = (X && classes.find((c) => c.mat !== X.mat)) || classes[1] || X;
+  const dsMat = matiereDSProche();
+  // avant un DS : toute la séance sur sa matière (ses deux chapitres les plus prioritaires)
+  const X = (dsMat && classes.find((c) => c.mat === dsMat)) || classes[0] || null;
+  const Y = (dsMat && X && classes.find((c) => c.mat === dsMat && c.id !== X.id)) || (X && classes.find((c) => c.mat !== X.mat)) || classes[1] || X;
   const rev = (ch) => [ch.id, ...classementMat(ch.mat).filter((c) => c.id !== ch.id).slice(0, 2).map((c) => c.id)];
   const bloc = (role, ch, file) => ({ role, mat: ch.mat, chap: ch.id, file, revisions: rev(ch), titre: `${MATIERES[ch.mat].nom} · ${ROLES_BLOC[role].nom}` });
   const cartes = (ch) => bloc("cartes", ch, [["dues"], ["cartes", ch.id]]);
@@ -3032,7 +3069,7 @@ function actQuiz(zone, p, ctx) {
     vider(zone).append(chargement("Claude prépare 6 questions…"));
     const deja = cartesDuChap(ch.id).map((c) => c.recto).join(" ; ");
     const prompt = `Tu es professeur de ${MATIERES[ch.mat].long} en 2e année de BTS Gestion de la PME en France (session 2027). Crée un quiz de 6 questions à choix multiple sur le chapitre « ${ch.titre} ». Notions du cours à couvrir en priorité : ${deja}.
-Règles : niveau bac, conforme au programme officiel, une seule bonne réponse par question, 4 propositions très proches les unes des autres (dates voisines, acteurs du même camp, notions qui se ressemblent) et de longueur comparable, une explication de 1 à 2 phrases. Tutoie l’élève dans les explications. Pas de question piège sur des détails hors programme.
+Règles : niveau BTS, conforme au référentiel officiel, une seule bonne réponse par question, 4 propositions très proches les unes des autres (chiffres voisins, formules ou notions qui se ressemblent, articles de loi proches) et de longueur comparable, une explication de 1 à 2 phrases. Tutoie l’élève dans les explications. Pas de question piège sur des détails hors programme.
 Réponds uniquement avec un objet JSON valide de la forme : {"questions":[{"q":"...","choix":["...","...","...","..."],"bonne":0,"explication":"..."}]}`;
     try {
       const r = await demanderJSON(prompt);
@@ -3249,7 +3286,7 @@ function actExercice(zone, p, ctx) {
     const autres = CHAPITRES.filter((c) => c.mat === ch.mat && c.id !== ch.id && c.bac).flatMap((c) => c.sujets.filter((s) => s.type === x.sujetType).map((s) => ({ ...s, chap: c.id })));
     const genererIA = async () => {
       vider(zone).append(chargement("Claude choisit un sujet…"));
-      const prompt = `Tu es professeur de ${MATIERES[ch.mat].long} en 2e année de BTS Gestion de la PME (session 2027, référentiel officiel français). Propose UN sujet de type « ${x.nom} » sur le chapitre « ${ch.titre} », dans le style des sujets du bac, différent de : ${banque.map((s) => s.texte).join(" / ") || "aucun"}.
+      const prompt = `Tu es professeur de ${MATIERES[ch.mat].long} en 2e année de BTS Gestion de la PME (session 2027, référentiel officiel français). Propose UN sujet de type « ${x.nom} » sur le chapitre « ${ch.titre} », dans le style des sujets du BTS, différent de : ${banque.map((s) => s.texte).join(" / ") || "aucun"}.
 Donne aussi 3 à 5 attendus précis (ce qu’un correcteur veut voir).
 Réponds uniquement avec un objet JSON valide : {"sujet":"...","attendus":["...","..."]}`;
       try {
@@ -3463,7 +3500,7 @@ const NIVEAUX_EXPLIQUE = ["À côté", "Partiel", "Bien", "Parfait"];
 
 /* ---------- Minuteur concentration ---------- */
 function actMinuteur(zone, p, ctx) {
-  let duree = p.duree || RYTHME_COURT.bloc, mat = p.mat && MATIERES[p.mat] ? p.mat : "hggsp", libelle = "";
+  let duree = p.duree || RYTHME_COURT.bloc, mat = p.mat && MATIERES[p.mat] ? p.mat : "sfd", libelle = "";
   let verrou = null, inter = null;
   const reglage = () => {
     vider(zone).append(
@@ -3471,7 +3508,7 @@ function actMinuteur(zone, p, ctx) {
       h("label", { class: "champ" }, "Durée"),
       choixUnique([[RYTHME_COURT.bloc, `${RYTHME_COURT.bloc} min`], [15, "15 min"], [25, "25 min"], [45, "45 min"]], duree, (v) => { duree = Number(v); }),
       h("label", { class: "champ" }, "Matière", h("select", { id: "min-mat", onchange: (e) => { mat = e.target.value; } }, Object.values(MATIERES).map((m) => h("option", { value: m.id, selected: m.id === mat }, m.long)))),
-      h("label", { class: "champ" }, "Sur quoi tu travailles ?", h("input", { type: "text", id: "min-lib", placeholder: "ex. fiche sur le patrimoine", oninput: (e) => { libelle = e.target.value; } })),
+      h("label", { class: "champ" }, "Sur quoi tu travailles ?", h("input", { type: "text", id: "min-lib", placeholder: "ex. fiche sur le BFR", oninput: (e) => { libelle = e.target.value; } })),
       bandeau("info", "Si l’écran se met en veille, le chrono se met en pause. À ton retour, l’appli te demande si tu travaillais : réponds honnêtement."),
       h("button", { class: "btn grand primaire", type: "button", onclick: lancer }, icone("lecture"), "Lancer le chrono"));
   };
@@ -3552,7 +3589,7 @@ function enregistrerSeance({ etapes, minutes, chrono, concentration, commentaire
   const id = uid();
   Store.ecrire("sessions", id, {
     date: dateKey(new Date(chrono.debut)), debut: chrono.debut, fin: Date.now(), minutes, objectif: objectifDuJour(dateKey(new Date(chrono.debut))),
-    etapes: etapes.map((e) => ({ type: e.type, chap: e.chap || null, mat: e.mat || (e.chap && CHAP[e.chap] ? CHAP[e.chap].mat : null), resume: e.resume || "", note: e.note ?? null })),
+    etapes: etapes.map((e) => ({ type: e.type, chap: e.chap || null, mat: e.mat || (e.chap && CHAP[e.chap] ? CHAP[e.chap].mat : null), resume: e.resume || "", note: e.note ?? null, n: e.n ?? null, ok: e.ok ?? null })),
     sorties: chrono.sorties, decroches: chrono.decroches, concentration: concentration ?? null, commentaire: commentaire || "", origine
   });
   return id;
@@ -3617,7 +3654,8 @@ function afficherFin(zone, minutes, resume, fermer) {
    se termine ou si l’appli est fermée.
    ============================================================ */
 const PROGRAMME_DEBUT = "2026-12-08"; // remplacé par le jour du premier lancement
-const CYCLE_MISSIONS = ["calcul", "redaction", "quiz", "anglais", "processus", "cejm"];
+// les missions de chaque matière (la CGE passe par le quiz du soir et les exercices type BTS)
+const TYPES_PAR_MATIERE = { sfd: ["calcul", "redaction", "processus"], cejm: ["cejm"], anglais: ["anglais"] };
 const MISSIONS = {
   calcul: { nom: "Calculs financiers", court: "Calculs", ico: "quiz", mat: "sfd", blocs: 1, minutes: 24, detail: "des calculs vérifiés tout de suite, puis ce qu’ils montrent" },
   redaction: { nom: "Écrit professionnel", court: "Rédaction", ico: "stylo", mat: "sfd", blocs: 1, minutes: 24, detail: "lire la consigne, rédiger, puis le corrigé" },
@@ -3643,9 +3681,43 @@ const idMission = (n) => "mission." + n;
 const docMission = (n) => S.progres.get(idMission(n)) || null;
 const missionsFaites = () => [...S.progres.values()].filter((p) => p && p.mission && p.fait).sort((a, b) => a.n - b.n);
 function prochaineMissionN() { let n = 0; while ((docMission(n) || {}).fait) n++; return n; }
+/* La mission de chaque soir suit ses besoins, pas un cycle fixe :
+   1 · un quiz à pièges + erreurs toutes les six missions ;
+   2 · un DS dans les 7 jours : une mission de sa matière (la CGE : le quiz, sur son chapitre) ;
+   3 · sinon, la matière la plus en retard sur sa part, calculée avec son coefficient et ses
+       dernières notes (poidsMatiere), sur les six dernières missions ;
+   4 · dans la SFD, le type le moins récent : calculs, rédaction, système d’information.
+   Une mission déjà ouverte garde son type ; les soirs à venir sont simulés dans l’ordre. */
+function choisirTypeMission(hist, n) {
+  const actives = Object.keys(TYPES_PAR_MATIERE).filter((m) => epreuveActive(m));
+  if (!actives.length || n % 6 === 2) return "quiz";
+  const ds = matiereDSProche();
+  let mat = ds && actives.includes(ds) ? ds : null;
+  if (ds && !mat) return "quiz";
+  if (!mat) {
+    const recents = hist.slice(-6).filter((t) => t && t !== "quiz" && MISSIONS[t]).map((t) => MISSIONS[t].mat);
+    const poids = Object.fromEntries(actives.map((m) => [m, poidsMatiere(m)]));
+    const total = actives.reduce((s, m) => s + poids[m], 0) || 1;
+    // jamais trois missions de suite dans la même matière (hors semaine de DS) : on varie les cas
+    const deux = recents.slice(-2), serie = deux.length === 2 && deux[0] === deux[1] ? deux[0] : null;
+    let ecartMax = -Infinity;
+    for (const m of actives) {
+      const ecart = (poids[m] / total) * (recents.length + 1) - recents.filter((x) => x === m).length - (m === serie ? 1 : 0);
+      if (ecart > ecartMax + 1e-9) { ecartMax = ecart; mat = m; }
+    }
+  }
+  const dernier = (t) => hist.lastIndexOf(t);
+  return TYPES_PAR_MATIERE[mat].slice().sort((a, b) => dernier(a) - dernier(b))[0];
+}
 function typeMission(n) {
-  const t = CYCLE_MISSIONS[n % CYCLE_MISSIONS.length];
-  return epreuveActive(MISSIONS[t].mat) ? t : "quiz";
+  const d = docMission(n);
+  if (d && d.type && MISSIONS[d.type]) return d.type;
+  const hist = [];
+  for (let k = 0; k < n; k++) {
+    const dk = docMission(k);
+    hist.push(dk && dk.type && MISSIONS[dk.type] ? dk.type : choisirTypeMission(hist, k));
+  }
+  return choisirTypeMission(hist, n);
 }
 const missionFaiteLe = (d) => missionsFaites().find((p) => p.date === d) || null;
 
@@ -3686,8 +3758,10 @@ function choisirContenu(n, type) {
   const types = TYPES_DE_CAS[type];
   if (!types) return {};
   let candidats = DOCUMENTS.filter((d) => types.includes(d.type) && CHAP[d.chap] && epreuveActive(CHAP[d.chap].mat));
-  if (type === "anglais") { // en anglais, on alterne compte rendu et e-mail
-    const voulu = Math.floor(n / CYCLE_MISSIONS.length) % 2 === 0 ? "anglais-cr" : "anglais-mail";
+  if (type === "anglais") { // en anglais, on alterne : compte rendu, puis e-mail (le moins récent des deux)
+    const u = dejaUtilises("doc");
+    const derniere = (t) => DOCUMENTS.filter((d) => d.type === t).reduce((m, d) => ((u.get(d.id) || "") > m ? u.get(d.id) : m), "");
+    const voulu = derniere("anglais-cr") <= derniere("anglais-mail") ? "anglais-cr" : "anglais-mail";
     if (candidats.some((d) => d.type === voulu)) candidats = candidats.filter((d) => d.type === voulu);
   }
   const rang = new Map(classementChapitres().map((c, i) => [c.id, i]));
@@ -3936,7 +4010,7 @@ function actMission(zone, p, ctx) {
       return h("div", { class: "carte" }, h("p", null, h("b", null, v.q)), h("div", { class: "pile" }, ...boutons), msg);
     });
     vider(zone).append(entete(affichage, 0), consigneCas(), blocCas(true),
-      bandeau("info", "Avant d’écrire, vérifie ta lecture de la consigne : c’est là que partent le plus de points."), ...cartesV, suite);
+      bandeau("info", "Avant d’écrire, vérifie ta lecture de la consigne : dans ton BTS blanc, une rubrique écrite pour l’entreprise de l’exemple a valu 0 sur 18."), ...cartesV, suite);
   };
 
   // 2 · La correction : par Claude si possible, sinon le corrigé et la grille
@@ -4071,8 +4145,11 @@ Réponds uniquement avec un objet JSON valide : {"note":12,"points_forts":["..."
       if (vide) { toast("Calcule chaque indicateur avant de vérifier."); vide.inp.focus(); return; }
       const justes = [];
       for (const x of champs) {
-        const v = lireNombre(R[x.c.id]);
-        if (Math.abs(v - x.c.valeur) <= (x.c.tolerance ?? 1)) justes.push(x.c.id);
+        const brut = String(R[x.c.id] || "").trim(), v = lireNombre(brut);
+        // un ratio sans unité écrit avec « % » ou « € » est faux, même si le nombre est bon (l’erreur du « 0,74 % »)
+        const uniteEnTrop = x.c.sansUnite && /[%€]/.test(brut);
+        if (!uniteEnTrop && Math.abs(v - x.c.valeur) <= (x.c.tolerance ?? 1)) justes.push(x.c.id);
+        else if (uniteEnTrop) ajouterErreur({ mat, chap, type: "formule", description: `${doc.titre} : ${x.c.label} écrit « ${brut} » : ce ratio s’écrit sans unité`, aRetenir: `Un ratio comme celui-ci s’écrit sans unité : ${fmtNombre(x.c.valeur)}, pas ${fmtNombre(x.c.valeur)} %.`, source: "mission" });
         else ajouterErreur({ mat, chap, type: "formule", description: `${doc.titre} : ${x.c.label} = ${fmtNombre(v)} au lieu de ${fmtNombre(x.c.valeur)}`, aRetenir: x.c.formule, source: "mission" });
       }
       etat.calc = { verifie: true, justes };
@@ -4089,7 +4166,7 @@ Réponds uniquement avec un objet JSON valide : {"note":12,"points_forts":["..."
   /* ---- Quiz à pièges + erreurs ---- */
   const quizSeq = () => {
     if (!etat.sous) {
-      const chapQ = (classementChapitres()[0] || {}).id;
+      const chapQ = ((matiereDSProche() && classementMat(matiereDSProche())[0]) || classementChapitres()[0] || {}).id;
       etat.sous = [];
       if (erreursNonRelues().length) etat.sous.push({ type: "erreurs", titre: "Relire tes erreurs", p: { obligatoire: true } });
       if (questionsRatees().length >= 3) etat.sous.push({ type: "quiz", titre: "Les questions que tu as ratées", p: { chap: chapQ, ratees: true, direct: true } });
@@ -4594,7 +4671,7 @@ function lancerSoiree(opts) {
       date: etat.date, debut: etat.debut, fin: Date.now(), minutes, objectif: objectifDuJour(etat.date),
       format: "blocs", blocs: { prevus: etat.plan.nb, faits: etat.msBlocs.length, bonus: etat.bonus },
       pauses: etat.pauses, pauseDepassee: somme(etat.pauses.map((x) => x.depasse || 0)),
-      etapes: etat.resultats.map((e) => ({ type: e.type, chap: e.chap || null, mat: e.mat || (e.chap && CHAP[e.chap] ? CHAP[e.chap].mat : null), resume: e.resume || "", note: e.note ?? null, bloc: e.bloc || null })),
+      etapes: etat.resultats.map((e) => ({ type: e.type, chap: e.chap || null, mat: e.mat || (e.chap && CHAP[e.chap] ? CHAP[e.chap].mat : null), resume: e.resume || "", note: e.note ?? null, n: e.n ?? null, ok: e.ok ?? null, bloc: e.bloc || null })),
       sorties: chrono.sorties, decroches: chrono.decroches,
       concentration: extra && "concentration" in extra ? extra.concentration : (avant.concentration ?? null),
       commentaire: extra && "commentaire" in extra ? extra.commentaire : (avant.commentaire || ""),
@@ -5327,7 +5404,7 @@ function formCarte(chapId, apres) {
 }
 function formNote(existante) {
   ouvrirFeuille({ titre: existante ? "Modifier la note" : "Ajouter une note", construire: (f) => {
-    const n = Object.assign({ date: todayKey(), mat: "hggsp", valeur: "", sur: 20, coef: 1, type: "DS", commentaire: "" }, existante || {});
+    const n = Object.assign({ date: todayKey(), mat: "sfd", valeur: "", sur: 20, coef: 1, type: "DS", commentaire: "" }, existante || {});
     f.corps.append(
       h("label", { class: "champ" }, "Matière", h("select", { id: "n-mat", onchange: (e) => { n.mat = e.target.value; } }, MATIERES_NOTES().map(([k, lab]) => h("option", { value: k, selected: k === n.mat }, lab)))),
       h("div", { class: "rangee etire" },
@@ -5351,7 +5428,7 @@ function formNote(existante) {
 }
 function formErreur() {
   ouvrirFeuille({ titre: "Noter une erreur", construire: (f) => {
-    const e = { mat: "hggsp", chap: "", type: "cours", description: "", aRetenir: "" };
+    const e = { mat: "sfd", chap: "", type: "cours", description: "", aRetenir: "" };
     const selChap = h("select", { id: "e-chap", onchange: (ev) => { e.chap = ev.target.value; } });
     const majChaps = () => { vider(selChap).append(h("option", { value: "" }, "— Aucun en particulier —"), ...CHAPITRES.filter((c) => c.mat === e.mat).map((c) => h("option", { value: c.id }, c.court))); e.chap = ""; };
     majChaps();
@@ -5360,8 +5437,8 @@ function formErreur() {
       h("label", { class: "champ" }, "Matière", h("select", { id: "e-mat", onchange: (ev) => { e.mat = ev.target.value; majChaps(); } }, Object.values(MATIERES).map((m) => h("option", { value: m.id }, m.long)))),
       h("label", { class: "champ" }, "Chapitre", selChap),
       h("label", { class: "champ" }, "Type d’erreur", h("select", { id: "e-type", onchange: (ev) => { e.type = ev.target.value; } }, ERREUR_TYPES.map((t) => h("option", { value: t.id }, t.nom)))),
-      h("label", { class: "champ" }, "Ce qui n’allait pas", h("textarea", { id: "e-desc", style: "min-height:90px", placeholder: "ex. J’ai confondu patrimoine matériel et immatériel", oninput: (ev) => { e.description = ev.target.value; } })),
-      h("label", { class: "champ" }, "Ce que je dois retenir", h("textarea", { id: "e-ret", style: "min-height:90px", placeholder: "ex. Matériel = monuments, objets ; immatériel = savoir-faire, traditions (convention de l’UNESCO de 2003)", oninput: (ev) => { e.aRetenir = ev.target.value; } })),
+      h("label", { class: "champ" }, "Ce qui n’allait pas", h("textarea", { id: "e-desc", style: "min-height:90px", placeholder: "ex. J’ai confondu le FRNG et le BFR", oninput: (ev) => { e.description = ev.target.value; } })),
+      h("label", { class: "champ" }, "Ce que je dois retenir", h("textarea", { id: "e-ret", style: "min-height:90px", placeholder: "ex. FRNG = ressources stables − emplois stables ; BFR = actif circulant − passif circulant (hors trésorerie)", oninput: (ev) => { e.aRetenir = ev.target.value; } })),
       h("button", { class: "btn grand primaire", type: "button", onclick: () => {
         if (!e.description.trim()) { toast("Décris l’erreur en une phrase."); return; }
         ajouterErreur({ ...e, description: e.description.trim(), aRetenir: e.aRetenir.trim(), chap: e.chap || null });
@@ -5379,6 +5456,241 @@ function formMot() {
         h("button", { class: "btn grand primaire", type: "button", onclick: () => { majConfig({ mot: { texte: texte.trim().slice(0, 600), date: todayKey() } }); f.fermer(true); } }, "Publier le mot"),
         S.config.mot.texte ? h("button", { class: "btn danger", type: "button", onclick: () => { majConfig({ mot: { texte: "", date: null } }); f.fermer(true); } }, "Effacer le mot") : null));
   } });
+}
+
+/* ============================================================
+   BILAN DE LA SEMAINE : un évaluateur par domaine (en haut de Progrès)
+   Huit lignes : les 4 thèmes de HGGSP à l’écrit, la philo, la méthode, le sérieux (soirs complets)
+   et la concentration (sorties de l’appli pendant les sprints) : deux lignes, pour qu’un recul
+   de l’un ne se cache pas derrière un progrès de l’autre.
+   Chaque ligne compare les 7 derniers jours aux 7 jours d’avant, avec une flèche
+   seulement si l’écart compte vraiment : plus de 5 points, et plus grand que le hasard
+   des questions tombées (sinon « ≈ à confirmer »).
+   - Connaissances : % de bonnes réponses aux quiz et aux cartes (chaque séance garde ses scores).
+   - Méthode : note estimée des missions corrigées, et critères du corrigé réussis.
+   - Sérieux : soirs complets (tous les sprints + la mission), temps, pauses.
+   - Concentration : sorties de l’appli par séance du soir (moins il y en a, mieux c’est).
+   Aujourd’hui ne compte qu’une fois fini (séance validée, mission faite) : sinon, à 18 h,
+   la journée pas encore travaillée ferait croire à un recul.
+   L’acquis (part des questions et cartes sûres) est photographié chaque jour de travail :
+   il montre, en détail, ce qui reste vraiment d’une semaine à l’autre.
+   ============================================================ */
+const THEMES_BAC = [["t2", "Guerre et paix"], ["t4", "Patrimoine"], ["t5", "Environnement"], ["t6", "Connaissance"]];
+const DOMAINES_SAVOIR = [...THEMES_BAC.map(([k]) => k), "philo"];
+const MIN_REPONSES = 10; // en dessous, une comparaison de pourcentages ne veut rien dire
+const domaineDe = (chapId) => {
+  const c = chapId && CHAP[chapId];
+  if (!c) return null;
+  if (c.mat === "philo") return "philo";
+  const m = /^hg-(t\d)/.exec(chapId);
+  return c.mat === "hggsp" && c.bac && m ? m[1] : null;
+};
+const nomDomaine = (d) => d === "philo" ? "Philo" : `${d.toUpperCase()} · ${(THEMES_BAC.find(([k]) => k === d) || [d, d])[1]}`;
+
+// le score d’une étape de séance : champs n/ok (depuis le 7 déc.), sinon relu dans le résumé (« Quiz 9/10 », « 12 cartes · 9 sues »)
+function scoreEtape(e) {
+  if ((e.type === "quiz" || e.type === "cartes") && e.n != null && e.ok != null) return { n: e.n, ok: e.ok };
+  const r = e.resume || "";
+  let m;
+  if (e.type === "quiz" && (m = /Quiz (\d+)\/(\d+)/.exec(r))) return { ok: +m[1], n: +m[2] };
+  if (e.type === "cartes" && (m = /(\d+) cartes? · (\d+) sues?/.exec(r))) return { n: +m[1], ok: +m[2] };
+  return null;
+}
+const fenetreBilan = (k, auj) => ({ du: addDays(auj, -6 - 7 * k), au: addDays(auj, -7 * k) });
+const dansFenetre = (d, f) => !!d && d >= f.du && d <= f.au;
+
+/* Tout ce qui s’est passé dans une fenêtre de 7 jours */
+function chiffresFenetre(f, mpj, auj) {
+  const dom = new Map(DOMAINES_SAVOIR.map((d) => [d, { n: 0, ok: 0, chaps: new Map(), jours: new Set(), expl: 0 }]));
+  let sorties = 0, seances = 0, passees = 0, depassees = 0, perdu = 0, sansSortie = 0;
+  const parSoir = new Map(); // date → sorties des séances du soir
+  for (const s of S.sessions.values()) {
+    if (!dansFenetre(s.date, f)) continue;
+    if (s.origine === "soiree") { seances++; sorties += s.sorties || 0; parSoir.set(s.date, (parSoir.get(s.date) || 0) + (s.sorties || 0)); }
+    for (const p of s.pauses || []) if (p.depasse > 0) { depassees++; perdu += p.depasse; }
+    for (const e of s.etapes || []) {
+      if (e.resume === "Activité passée") { passees++; continue; }
+      const d = domaineDe(e.chap);
+      if (!d) continue;
+      const x = dom.get(d);
+      if (e.type === "explique") { const m = /(\d+) notions? expliquée/.exec(e.resume || ""); if (m) { x.expl += +m[1]; x.jours.add(s.date); } continue; }
+      const sc = scoreEtape(e);
+      if (!sc || !sc.n) continue;
+      x.n += sc.n; x.ok += sc.ok; x.jours.add(s.date);
+      const c = x.chaps.get(e.chap) || { n: 0, ok: 0 };
+      c.n += sc.n; c.ok += sc.ok; x.chaps.set(e.chap, c);
+    }
+  }
+  for (const n of parSoir.values()) if (!n) sansSortie++;
+  const pire = [...parSoir.entries()].sort((a, b) => b[1] - a[1])[0] || null;
+  // sérieux : les soirs comptent à partir du premier jour de travail ; aujourd’hui seulement s’il est validé
+  const debut = premierJourTravail();
+  let jours = 0, soirs = 0, minutes = 0;
+  for (let d = f.du; d <= f.au; d = addDays(d, 1)) {
+    if (d < debut || d > auj) continue;
+    const ok = jourValide(d, mpj);
+    if (d === auj && !ok) continue;
+    jours++; minutes += mpj.get(d) || 0;
+    if (ok) soirs++;
+  }
+  // méthode : les missions corrigées (note estimée et critères), et les missions faites sur celles prévues
+  const corrigees = [...S.exercices.values()].filter((x) => x && x.source === "mission" && dansFenetre(x.date, f)).sort((a, b) => (a.date < b.date ? -1 : 1));
+  let prevues = 0, faites = 0;
+  const debutM = debutProgramme();
+  for (let d = f.du; d <= f.au; d = addDays(d, 1)) {
+    if (d < debutM || d > auj || estDimanche(d)) continue;
+    const faite = !!missionFaiteLe(d);
+    if (d === auj && !faite) continue; // la mission du jour n’est pas « ratée » avant la fin de la soirée
+    prevues++; if (faite) faites++;
+  }
+  return { dom, sorties, seances, sansSortie, pire, passees, depassees, perdu, jours, soirs, minutes, corrigees, prevues, faites };
+}
+
+/* Connaissances : la flèche seulement si l’écart dépasse 5 points ET le hasard des questions tombées
+   (test de deux proportions, environ 80 % de confiance) ; sinon « à confirmer ». */
+function tendanceProportion(x0, x1) {
+  const v0 = x0.n ? x0.ok / x0.n : null, v1 = x1.n ? x1.ok / x1.n : null;
+  if (v0 == null && v1 == null) return { etat: "vide" };
+  if (v0 == null) return { etat: "arret" };
+  if (v1 == null) return { etat: "nouveau" };
+  if (x0.n < MIN_REPONSES || x1.n < MIN_REPONSES) return { etat: "nouveau", peu: true };
+  const d = Math.round((v0 - v1) * 1e6) / 1e6;
+  if (Math.abs(d) <= 0.05) return { etat: "stable", d };
+  const p = (x0.ok + x1.ok) / (x0.n + x1.n), se = Math.sqrt(p * (1 - p) * (1 / x0.n + 1 / x1.n));
+  return { etat: !se || Math.abs(d / se) < 1.28 ? "confirmer" : d > 0 ? "monte" : "baisse", d };
+}
+/* Méthode et sérieux : la flèche si l’écart dépasse le seuil et si les deux semaines comptent */
+function tendance(v0, v1, seuil, comparable) {
+  if (v0 == null && v1 == null) return { etat: "vide" };
+  if (v0 == null) return { etat: "arret" };
+  if (v1 == null || !comparable) return { etat: "nouveau" };
+  const d = Math.round((v0 - v1) * 1e6) / 1e6; // 0,75 − 0,70 ne doit pas dépasser 0,05 par un arrondi de la machine
+  return { etat: d > seuil ? "monte" : d < -seuil ? "baisse" : "stable", d };
+}
+const ETATS_TENDANCE = {
+  monte: ["▲", "en progrès"], baisse: ["▼", "en recul"], stable: ["▶", "stable"], confirmer: ["≈", "à confirmer"],
+  nouveau: ["●", "nouveau"], arret: ["⏸", "à l’arrêt"], vide: ["–", "pas encore"]
+};
+
+/* L’acquis : part des questions et cartes sûres d’un domaine, et sa photo du jour */
+function acquisDomaine(d) {
+  let sur = 0, tot = 0;
+  for (const c of CHAPITRES) { if (domaineDe(c.id) !== d) continue; const sc = scoreChapitre(c.id); sur += sc.part * sc.total; tot += sc.total; }
+  return tot ? sur / tot : 0;
+}
+function noterAcquis() {
+  const auj = todayKey(), e = S.progres.get("historique") || {};
+  const photo = Object.fromEntries(DOMAINES_SAVOIR.map((d) => [d, Math.round(acquisDomaine(d) * 1000) / 1000]));
+  if (JSON.stringify((e.jours || {})[auj]) === JSON.stringify(photo)) return;
+  Store.ecrire("progres", "historique", { jours: Object.assign({}, e.jours, { [auj]: photo }) }, { travail: false });
+}
+function acquisIlYA7(d, auj) {
+  const jours = (S.progres.get("historique") || {}).jours || {};
+  const avant = Object.keys(jours).filter((k) => k <= addDays(auj, -7)).sort().pop();
+  return avant && jours[avant][d] != null ? { d: avant, v: jours[avant][d] } : null;
+}
+
+/* Les sept lignes du bilan */
+function bilanSemaine(auj) {
+  auj = auj || todayKey();
+  const mpj = minutesParJour();
+  const f0 = fenetreBilan(0, auj), f1 = fenetreBilan(1, auj);
+  const c0 = chiffresFenetre(f0, mpj, auj), c1 = chiffresFenetre(f1, mpj, auj);
+  const pct = (x) => (x.n ? x.ok / x.n : null);
+  const lignes = DOMAINES_SAVOIR.map((d) => {
+    const x0 = c0.dom.get(d), x1 = c1.dom.get(d), v0 = pct(x0), v1 = pct(x1);
+    const t = tendanceProportion(x0, x1), pts = t.d != null ? Math.round(Math.abs(t.d) * 100) : 0;
+    return { cle: d, nom: nomDomaine(d), v0, v1, t, x0, x1, acquis: acquisDomaine(d), acquisAvant: acquisIlYA7(d, auj),
+      val: v0 != null ? `${Math.round(v0 * 100)} %` : "—", delta: pts ? `${t.d >= 0 ? "+" : "−"}${pts} pts` : "" };
+  });
+  const moyNote = (l) => (l.length ? l.reduce((a, x) => a + (Number(x.note) || 0), 0) / l.length : null);
+  const n0 = moyNote(c0.corrigees.filter((x) => x.note != null)), n1 = moyNote(c1.corrigees.filter((x) => x.note != null));
+  const tm = tendance(n0, n1, 1, true);
+  lignes.push({ cle: "methode", nom: "Méthode", v0: n0 != null ? n0 / 20 : null, v1: n1 != null ? n1 / 20 : null, t: tm, c0, c1,
+    val: n0 != null ? `${fmtNote(n0)}/20` : "—", delta: tm.d != null ? `${tm.d >= 0 ? "+" : "−"}${fmtNote(Math.abs(tm.d))}` : "" });
+  const s0 = c0.jours ? c0.soirs / c0.jours : null, s1 = c1.jours ? c1.soirs / c1.jours : null;
+  const ts = tendance(s0, s1, 0.1, c0.jours >= 3 && c1.jours >= 3);
+  const ds = ts.d != null ? c0.soirs - Math.round(s1 * c0.jours) : null;
+  lignes.push({ cle: "serieux", nom: "Sérieux · soirs", v0: s0, v1: s1, t: ts, c0, c1,
+    val: c0.jours ? `${c0.soirs}/${c0.jours} soirs` : "—", delta: ds != null && ds !== 0 ? `${ds > 0 ? "+" : "−"}${pluriel(Math.abs(ds), "soir")}` : "" });
+  // concentration : moins de sorties = mieux ; jauge pleine à 0 sortie, vide à 10 sorties par séance
+  const k0 = c0.seances ? c0.sorties / c0.seances : null, k1 = c1.seances ? c1.sorties / c1.seances : null;
+  const jauge = (k) => (k == null ? null : 1 - Math.min(k, 10) / 10);
+  const tk = tendance(k0 == null ? null : -k0, k1 == null ? null : -k1, 1, c0.seances >= 2 && c1.seances >= 2);
+  const dk = k0 != null && k1 != null ? Math.round(Math.abs(k0 - k1) * 10) / 10 : 0;
+  lignes.push({ cle: "concentration", nom: "Sérieux · concentration", v0: jauge(k0), v1: jauge(k1), t: tk, c0, c1,
+    val: k0 != null ? `${fmtNote(k0)} sortie${k0 >= 2 ? "s" : ""}` : "—", delta: tk.d != null && dk ? `${fmtNote(dk)} de ${k0 > k1 ? "plus" : "moins"}` : "" });
+  return { f0, f1, lignes };
+}
+
+/* ---------- Affichage ---------- */
+const fmtFenetre = (f) => { const a = parseKey(f.du), b = parseKey(f.au); return a.getMonth() === b.getMonth() ? `${a.getDate()}–${b.getDate()} ${MOIS_C[b.getMonth()]}` : `${a.getDate()} ${MOIS_C[a.getMonth()]} – ${b.getDate()} ${MOIS_C[b.getMonth()]}`; };
+const pctTxt = (x) => (x.n ? `${x.ok}/${x.n} (${Math.round(x.ok / x.n * 100)} %)` : "rien");
+
+function detailBilan(l) {
+  if (l.cle === "methode") {
+    const c0 = l.c0, c1 = l.c1;
+    const ligne = (x) => h("li", null, `${fmtDateCourte(x.date)} · ${CHAP[x.chap] ? CHAP[x.chap].court : "mission"} : ${x.note != null ? `${fmtNote(Number(x.note))}/20` : "sans note"}${(x.forts || x.ameliorer) ? ` · ${(x.forts || []).length} critère${(x.forts || []).length > 1 ? "s" : ""} réussi${(x.forts || []).length > 1 ? "s" : ""} sur ${(x.forts || []).length + (x.ameliorer || []).length}` : ""}`);
+    return [
+      c0.prevues || c1.prevues ? h("p", null, `Missions faites : ${c0.faites} sur ${c0.prevues} prévues (7 jours d’avant : ${c1.faites} sur ${c1.prevues}).`) : null,
+      c0.corrigees.length ? h("ul", null, c0.corrigees.map(ligne)) : h("p", null, "Aucune étude ni dissertation corrigée ces 7 jours."),
+      h("p", { class: "petit" }, "Note estimée par lui après le corrigé ; un critère réussi = une case cochée du corrigé.")
+    ];
+  }
+  if (l.cle === "serieux") {
+    const c0 = l.c0, c1 = l.c1;
+    return [h("ul", null,
+      h("li", null, `Soirs complets : ${c0.soirs} sur ${c0.jours} (avant : ${c1.soirs} sur ${c1.jours}).`),
+      h("li", null, `Temps de travail : ${fmtMin(c0.minutes)} (avant : ${fmtMin(c1.minutes)}).`),
+      h("li", null, `Pauses dépassées : ${c0.depassees}${c0.perdu ? `, ${fmtMin(c0.perdu)} perdues` : ""} (avant : ${c1.depassees}).`),
+      h("li", null, `Activités passées sans être faites : ${c0.passees} (avant : ${c1.passees}).`)),
+      h("p", { class: "petit" }, "Aujourd’hui ne compte qu’une fois la soirée validée.")];
+  }
+  if (l.cle === "concentration") {
+    const c0 = l.c0, c1 = l.c1;
+    const parS = (c) => (c.seances ? fmtNote(c.sorties / c.seances) : "0");
+    return [h("ul", null,
+      h("li", null, `Sorties de l’appli pendant les sprints : ${parS(c0)} par séance du soir (avant : ${parS(c1)}).`),
+      h("li", null, `Soirs sans aucune sortie : ${c0.sansSortie} sur ${c0.seances} (avant : ${c1.sansSortie} sur ${c1.seances}).`),
+      c0.pire && c0.pire[1] ? h("li", null, `Le soir le plus dispersé : ${fmtDateCourte(c0.pire[0])}, ${pluriel(c0.pire[1], "sortie")}.`) : null),
+      h("p", { class: "petit" }, "Une sortie = il quitte l’appli pendant un sprint (téléphone, autre appli). Les pauses ne comptent pas.")];
+  }
+  const chaps = [...new Set([...l.x0.chaps.keys(), ...l.x1.chaps.keys()])].sort((a, b) => {
+    const pa = l.x0.chaps.get(a), pb = l.x0.chaps.get(b);
+    return (pa ? pa.ok / pa.n : 2) - (pb ? pb.ok / pb.n : 2);
+  });
+  const pc = Math.round(l.acquis * 100);
+  return [
+    h("p", null, `${pluriel(l.x0.n, "réponse")} ces 7 jours, ${pluriel(l.x0.jours.size, "soir")} de travail${l.x0.expl ? `, ${pluriel(l.x0.expl, "notion")} expliquée${l.x0.expl > 1 ? "s" : ""}` : ""} (avant : ${pluriel(l.x1.n, "réponse")}).`),
+    h("p", null, `Acquis aujourd’hui : ${pc} % des questions et cartes sont sûres${l.acquisAvant ? ` (le ${fmtDateCourte(l.acquisAvant.d)} : ${Math.round(l.acquisAvant.v * 100)} %)` : ""}.`),
+    chaps.length ? h("ul", { class: "bilan-chaps" }, chaps.map((id) => h("li", null, puceMaitrise(maitriseDe(id)),
+      h("span", null, h("b", null, CHAP[id].court), ` : ${pctTxt(l.x0.chaps.get(id) || { n: 0 })}`, h("span", { class: "petit" }, ` · avant : ${pctTxt(l.x1.chaps.get(id) || { n: 0 })}`))))) : null
+  ];
+}
+
+function carteBilan() {
+  const auj = todayKey(), b = bilanSemaine(auj);
+  const compte = (e) => b.lignes.filter((l) => l.t.etat === e).length;
+  const resume = [["monte", "en progrès"], ["baisse", "en recul"], ["arret", "à l’arrêt"], ["confirmer", "à confirmer"], ["stable", "stable"]]
+    .map(([e, lab]) => [compte(e), e, lab]).filter(([n]) => n);
+  const ligne = (l) => {
+    const [ico, lab0] = ETATS_TENDANCE[l.t.etat], lab = l.t.peu ? "peu de réponses" : lab0;
+    const w = l.v0 != null ? Math.round(l.v0 * 100) : 0;
+    return h("details", { class: "bilan-ligne e-" + l.t.etat },
+      h("summary", null,
+        h("span", { class: "bilan-nom" }, l.nom),
+        h("span", { class: "bilan-barre", role: "img", "aria-label": `${l.nom} : ${l.val} ces 7 jours${l.v1 != null ? `, ${Math.round(l.v1 * 100)} % les 7 jours d’avant` : ""}` },
+          h("i", { style: `width:${w}%` }), l.v1 != null ? h("b", { style: `left:${Math.round(l.v1 * 100)}%` }) : null),
+        h("span", { class: "bilan-val tnum" }, l.val),
+        h("span", { class: "bilan-tend", title: l.t.etat === "confirmer" ? "Écart encore trop petit face au hasard des questions : à confirmer la semaine prochaine." : null }, h("span", { "aria-hidden": "true" }, ico), ` ${l.delta || lab}`)),
+      h("div", { class: "bilan-detail" }, detailBilan(l)));
+  };
+  return h("section", { class: "carte large bilan", "aria-labelledby": "t-bilan" },
+    h("div", { class: "carte-titre" }, h("h2", { id: "t-bilan" }, "Bilan par domaine")),
+    h("p", { class: "sous" }, `7 derniers jours (${fmtFenetre(b.f0)}) comparés aux 7 d’avant (${fmtFenetre(b.f1)}). Touche une ligne pour le détail.`),
+    resume.length ? h("div", { class: "bilan-resume" }, resume.map(([n, e, lab]) => h("span", { class: "e-" + e }, `${ETATS_TENDANCE[e][0]} ${n} ${lab}`))) : null,
+    h("div", { class: "bilan-lignes" }, b.lignes.map(ligne)),
+    h("p", { class: "petit" }, "Barre : les 7 derniers jours. Trait : les 7 jours d’avant. Connaissances : % de bonnes réponses aux quiz et aux cartes. Concentration : barre pleine à 0 sortie, vide à 10 sorties par séance. Une flèche seulement si l’écart dépasse 5 points (1 point sur 20 pour la méthode, 1 soir pour le sérieux, 1 sortie par séance pour la concentration) et qu’il y a assez de réponses pour en être sûr ; sinon « ≈ à confirmer »."));
 }
 
 /* ============================================================
@@ -5405,6 +5717,9 @@ function vueProgres() {
 
   const out = [];
   out.push(h("div", { class: "entete" }, h("div", { class: "page-titre" }, h("h1", null, "Progrès"), h("p", null, S.config.prenom ? `La progression de ${S.config.prenom}, mise à jour automatiquement.` : "Toute la progression, mise à jour automatiquement.")), etatSync()));
+
+  /* Le bilan par domaine : 7 derniers jours contre les 7 d’avant */
+// Le bilan par domaine du carnet de bac (thèmes de HGGSP, philo) n’a pas de sens en BTS : pas affiché
 
   const tuile = (lab, v, d, cls) => h("div", { class: "tuile" }, h("span", { class: "lab" }, lab), h("span", { class: "v" }, v), d ? h("span", { class: "d " + (cls || "") }, d) : null);
   let dMoy = prev ? `L’an dernier : ${fmtNote(prev)}` : "Ajoute des notes";
@@ -5676,7 +5991,7 @@ function carteProgrammeSuivi() {
       h("span", { class: "jd" }, fmtDate(x.date)),
       h("span", null, h("span", { class: "jt" }, `${nomType(x.type)}${x.source === "mission" ? " · mission" : ""}`), h("span", { class: "petit", style: "display:block" }, x.sujet || "")),
       h("span", { class: "jm" }, h("button", { class: "btn petit-btn", type: "button", onclick: () => lireCopie(x) }, x.note != null ? `${fmtNote(x.note)}/20 · Lire` : "Lire"))))) :
-      h("div", { class: "vide" }, icone("stylo"), h("p", null, "Pas encore de copie. Les études de documents, dissertations et explications apparaîtront ici, à lire en entier.")));
+      h("div", { class: "vide" }, icone("stylo"), h("p", null, "Pas encore de copie. Tes calculs, notes, raisonnements juridiques, comptes rendus et e-mails apparaîtront ici, à lire en entier.")));
 }
 function lireCopie(x) {
   ouvrirFeuille({ titre: (EXERCICES[x.type] || {}).nom || "Copie", large: true, construire: (f) => {
@@ -5821,8 +6136,11 @@ const JOURS_LMMJVSD = [[1, "Lun"], [2, "Mar"], [3, "Mer"], [4, "Jeu"], [5, "Ven"
 const MATS_BTS = () => Object.values(MATIERES).map((m) => [m.id, m.nom]);
 const SPRINT_SELON_CONCENTRATION = { 5: 8, 10: 10, 15: 12, 20: 15 };
 
-// le questionnaire ne s’affiche qu’une fois le carnet chargé (jamais sur une config vide par défaut)
-const besoinAccueil = () => !S.config.accueil && (S.sync === "ok" || S.sync === "attente" || Store.derniereSync != null);
+// le questionnaire ne s’affiche qu’une fois le carnet lu (serveur ou copie locale), jamais sur la config
+// par défaut : S.sync passe à « ok » dès que la file d’envoi est vide, avant même la première lecture
+const besoinAccueil = () => !S.config.accueil && (Store.derniereSync != null || Store.depuis != null);
+// les notes déjà saisies (copies envoyées à Thomas) : on ne les redemande pas
+const notesDeMatiere = (id) => [...S.notes.values()].filter((n) => n && n.mat === id && Number.isFinite(Number(n.valeur))).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
 
 function repAccueil() {
   if (!ACC.rep) ACC.rep = { prenom: S.config.prenom || "", notes: {}, cible: S.config.cible ? String(S.config.cible) : "", jours: new Set(S.config.joursTravail || [2, 3, 4]),
@@ -5845,10 +6163,17 @@ function vueAccueil() {
       h("p", null, `Salut${r.prenom ? " " + r.prenom : ""}. Ce carnet t’accompagne jusqu’au BTS : première épreuve le mardi 11 mai 2027.`),
       h("p", null, "Il commence par 7 questions rapides, environ 3 minutes, pour s’adapter à toi. Ensuite, il te dira chaque soir quoi faire."),
       h("label", { class: "champ" }, "Ton prénom", h("input", { type: "text", id: "acc-prenom", autocomplete: "given-name", value: r.prenom, oninput: (e) => { r.prenom = e.target.value; } }))] },
-    { titre: "Tes dernières notes", rendu: () => [
-      h("p", { class: "sous" }, "Ta dernière note de DS dans chaque matière, sur 20. Laisse vide si tu ne sais plus : ce n’est pas grave."),
-      ...MATS_BTS().map(([id, nom]) => h("label", { class: "champ" }, nom, h("input", { type: "text", inputmode: "decimal", autocomplete: "off", id: "acc-n-" + id, placeholder: "ex. 8,5",
-        value: r.notes[id] || "", oninput: (e) => { r.notes[id] = e.target.value; } })))] },
+    { titre: "Tes dernières notes", rendu: () => {
+      const deja = MATS_BTS().filter(([id]) => notesDeMatiere(id).length);
+      return [
+        h("p", { class: "sous" }, deja.length ? "Les notes de tes copies sont déjà dans ton carnet. Complète seulement les autres matières, sur 20 ; laisse vide si tu ne sais plus." : "Ta dernière note de DS dans chaque matière, sur 20. Laisse vide si tu ne sais plus : ce n’est pas grave."),
+        ...MATS_BTS().map(([id, nom]) => {
+          const ns = notesDeMatiere(id);
+          if (ns.length) return h("p", { class: "champ" }, h("b", null, nom + " : "), "déjà dans ton carnet (" + ns.slice(0, 2).map((n) => `${fmtNote(n.valeur)}/${n.sur}`).join(" et ") + ")");
+          return h("label", { class: "champ" }, nom, h("input", { type: "text", inputmode: "decimal", autocomplete: "off", id: "acc-n-" + id, placeholder: "ex. 8,5",
+            value: r.notes[id] || "", oninput: (e) => { r.notes[id] = e.target.value; } }));
+        })];
+    } },
     { titre: "La moyenne que tu vises au BTS", rendu: () => [
       h("p", { class: "sous" }, "Il faut 10 de moyenne pour avoir le BTS. Choisis un objectif qui te motive."),
       choixUnique([["10", "10 : avoir mon BTS"], ["11", "11"], ["12", "12"], ["13", "13"], ["14", "14 ou plus"]], r.cible, (v) => { r.cible = String(v); })] },
@@ -5862,7 +6187,7 @@ function vueAccueil() {
       choixUnique([["5", "5 minutes"], ["10", "10 minutes"], ["15", "15 minutes"], ["20", "20 minutes ou plus"]], r.concentration, (v) => { r.concentration = String(v); }),
       h("p", { class: "sous" }, "Le carnet découpe ta séance en sprints de cette durée, avec 3 minutes de pause entre deux. Pendant un sprint, le téléphone reste dans une autre pièce.")] },
     { titre: "Tes prochaines échéances", rendu: () => [
-      h("p", { class: "sous" }, "Le carnet fait passer en premier la matière de ton prochain DS. Tout est facultatif."),
+      h("p", { class: "sous" }, "Dans les 7 jours avant un DS, le carnet fait passer sa matière en premier. Tout est facultatif."),
       h("label", { class: "champ" }, "Ton prochain DS : la matière", h("select", { id: "acc-ds-mat", onchange: (e) => { r.ds.mat = e.target.value; } },
         h("option", { value: "" }, "— Je ne sais pas —"), ...MATS_BTS().map(([id, nom]) => h("option", { value: id, selected: r.ds.mat === id }, nom)))),
       h("label", { class: "champ" }, "Sa date", h("input", { type: "date", id: "acc-ds-date", value: r.ds.date, oninput: (e) => { r.ds.date = e.target.value; } })),
@@ -5901,7 +6226,7 @@ function vueAccueil() {
     return true;
   };
   return [
-    h("div", { class: "page-titre" }, h("h1", null, E.titre), h("p", null, `Question ${k + 1} sur ${ecrans.length}`)),
+    h("div", { class: "page-titre" }, h("h1", null, E.titre), h("p", null, k < ecrans.length - 1 ? `Question ${k + 1} sur ${ecrans.length - 1}` : "Récapitulatif")),
     h("section", { class: "carte accueil", "aria-label": E.titre }, ...E.rendu()),
     h("div", { class: "pile" },
       h("button", { class: "btn grand primaire", type: "button", onclick: () => {
@@ -6018,7 +6343,8 @@ async function initIA() {
 }
 
 // Accès réservé aux tests automatisés (navigateur piloté) : rien n’est exposé sur un vrai téléphone
-if (navigator.webdriver) window.__bts = { DOCS, DOCUMENTS, CHAPITRES, MISSIONS, poidsMatiere, classementChapitres, besoinAccueil, bilanDS, series, planSeance };
+if (navigator.webdriver) window.__bts = { DOCS, DOCUMENTS, CHAPITRES, MISSIONS, poidsMatiere, classementChapitres, besoinAccueil, bilanDS, series, planSeance,
+  typeMission, matiereDSProche, missionDuJour, choisirContenu };
 
 /* ============================================================
    PLUS : réglages, épreuves, grand oral, dates, à propos
@@ -6138,7 +6464,7 @@ rendre();
 Store.init();
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
 // Accès réservé aux tests automatisés (navigateur piloté) : rien n’est exposé sur un vrai téléphone
-if (navigator.webdriver) window.__carnet = { questionsDuChap, choisirQuestions, ouvrirChapitre, ouvrirActivite, Store, S, missionDuJour, programmeSemaine, missionsAttendues, prochaineMissionN, planSeance, jourValide, questionsRatees, choisirContenu, cocoGagner, etatCoco, voyageDuSoir, grainesDuJour, cocoTriste, maitriseDe, scoreChapitre, couverture, phaseDu, classementChapitres, cartesDuChap, DOCUMENTS, TEXTES_PHILO, RECRE };
+if (navigator.webdriver) window.__carnet = { questionsDuChap, choisirQuestions, ouvrirChapitre, ouvrirActivite, Store, S, missionDuJour, programmeSemaine, missionsAttendues, prochaineMissionN, planSeance, jourValide, questionsRatees, choisirContenu, cocoGagner, etatCoco, voyageDuSoir, grainesDuJour, cocoTriste, maitriseDe, scoreChapitre, couverture, phaseDu, classementChapitres, cartesDuChap, bilanSemaine, noterAcquis, tendanceProportion, DOCUMENTS, TEXTES_PHILO, RECRE };
 
 })();
 </script>
