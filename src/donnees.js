@@ -100,8 +100,10 @@ function normaliserReponse(s) {
 // Ce qu’une question laisse voir : énoncé, explication et bonne réponse surlignée
 const texteVisible = (x) => ` ${normaliserReponse([x.q, x.e || "", x.t === "c" ? x.r : ""].join(" "))} `;
 const formesReponse = (x) => [x.r, ...(x.ok || [])].map(normaliserReponse).filter((f) => f.length >= (x.t === "c" ? 4 : 3));
+//<<appoint-quiz
 // En philo, une notion a peu de questions : on complète avec les repères, communs à toutes les notions
 const appointQuiz = (chapId) => (CHAP[chapId] && CHAP[chapId].mat === "philo" && chapId !== "ph-reperes" ? "ph-reperes" : null);
+//>>
 const tailleQuiz = (chapId) => (appointQuiz(chapId) ? 8 : QUIZ_TAILLE);
 function choisirQuestions(chapId, n) {
   n = n || tailleQuiz(chapId);
@@ -237,6 +239,7 @@ function jourValide(d, mpj) {
   if (blocsFaitsDuJour(d) < nbBlocsDuJour(d)) return false;
   return d < debutProgramme() || estDimanche(d) || !!missionFaiteLe(d);
 }
+//<<series
 function series() {
   const mpj = minutesParJour();
   const auj = todayKey();
@@ -249,6 +252,7 @@ function series() {
   for (const d of jours) { cur = prev && daysBetween(prev, d) === 1 ? cur + 1 : 1; record = Math.max(record, cur); prev = d; }
   return { actuelle, record: Math.max(record, actuelle) };
 }
+//>>
 function derniereSeanceChap(chapId) {
   let best = null;
   for (const s of S.sessions.values()) for (const e of (s.etapes || [])) if (e.chap === chapId && (!best || s.date > best)) best = s.date;
@@ -291,6 +295,7 @@ function niveauExplique(chapId) {
   return `${pc} % du chapitre est sûr (une question l’est après 3 réussites d’affilée).${m < 3 ? ` ${NIVEAUX[m + 1]} à ${m < 2 ? 40 : 75} %.` : ""}`;
 }
 
+//<<route
 /* ---------- La route vers le bac : 3 phases ----------
    1 · Les bases (déc.–janv.) : chaque chapitre du bac au moins « Correct » ;
    2 · On rédige (févr.–mars) : les missions se rédigent en entier ;
@@ -311,6 +316,7 @@ function couverture(mat) {
   const liste = chapitresObjectif(mat).map((c) => ({ c, m: maitriseDe(c.id) }));
   return { liste, atteints: liste.filter((x) => x.m >= 2).length, total: liste.length };
 }
+//>>
 
 /* ---------- TikTok ---------- */
 const TIKTOK = [["0", "0"], ["30", "< 30 min"], ["60", "30 min – 1 h"], ["120", "1 h – 2 h"], ["180", "2 h – 3 h"], ["240", "3 h et +"]];
@@ -318,10 +324,12 @@ const TIKTOK_MILIEU = { "0": 0, "30": 15, "60": 45, "120": 90, "180": 150, "240"
 const TIKTOK_LIB = Object.fromEntries(TIKTOK);
 
 /* ---------- Notes ---------- */
+//<<matieres-notes
 const MATIERES_NOTES = () => [
   ["hggsp", "HGGSP"], ["spe2", "Autre spécialité"], ["philo", "Philosophie"], ["hg", "Histoire-géo"], ["emc", "EMC"],
   ["lva", S.config.lva || "LV A"], ["lvb", S.config.lvb || "LV B"], ["es", "Enseignement scientifique"], ["eps", "EPS"], ["autre", "Autre"]
 ];
+//>>
 const nomMatiereNote = (m) => (MATIERES_NOTES().find(([k]) => k === m) || [m, m])[1];
 const notesTriees = () => [...S.notes.values()].sort((a, b) => (a.date || "").localeCompare(b.date || ""));
 function moyenneMatiere(mat, jusqua) {
@@ -350,12 +358,14 @@ function ajouterErreur(e) {
 }
 
 /* ---------- Choix du chapitre et plan du soir ---------- */
+//<<poids-matiere
 function poidsMatiere(mat) {
   if (mat === "hggsp") return 1;
   if (mat === "philo") return 0.6;
   if (mat === "go") { const mois = new Date().getMonth(); return (mois >= 2 && mois <= 5) ? 0.55 : 0.15; }
   return 0.3;
 }
+//>>
 function classementChapitres() {
   const auj = todayKey(); const derMat = derniereMatiere();
   return CHAPITRES.filter((c) => epreuveActive(c.mat)).map((c) => {
@@ -385,7 +395,9 @@ function chapitreDuSoir() {
    de travail (5 sprints de 8 min, puis un dernier de 5 min) : la pause n’est jamais loin.
    Avant : blocs de 25 min et 5 min de pause, montée de 2 à 4 blocs (gardé pour l’historique). */
 const DUREE_BLOC = 25, DUREE_PAUSE = 5;
+//<<rythme
 const RYTHME_COURT = { depuis: "2026-12-01", bloc: 8, pause: 3, travail: 45 };
+//>>
 const enRythmeCourt = (d) => (d || todayKey()) >= RYTHME_COURT.depuis;
 const dureeBlocK = (k, d) => (enRythmeCourt(d) ? Math.max(1, Math.min(RYTHME_COURT.bloc, RYTHME_COURT.travail - RYTHME_COURT.bloc * k)) : DUREE_BLOC);
 const dureePauseDuJour = (d) => (enRythmeCourt(d) ? RYTHME_COURT.pause : DUREE_PAUSE);
@@ -456,6 +468,7 @@ const ROLES_BLOC = {
   entrainer2: { nom: "Erreurs et quiz", court: "Erreurs", detail: "tes erreurs, puis un quiz d’un autre chapitre" },
   philo2: { nom: "Explique-le et repères", court: "Philo", detail: "explique une notion, puis quiz sur les repères" }
 };
+//<<plan
 // Un sprint (ou un bloc de 25 min, avant le 1er déc.) = une file d’activités, puis des révisions en boucle jusqu’à la fin du temps
 function planSeance(nb, opts) {
   nb = nb || nbBlocsDuJour();
@@ -513,6 +526,7 @@ function blocMission(M, k, dernier, { X, P, revH, revP }, nbM) {
     titre: M.faite ? `Suite de la mission · ${CHAP[chapM] ? CHAP[chapM].court : def.court}` : `Mission · ${titreMission(M)}${nbM > 1 ? ` (${k}/${nbM})` : ""}`,
     detail: M.faite ? "mission accomplie : quiz et explique-le sur son chapitre" : k > 1 ? "suite : tu reprends ton brouillon là où tu t’es arrêté" : def.detail };
 }
+//>>
 
 /* ---------- Échéances ---------- */
 function prochaineEcheance() {

@@ -27,7 +27,9 @@ function rendre() {
   nav.querySelectorAll("a").forEach((a) => { if (a.dataset.o === ong) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   const vue = document.getElementById("vue");
   const y = window.scrollY;
+//<<accueil
   const contenu = S.sync === "sans-cle" ? ecranSansCle() : { "ce-soir": vueCeSoir, reviser: vueReviser, progres: vueProgres, plus: vuePlus }[ong]();
+//>>
   vider(vue).append(...bandeauxEtat(), ...[].concat(contenu));
   if (ong === "progres") requestAnimationFrame(() => dessinerGraphes());
   window.scrollTo(0, y);
@@ -182,7 +184,9 @@ function carteRoute() {
     frise,
     h("p", { class: "route-ou" }, h("b", null, `Phase ${P.n} · ${P.nom}`), ` · semaine ${sem.k} sur ${sem.total}, jusqu’au ${fmtDateCourte(P.fin).replace(" ", "\u00a0")}`),
     h("p", { class: "sous" }, `Objectif : ${P.objectif}.`),
+//<<route-lignes
     ligne("hggsp"), ligne("philo"),
+//>>
     h("div", { class: "legende" }, [3, 2, 1, 0].map((m) => puceMaitrise(m))),
     h("button", { class: "btn fantome petit-btn", type: "button", onclick: () => { location.hash = "#progres"; } }, "Voir chapitre par chapitre", icone("fleche")));
 }
@@ -286,7 +290,9 @@ function vueReviser() {
     h("div", { class: "pile" }, METHODES.filter((m) => epreuveActive(m.mat)).map((m) => h("button", { class: "btn", type: "button", style: "justify-content:space-between", onclick: () => ouvrirMethode(m) }, h("span", null, m.titre), icone("fleche"))))));
 
   /* Chapitres */
+//<<filtres-reviser
   const filtres = [["tous", "Tout"], ["hggsp", "HGGSP"], ["philo", "Philo"], ["go", "Grand oral"]].filter(([k]) => k === "tous" || epreuveActive(k));
+//>>
   const liste = h("div", { class: "liste-chap" });
   let groupe = null;
   for (const c of CHAPITRES) {
@@ -420,7 +426,9 @@ function formNote(existante) {
           if (!Number.isFinite(v) || v < 0 || v > sur) { toast(`Entre une note entre 0 et ${sur}.`); return; }
           if (!/^\d{4}-\d{2}-\d{2}$/.test(n.date)) { toast("Choisis une date."); return; }
           Store.ecrire("notes", existante ? existante.id : uid(), { date: n.date, mat: n.mat, valeur: v, sur, coef, type: n.type, commentaire: (n.commentaire || "").trim() });
+//<<note-enregistree
           f.fermer(true); toast("Note enregistrée.");
+//>>
         } }, "Enregistrer"),
         existante ? h("button", { class: "btn danger", type: "button", onclick: () => { Store.supprimer("notes", existante.id); f.fermer(true); } }, "Supprimer cette note") : null));
   } });

@@ -9,6 +9,7 @@
    Le brouillon est gardé à chaque frappe : rien ne se perd si le sprint
    se termine ou si l’appli est fermée.
    ============================================================ */
+//<<missions-config
 const PROGRAMME_DEBUT = "2026-11-30";
 const CYCLE_MISSIONS = ["etude", "quiz", "dissert", "etude", "quiz", "philo"];
 const MISSIONS = {
@@ -17,7 +18,9 @@ const MISSIONS = {
   dissert: { nom: "Dissertation : intro + plan", court: "Dissert", ico: "stylo", mat: "hggsp", blocs: 1, minutes: 24, detail: "sujet imposé, guidé pas à pas, puis le corrigé" },
   philo: { nom: "Philo : dissertation ou explication", court: "Philo", ico: "bulle", mat: "philo", blocs: 1, minutes: 24, detail: "sujet ou texte imposé, guidé pas à pas" }
 };
+//>>
 const JOURS_COURTS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+//<<missions-minutes
 // L’étude de documents se fait en enquête courte ; après 3 enquêtes, on ajoute l’intro rédigée (un sprint de plus)
 const ENQUETES_AVANT_INTRO = 3;
 const etudesFaites = () => [...S.progres.values()].filter((p) => p && p.mission && p.fait && p.type === "etude").length;
@@ -27,9 +30,12 @@ function minutesMission(M) {
   const d = docMission(M.n) || {};
   return (d.avecIntro ?? etudesFaites() >= ENQUETES_AVANT_INTRO) ? 32 : 24;
 }
+//>>
 
 const debutProgramme = () => { const d = (S.config.programme || {}).debut; return /^\d{4}-\d{2}-\d{2}$/.test(d || "") ? d : PROGRAMME_DEBUT; };
+//<<jour-libre
 const estDimanche = (d) => parseKey(d).getDay() === 0;
+//>>
 // soirs de mission (lundi → samedi) entre le début du programme et la veille de d
 function missionsAttendues(d) {
   const deb = debutProgramme();
@@ -41,11 +47,13 @@ const idMission = (n) => "mission." + n;
 const docMission = (n) => S.progres.get(idMission(n)) || null;
 const missionsFaites = () => [...S.progres.values()].filter((p) => p && p.mission && p.fait).sort((a, b) => a.n - b.n);
 function prochaineMissionN() { let n = 0; while ((docMission(n) || {}).fait) n++; return n; }
+//<<missions-type
 function typeMission(n) {
   const t = CYCLE_MISSIONS[n % CYCLE_MISSIONS.length];
   if (epreuveActive(MISSIONS[t].mat)) return t;
   return epreuveActive("hggsp") ? "quiz" : epreuveActive("philo") ? "philo" : null;
 }
+//>>
 const missionFaiteLe = (d) => missionsFaites().find((p) => p.date === d) || null;
 
 function missionDuJour(d) {
@@ -79,6 +87,7 @@ function choisirParmi(ids, cle) {
   if (neufs.length) return neufs[0];
   return ids.slice().sort((a, b) => (u.get(a) || "").localeCompare(u.get(b) || ""))[0];
 }
+//<<missions-contenu
 const sujetDissert = (chapId) => ((CHAP[chapId] && CHAP[chapId].sujets) || []).find((s) => s.type === "dissert");
 function choisirContenu(n, type) {
   if (type === "etude") return { doc: choisirParmi(DOCUMENTS.filter((x) => CHAP[x.chap]).map((x) => x.id), "doc") };
@@ -107,6 +116,7 @@ const titreMission = (M) => {
   if (M.type === "philo") return c.forme === "explication" ? "Philo : explication de texte" : "Philo : dissertation";
   return def.nom;
 };
+//>>
 
 /* La semaine en un coup d’œil : faites, ratées, ce soir, et la suite prévue */
 function programmeSemaine(auj) {
@@ -286,6 +296,7 @@ function actMission(zone, p, ctx) {
       } }, "Enregistrer et terminer la mission"));
   };
 
+//<<missions-types
   /* ---- Étude de documents : l’enquête en 4 indices ----
      Toujours la même méthode, des étapes courtes, une phrase toute faite pour démarrer,
      et les deux choses qui rapportent les points au bac : le cours (« Je sais aussi que… ») et l’œil critique. */
@@ -438,11 +449,14 @@ function actMission(zone, p, ctx) {
           () => ({ type: "philo-explication", chap: t.chap, mat: "philo", sujet: `Explication : ${t.titre}`, reponse: copieTexte(etapes).slice(0, 20000), document: t.id })));
     });
   };
+//>>
 
   /* ---- Quiz à pièges + erreurs ---- */
   const quizSeq = () => {
     if (!etat.sous) {
+//<<quiz-chap
       const chapQ = (classementMat("hggsp")[0] || classementMat("philo")[0] || {}).id;
+//>>
       etat.sous = [];
       if (erreursNonRelues().length) etat.sous.push({ type: "erreurs", titre: "Relire tes erreurs", p: { obligatoire: true } });
       if (questionsRatees().length >= 3) etat.sous.push({ type: "quiz", titre: "Les questions que tu as ratées", p: { chap: chapQ, ratees: true, direct: true } });
@@ -468,10 +482,12 @@ function actMission(zone, p, ctx) {
     lancer();
   };
 
+//<<missions-dispatch
   if (M.type === "etude") etude();
   else if (M.type === "dissert") dissert("hggsp");
   else if (M.type === "philo") { if ((etat.contenu || {}).forme === "explication") explication(); else dissert("philo"); }
   else quizSeq();
+//>>
 }
 ACTIVITES.mission = actMission;
 TITRES_ACT.mission = "Mission du soir";

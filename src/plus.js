@@ -14,6 +14,7 @@ function vuePlus() {
     ligne("Moyenne générale de l’an dernier", c.moyennePrecedente ? fmtNote(c.moyennePrecedente) : "—", formProfil),
     ligne("Langues vivantes", `${c.lva} · ${c.lvb}`, formProfil)));
 
+//<<plus-epreuves
   const actives = Object.entries(c.epreuves).filter(([, v]) => v).map(([k]) => MATIERES[k].nom);
   out.push(h("section", { class: "carte", "aria-labelledby": "t-epr" }, h("h2", { id: "t-epr", class: "h2" }, "Mes épreuves de juin 2027"),
     h("p", { class: "sous" }, "En redoublant, on peut garder les notes d’au moins 10/20 obtenues l’an dernier aux épreuves finales (le choix se fait à l’inscription au bac). Décoche une épreuve que tu ne repasses pas : l’appli ne te la proposera plus."),
@@ -22,12 +23,15 @@ function vuePlus() {
       h("span", null, h("b", null, `${m.long} · coef. ${m.coef}`), h("span", { class: "petit", style: "display:block" }, m.epreuve))))),
     h("p", { class: "petit" }, actives.length ? `Révisions proposées : ${actives.join(", ")}.` : "Aucune épreuve cochée."),
     bandeau("info", "Chaque spécialité compte 16 : à elles deux, 32 % de la note finale du bac, plus que la philo et le grand oral réunis. Les cours de terminale restent importants pour les bulletins et Parcoursup.")));
+//>>
 
+//<<plus-go
   const qs = c.questionsGO || [];
   out.push(h("section", { class: "carte", "aria-labelledby": "t-go" }, h("h2", { id: "t-go", class: "h2" }, "Grand oral : mes deux questions"),
     h("p", { class: "sous" }, "Elles doivent couvrir tes deux spécialités (HGGSP et ton autre spécialité, séparément ou ensemble). Le jury en choisira une."),
     h("ol", { style: "margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px" }, [0, 1].map((k) => h("li", null, qs[k] ? qs[k] : h("span", { class: "sous" }, "Pas encore écrite")))),
     h("button", { class: "btn", type: "button", onclick: formGO }, icone("stylo"), "Écrire mes questions")));
+//>>
 
   const echeances = DATES_CLES.map((d) => ({ ...d, perso: false })).concat((c.echeances || []).map((e, i) => ({ ...e, perso: true, i }))).sort((a, b) => a.date.localeCompare(b.date));
   out.push(h("section", { class: "carte", "aria-labelledby": "t-dates" }, h("div", { class: "carte-titre" }, h("h2", { id: "t-dates" }, "Dates clés"), h("button", { class: "btn petit-btn", type: "button", onclick: formEcheance }, icone("plus"), "Bac blanc, DS…")),
@@ -123,6 +127,8 @@ window.addEventListener("resize", () => {
   window.__rz = setTimeout(() => { if (Math.abs(window.innerWidth - largeurPrec) > 30) { largeurPrec = window.innerWidth; planifierRendu(); } }, 200);
 });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !Feuilles.length) planifierRendu(); });
+//<<demarrage
+//>>
 rendre();
 Store.init();
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});

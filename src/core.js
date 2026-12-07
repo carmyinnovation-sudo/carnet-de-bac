@@ -85,6 +85,7 @@ const icone = (n, cls) => h("span", { class: cls || null, "aria-hidden": "true",
   html: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONES[n] || ""}</svg>` });
 
 /* ---------- État ---------- */
+//<<defauts
 const DEFAUTS = {
   prenom: "",
   objectif: 45,            // ancien objectif en minutes, gardé pour les jours d’avant les blocs
@@ -96,6 +97,7 @@ const DEFAUTS = {
   mot: { texte: "", date: null },
   echeances: []
 };
+//>>
 const COLLECTIONS = ["sessions", "jours", "notes", "erreurs", "cartes", "progres", "chapitres", "exercices"];
 const S = {
   config: structuredClone(DEFAUTS),
@@ -385,7 +387,9 @@ function choixUnique(options, valeur, surChoix) {
   return zone;
 }
 function puceMatiere(mat) {
+//<<couleur-matiere
   const couleur = { ses: "var(--s-ses)", hggsp: "var(--s-hggsp)", philo: "var(--s-philo)", go: "var(--encre-3)" }[mat] || "var(--encre-3)";
+//>>
   return h("span", { class: "puce" }, h("span", { class: "pt", style: `background:${couleur}` }), MATIERES[mat] ? MATIERES[mat].nom : mat);
 }
 const NIVEAUX = ["Pas encore vu", "Fragile", "Correct", "Maîtrisé"];
