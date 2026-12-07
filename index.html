@@ -251,6 +251,7 @@ textarea.copie {
 .semaine .rond { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--ligne-forte); background: var(--feuille); }
 .semaine .rond.part { background: linear-gradient(to top, var(--barre-part) 50%, var(--feuille) 50%); border-color: var(--barre-part); }
 .semaine .rond.plein { background: var(--barre); border-color: var(--barre); }
+.semaine .rond.repos { border-style: dashed; background: transparent; opacity: .6; } /* soir non prévu : du repos, pas un soir raté */
 .semaine .j.auj .rond { outline: 2px solid var(--bic); outline-offset: 2px; }
 .serie { display: flex; gap: 16px; flex-wrap: wrap; font-size: var(--t-s); color: var(--encre-2); }
 .serie b { color: var(--encre); font-size: var(--t-l); }
@@ -481,6 +482,8 @@ table.tab td.n { text-align: right; font-variant-numeric: tabular-nums; }
 .pj.rattrapage { background: var(--orange-doux); border-color: transparent; }
 .pj.rattrapage .pj-s, .pj.rattrapage .pj-m { color: var(--orange); }
 .pj.libre .pj-m, .pj.avant .pj-m { font-weight: 400; color: var(--encre-3); }
+.pj.repos { border-style: dotted; background: transparent; }
+.pj.repos .pj-m { font-weight: 400; color: var(--encre-3); }
 .pj.futur { border-style: dashed; }
 .mission-carte.a-faire { border: 2px solid var(--bic); }
 .plan li.mission .ico { background: var(--bic); color: var(--sur-bic); }
@@ -530,6 +533,8 @@ table.tab td.n { text-align: right; font-variant-numeric: tabular-nums; }
 .pc.auj, .pc.encours { box-shadow: inset 0 0 0 2px var(--bic); }
 .pc.auj { color: var(--bic); }
 .pc.futur { border-style: dashed; color: var(--encre-3); }
+.pc.repos { border-style: dotted; background: transparent; color: var(--encre-3); }
+.pc.bonus { background: var(--vert-doux); border: 1px dashed var(--vert); color: var(--vert); }
 .pc[aria-pressed="true"] { outline: 3px solid var(--encre); outline-offset: 1px; }
 .plan-det { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: var(--r-s); background: var(--papier); border-left: 4px solid var(--marge); }
 .plan-det p { margin: 0; }
@@ -2465,16 +2470,35 @@ function jourValide(d, mpj) {
   if (blocsFaitsDuJour(d) < nbBlocsDuJour(d)) return false;
   return d < debutProgramme() || estDimanche(d) || !!missionFaiteLe(d);
 }
+/* Les soirs prévus : ceux où l’élève s’est engagée à travailler. Par défaut, tous les soirs.
+   À ne pas confondre avec un soir sans mission (le dimanche du carnet de bac) : il reste un soir prévu.
+   Un soir non prévu, c’est du repos : il ne casse pas la série, ne rend pas Coco triste, ne compte pas
+   comme raté ; s’il est travaillé jusqu’au bout, c’est un soir bonus, compté en plus. */
+const soirPrevu = (d) => true;
+// le dernier soir prévu avant d (exclu), et le prochain après d
+function soirPrevuAvant(d) { for (let k = addDays(d, -1), n = 0; n < 14; n++, k = addDays(k, -1)) if (soirPrevu(k)) return k; return addDays(d, -1); }
+function soirPrevuApres(d) { for (let k = addDays(d, 1), n = 0; n < 14; n++, k = addDays(k, 1)) if (soirPrevu(k)) return k; return addDays(d, 1); }
+const NOMS_JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+// « hier » si k est la veille de d, sinon le nom du jour : « jeudi »
+const nomSoir = (k, d) => (k === addDays(d || todayKey(), -1) ? "hier" : NOMS_JOURS[parseKey(k).getDay()]);
+const deSoir = (k, d) => { const n = nomSoir(k, d); return n === "hier" ? "d’hier" : "de " + n; };
+const queSoir = (k, d) => { const n = nomSoir(k, d); return n === "hier" ? "qu’hier" : "que " + n; };
+// La série : les soirs prévus validés d’affilée ; un soir de repos ne la casse pas, un soir bonus validé compte en plus
 function series() {
   const mpj = minutesParJour();
   const auj = todayKey();
   const ok = (d) => jourValide(d, mpj);
-  let k = ok(auj) ? auj : addDays(auj, -1);
+  let k = ok(auj) || !soirPrevu(auj) ? auj : addDays(auj, -1);
   let actuelle = 0;
-  while (ok(k)) { actuelle++; k = addDays(k, -1); }
+  for (let n = 0; n < 400; n++, k = addDays(k, -1)) { if (ok(k)) actuelle++; else if (soirPrevu(k)) break; }
   const jours = [...mpj.keys()].filter(ok).sort();
   let record = 0, cur = 0, prev = null;
-  for (const d of jours) { cur = prev && daysBetween(prev, d) === 1 ? cur + 1 : 1; record = Math.max(record, cur); prev = d; }
+  for (const d of jours) {
+    // deux soirs validés se suivent si aucun soir prévu n’a été manqué entre eux
+    let suite = !!prev;
+    for (let x = prev ? addDays(prev, 1) : d; suite && x < d; x = addDays(x, 1)) if (soirPrevu(x)) suite = false;
+    cur = suite ? cur + 1 : 1; record = Math.max(record, cur); prev = d;
+  }
   return { actuelle, record: Math.max(record, actuelle) };
 }
 function derniereSeanceChap(chapId) {
@@ -3664,22 +3688,22 @@ function programmeSemaine(auj) {
     const f = parDate.get(d);
     if (d < auj) {
       if (f) Object.assign(e, { type: f.type, statut: "fait", note: f.note });
-      else e.statut = estDimanche(d) ? "libre" : "rate";
+      else e.statut = !soirPrevu(d) ? "repos" : estDimanche(d) ? "libre" : "rate";
     } else if (d === auj) {
       if (Mauj) Object.assign(e, { type: Mauj.type, statut: Mauj.faite ? "fait" : "auj", note: Mauj.note, retard: Mauj.retard });
-      else e.statut = "libre";
+      else e.statut = soirPrevu(d) ? "libre" : "repos";
     } else if (estDimanche(d)) {
-      if (missionsAttendues(d) - q > 0) { Object.assign(e, { type: typeMission(q), statut: "rattrapage" }); q++; } else e.statut = "libre";
+      if (missionsAttendues(d) - q > 0) { Object.assign(e, { type: typeMission(q), statut: "rattrapage" }); q++; } else e.statut = soirPrevu(d) ? "libre" : "repos";
     } else { Object.assign(e, { type: typeMission(q), statut: "futur" }); q++; }
     return e;
   });
 }
 function bandeSemaine(sem, aria) {
-  const lib = { fait: "faite", rate: "ratée", auj: "ce soir", futur: "prévue", libre: "pas de mission, séance de révisions", rattrapage: "rattrapage", avant: "" };
+  const lib = { fait: "faite", rate: "ratée", auj: "ce soir", futur: "prévue", libre: "pas de mission, séance de révisions", repos: "repos", rattrapage: "rattrapage", avant: "" };
   return h("div", { class: "prog-semaine", role: "list", "aria-label": aria || "Programme de la semaine" }, sem.map((e) =>
     h("div", { class: "pj " + e.statut, role: "listitem", "aria-label": `${e.jour} : ${e.type ? MISSIONS[e.type].nom + ", " : ""}${lib[e.statut]}` },
       h("span", { class: "pj-j" }, e.jour),
-      h("span", { class: "pj-m" + (e.type && MISSIONS[e.type].court.length > 6 ? " long" : "") }, e.type ? MISSIONS[e.type].court : e.statut === "libre" ? "Révisions" : "—"),
+      h("span", { class: "pj-m" + (e.type && MISSIONS[e.type].court.length > 6 ? " long" : "") }, e.type ? MISSIONS[e.type].court : e.statut === "libre" ? "Révisions" : e.statut === "repos" ? "Repos" : "—"),
       h("span", { class: "pj-s", "aria-hidden": "true" }, e.statut === "fait" ? "✓" : e.statut === "rate" ? "✗" : e.statut === "auj" ? "●" : e.statut === "rattrapage" ? "↺" : ""))));
 }
 // avant le début du programme : la première semaine, sans jour « ce soir »
@@ -4091,12 +4115,13 @@ function noterDecollage(d, sprintsAvant) {
   jour.decolle = Math.max(0, sprintsAvant);
   Store.ecrire("progres", "perroquet", Object.assign(e, { jour }));
 }
-// triste et affamé : le soir d’hier n’a pas été validé, et il n’a pas encore assez mangé aujourd’hui.
+// triste et affamé : le dernier soir prévu (hier, ou jeudi après un week-end de repos) n’a pas été validé,
+// et il n’a pas encore assez mangé aujourd’hui. Un soir de repos ne le rend jamais triste.
 // Rien avant le début du voyage (1er déc.) : pas de reproche pour un soir où il n’existait pas.
 function cocoTriste() {
-  const auj = todayKey(), hier = addDays(auj, -1);
-  if (hier < RYTHME_COURT.depuis || hier < premierJourTravail()) return false;
-  return !jourValide(hier) && grainesDuJour(auj) < GRAINES_DECOLLAGE;
+  const auj = todayKey(), veille = soirPrevuAvant(auj);
+  if (veille < RYTHME_COURT.depuis || veille < premierJourTravail()) return false;
+  return !jourValide(veille) && grainesDuJour(auj) < GRAINES_DECOLLAGE;
 }
 function cocoGagner(n, raison, opts) {
   opts = opts || {};
@@ -4204,7 +4229,7 @@ function carteCoco() {
     h("div", { class: "coco-tete" }, avatarCoco(88, etatAvatar),
       h("div", null,
         h("h2", { id: "titre-coco" }, `${nomCoco()} · ${niv.nom.toLowerCase()}`),
-        triste ? h("p", { class: "coco-regle" }, "Triste et affamé : il n’a pas mangé hier soir.") : null,
+        triste ? h("p", { class: "coco-regle" }, `Triste et affamé : il n’a pas mangé ${nomSoir(soirPrevuAvant(todayKey()))} soir.`) : null,
         h("p", { class: "petit" }, `${pluriel(e.plumes || 0, "plume")}${niv.suivant ? ` · encore ${reste} pour devenir ${niv.suivant.nom.toLowerCase()}` : " · le plus haut niveau"}`))),
     h("p", { class: "petit", style: "margin:2px 0 -4px" }, "Ce soir avec " + nomCoco()),
     voyageCoco(v, { texte: true, triste }),
@@ -4221,7 +4246,7 @@ function carteCocoSuivi() {
     h("div", { class: "carte-titre" }, h("h2", { id: "t-coco" }, `${nomCoco()}, le perroquet`)),
     h("div", { class: "coco-tete" }, avatarCoco(64),
       h("div", null, h("p", null, `${niv.nom} · ${pluriel(e.plumes || 0, "plume")}. Cette semaine : ${parMotif.length ? parMotif.map(([k, n]) => `${n} pour ${COCO_MOTIFS[k]}`).join(", ") : "aucune plume"}.`),
-        h("p", { class: "petit" }, `Ce soir : ${voyageDuSoir().texte}${cocoTriste() ? " (triste et affamé : la séance d’hier n’a pas été faite)" : ""}`))),
+        h("p", { class: "petit" }, `Ce soir : ${voyageDuSoir().texte}${cocoTriste() ? ` (triste et affamé : la séance ${deSoir(soirPrevuAvant(todayKey()))} n’a pas été faite)` : ""}`))),
     (e.mots || []).length ? h("div", null, h("p", { class: "petit" }, `${pluriel(e.mots.length, "ancienne erreur", "anciennes erreurs")} maintenant ${e.mots.length > 1 ? "sues" : "sue"} :`),
       h("ul", { class: "liste-corrige" }, e.mots.slice(-8).reverse().map((m) => h("li", null, `${m.q} → ${m.r}`)))) : h("p", { class: "petit" }, "Pas encore d’ancienne erreur maîtrisée : elles comptent quand il réussit, un autre jour, une question ratée."));
 }
@@ -4905,6 +4930,7 @@ function vueCeSoir() {
   const fait = minutesDuJour(auj);
   // l’anneau suit ce qui valide la soirée : les sprints de la séance (et la mission), pas les minutes d’activités libres
   const nbS = nbBlocsDuJour(auj), faitsS = Math.min(blocsFaitsDuJour(auj), nbS), valide = jourValide(auj), motS = motDuJour(auj);
+  const repos = !soirPrevu(auj) && !valide;
   const ser = series();
   const jPhilo = daysBetween(auj, DATE_PHILO);
   const heure = new Date().getHours();
@@ -4926,11 +4952,11 @@ function vueCeSoir() {
       jPhilo > 0 ? h("div", { class: "compte" }, `J-${jPhilo}`) : h("div", { class: "compte" }, jPhilo === 0 ? "Jour J" : "Bac passé"),
       sv("svg", { class: "trait", viewBox: "0 0 220 10", preserveAspectRatio: "none", "aria-hidden": "true" }, sv("path", { d: "M2 7 C 50 2, 90 9, 130 5 S 200 3, 218 6", fill: "none", stroke: "var(--rouge)", "stroke-width": 2.5, "stroke-linecap": "round" })),
       h("div", { class: "compte-sous" }, jPhilo > 0 ? ["avant la philo, ", h("strong", null, "lundi 14 juin 2027"), ". Spécialités les 16 et 17 juin."] : "Bon courage pour la suite.")),
-    h("div", { class: "anneau", role: "img", "aria-label": `${pluriel(faitsS, motS)} sur ${nbS} ce soir${valide ? ", soir validé" : ""}` },
+    h("div", { class: "anneau", role: "img", "aria-label": repos ? `Repos ce soir${faitsS ? `, ${pluriel(faitsS, motS)} en plus` : ""}` : `${pluriel(faitsS, motS)} sur ${nbS} ce soir${valide ? ", soir validé" : ""}` },
       sv("svg", { viewBox: "0 0 128 128" },
         sv("circle", { cx: 64, cy: 64, r: R, fill: "none", stroke: "var(--ligne-forte)", "stroke-width": 11 }),
         sv("circle", { cx: 64, cy: 64, r: R, fill: "none", stroke: valide ? "var(--vert)" : "var(--bic)", "stroke-width": 11, "stroke-linecap": "round", "stroke-dasharray": C, "stroke-dashoffset": C * (1 - ratio) })),
-      h("div", { class: "val" }, h("b", { class: "tnum" }, String(faitsS)), h("span", null, valide ? `${motS}s · validé` : `sur ${nbS} ${motS}s`)))));
+      h("div", { class: "val" }, h("b", { class: "tnum" }, String(faitsS)), h("span", null, valide ? `${motS}s · validé` : repos ? (faitsS ? `${motS}s en plus` : "repos ce soir") : `sur ${nbS} ${motS}s`)))));
 
   /* Semaine */
   const lundi = lundiDe(auj); const mpj = minutesParJour();
@@ -4940,7 +4966,7 @@ function vueCeSoir() {
       h("span", null, "Record : ", h("b", { class: "tnum" }, String(ser.record)))),
     h("div", { class: "semaine", role: "list", "aria-label": "Cette semaine" }, [0, 1, 2, 3, 4, 5, 6].map((k) => {
       const d = addDays(lundi, k); const m = mpj.get(d) || 0;
-      const cls = d <= auj && jourValide(d, mpj) ? "plein" : m > 0 ? "part" : "";
+      const cls = d <= auj && jourValide(d, mpj) ? "plein" : m > 0 ? "part" : !soirPrevu(d) ? "repos" : "";
       return h("div", { class: "j" + (d === auj ? " auj" : ""), role: "listitem", "aria-label": `${fmtDate(d)} : ${fmtMin(m)}` }, h("span", { class: "rond " + cls }), "LMMJVSD"[k]);
     })),
     pro ? h("p", { class: "petit" }, icone("calendrier"), " Prochaine échéance : ", h("b", null, pro.titre), ` — ${fmtDateCourte(pro.date)} (dans ${pluriel(Math.max(0, daysBetween(auj, pro.date)), "jour")})`) : null));
@@ -5008,19 +5034,27 @@ function carteRoute() {
     h("button", { class: "btn fantome petit-btn", type: "button", onclick: () => { location.hash = "#progres"; } }, "Voir chapitre par chapitre", icone("fleche")));
 }
 
-// « Mieux qu’hier », concrètement : ce qu’il a fait hier, et ce qui suffit ce soir pour faire mieux
+// « Mieux qu’hier », concrètement : ce qu’il a fait au dernier soir prévu (hier, ou jeudi après un
+// week-end de repos), et ce qui suffit ce soir pour faire mieux. Un soir de repos le dit simplement.
 function ligneMieuxQuHier() {
-  const auj = todayKey(), hier = addDays(auj, -1), mot = motDuJour(auj);
+  const auj = todayKey(), hier = soirPrevuAvant(auj), mot = motDuJour(auj);
+  const Hier = majuscule(nomSoir(hier, auj)), qu = queSoir(hier, auj);
   const nb = nbBlocsDuJour(auj), fa = Math.min(blocsFaitsDuJour(auj), nb);
   const okAuj = jourValide(auj), okHier = jourValide(hier), serie = series().actuelle;
+  if (!soirPrevu(auj)) {
+    const suivant = NOMS_JOURS[parseKey(soirPrevuApres(auj)).getDay()], M = missionDuJour(auj);
+    if (okAuj) return "Séance bonus validée ce soir : elle compte en plus.";
+    if (M && !M.faite && M.retard) return `Repos prévu ce soir, mais une mission est en retard : la rattraper ce soir te remet à jour. Sinon, elle passe en premier ${suivant}.`;
+    return fa ? `Repos prévu ce soir, et déjà ${pluriel(fa, mot)} en plus. Bien joué.` : `Repos ce soir. Prochain rendez-vous : ${suivant}.`;
+  }
   const fh = blocsFaitsDuJour(hier), memeRythme = enRythmeCourt(hier) === enRythmeCourt(auj);
-  if (okAuj) return okHier ? `${serie} soirs validés d’affilée : c’est ça, faire mieux qu’hier.` : "Soirée validée : tu as fait mieux qu’hier.";
-  if (okHier) return `Hier, soirée validée. Ce soir, refais-le : ta série passe à ${serie + 1}.`;
-  if (!fh) return fa ? `Hier : rien. Ce soir : déjà ${pluriel(fa, mot)}. C’est mieux qu’hier.` : `Hier : rien. Ce soir, un seul ${mot} suffit pour faire mieux.`;
+  if (okAuj) return okHier ? `${serie} soirs validés d’affilée : c’est ça, faire mieux ${qu}.` : `Soirée validée : tu as fait mieux ${qu}.`;
+  if (okHier) return `${Hier}, soirée validée. Ce soir, refais-le : ta série passe à ${serie + 1}.`;
+  if (!fh) return fa ? `${Hier} : rien. Ce soir : déjà ${pluriel(fa, mot)}. C’est mieux ${qu}.` : `${Hier} : rien. Ce soir, un seul ${mot} suffit pour faire mieux.`;
   if (!memeRythme) return fa ? `Ce soir : déjà ${pluriel(fa, mot)}. Continue.` : `Ce soir, commence par un ${mot} : c’est le plus dur.`;
-  if (fh >= nb) return `Hier : tous les ${mot}s, mais pas la mission. Ce soir, finis-la et tu fais mieux.`;
+  if (fh >= nb) return `${Hier} : tous les ${mot}s, mais pas la mission. Ce soir, finis-la et tu fais mieux.`;
   const cible = fh + 1;
-  return fa >= cible ? `Hier : ${pluriel(fh, mot)}. Ce soir : déjà ${fa}. Tu fais mieux qu’hier.` : `Hier : ${pluriel(fh, mot)}. Ce soir, ${cible} et tu fais mieux.`;
+  return fa >= cible ? `${Hier} : ${pluriel(fh, mot)}. Ce soir : déjà ${fa}. Tu fais mieux ${qu}.` : `${Hier} : ${pluriel(fh, mot)}. Ce soir, ${cible} et tu fais mieux.`;
 }
 
 function carteMission() {
@@ -5033,7 +5067,8 @@ function carteMission() {
   }
   const M = missionDuJour(auj), sem = programmeSemaine(auj);
   let titre, texte;
-  if (!M) { titre = "Dimanche : pas de mission"; texte = "Aucune mission en retard : ce soir, ta séance revoit tes cartes et tes quiz à pièges. Elle compte comme les autres soirs."; }
+  if (!M && !soirPrevu(auj)) { titre = "Repos ce soir : pas de mission"; texte = "Si tu en as envie, une séance bonus revoit tes cartes et tes quiz à pièges : elle compte en plus, et rien n’est raté si tu te reposes."; }
+  else if (!M) { titre = "Dimanche : pas de mission"; texte = "Aucune mission en retard : ce soir, ta séance revoit tes cartes et tes quiz à pièges. Elle compte comme les autres soirs."; }
   else if (M.faite) { titre = "Mission accomplie"; texte = `${titreMission(M)}${M.note != null ? ` · note estimée ${fmtNote(M.note)}/20` : ""}. Prochaine : ${MISSIONS[typeMission(M.n + 1)].nom}.`; }
   else {
     titre = `Mission du soir · ${titreMission(M)}`;
@@ -5080,7 +5115,7 @@ function carteSeance(fait) {
       h("span", { class: "min tnum" }, `${b.duree || DUREE_BLOC} min`)));
   });
   return h("section", { class: "carte", "aria-labelledby": "titre-plan" },
-    h("div", { class: "carte-titre" }, h("h2", { id: "titre-plan" }, faits ? `Il te reste ${pluriel(reste.length, enRythmeCourt(auj) ? "sprint" : "bloc")}` : `Ta séance de ce soir · ${fmtMin(dureeDesBlocs(reste, auj))}`)),
+    h("div", { class: "carte-titre" }, h("h2", { id: "titre-plan" }, faits ? `Il te reste ${pluriel(reste.length, enRythmeCourt(auj) ? "sprint" : "bloc")}` : !soirPrevu(auj) ? `Séance bonus, si tu veux · ${fmtMin(dureeDesBlocs(reste, auj))}` : `Ta séance de ce soir · ${fmtMin(dureeDesBlocs(reste, auj))}`)),
     h("p", { class: "sous" }, rythme),
     h("ol", { class: "plan" }, lignes),
     h("p", { class: "petit" }, "Le programme est fixé par l’appli : les chapitres sont choisis là où tu en as le plus besoin."),
@@ -5344,13 +5379,16 @@ function chiffresFenetre(f, mpj, auj) {
   for (const n of parSoir.values()) if (!n) sansSortie++;
   const pire = [...parSoir.entries()].sort((a, b) => b[1] - a[1])[0] || null;
   // sérieux : les soirs comptent à partir du premier jour de travail ; aujourd’hui seulement s’il est validé
+  // sur les soirs prévus seulement : un soir de repos n’est pas raté ; travaillé jusqu’au bout, c’est un bonus
   const debut = premierJourTravail();
-  let jours = 0, soirs = 0, minutes = 0;
+  let jours = 0, soirs = 0, minutes = 0, bonus = 0;
   for (let d = f.du; d <= f.au; d = addDays(d, 1)) {
     if (d < debut || d > auj) continue;
     const ok = jourValide(d, mpj);
     if (d === auj && !ok) continue;
-    jours++; minutes += mpj.get(d) || 0;
+    minutes += mpj.get(d) || 0;
+    if (!soirPrevu(d)) { if (ok) bonus++; continue; }
+    jours++;
     if (ok) soirs++;
   }
   // méthode : les missions corrigées (note estimée et critères), et les missions faites sur celles prévues
@@ -5363,7 +5401,7 @@ function chiffresFenetre(f, mpj, auj) {
     if (d === auj && !faite) continue; // la mission du jour n’est pas « ratée » avant la fin de la soirée
     prevues++; if (faite) faites++;
   }
-  return { dom, sorties, seances, sansSortie, pire, passees, depassees, perdu, jours, soirs, minutes, corrigees, prevues, faites };
+  return { dom, sorties, seances, sansSortie, pire, passees, depassees, perdu, jours, soirs, minutes, bonus, corrigees, prevues, faites };
 }
 
 /* Connaissances : la flèche seulement si l’écart dépasse 5 points ET le hasard des questions tombées
@@ -5460,7 +5498,7 @@ function detailBilan(l) {
   if (l.cle === "serieux") {
     const c0 = l.c0, c1 = l.c1;
     return [h("ul", null,
-      h("li", null, `Soirs complets : ${c0.soirs} sur ${c0.jours} (avant : ${c1.soirs} sur ${c1.jours}).`),
+      h("li", null, `Soirs complets : ${c0.soirs} sur ${c0.jours}${c0.bonus ? `, + ${pluriel(c0.bonus, "soir")} bonus` : ""} (avant : ${c1.soirs} sur ${c1.jours}).`),
       h("li", null, `Temps de travail : ${fmtMin(c0.minutes)} (avant : ${fmtMin(c1.minutes)}).`),
       h("li", null, `Pauses dépassées : ${c0.depassees}${c0.perdu ? `, ${fmtMin(c0.perdu)} perdues` : ""} (avant : ${c1.depassees}).`),
       h("li", null, `Activités passées sans être faites : ${c0.passees} (avant : ${c1.passees}).`)),
@@ -5839,16 +5877,18 @@ function etatJourTravail(d, mpj, auj) {
   const reponses = [...S.progres.values()].filter((x) => x && !x.mission && x.last === d).length;
   const actif = minutes > 0 || ses.length > 0 || reponses > 0;
   let statut;
-  if (d > auj) statut = "futur";
-  else if (jourValide(d, mpj)) statut = "ok";
+  if (d > auj) statut = soirPrevu(d) ? "futur" : "repos";
+  else if (jourValide(d, mpj)) statut = soirPrevu(d) ? "ok" : "bonus"; // un soir de repos travaillé jusqu’au bout : un soir bonus
+  else if (!soirPrevu(d)) statut = "repos"; // jamais « raté » : ce soir-là n’était pas prévu
   else if (d === auj) statut = actif ? "encours" : "auj";
   else statut = actif ? "mi" : "ko";
   return { d, statut, minutes, ses, reponses, blocs: blocsFaitsDuJour(d), prevus: d >= debutBlocs() || enRythmeCourt(d) ? nbBlocsDuJour(d) : 0 };
 }
 function detailJourTravail(e, auj) {
   const out = [];
-  const titre = `${fmtDateLongue(e.d)}${e.statut === "ok" ? " · séance complète" : e.statut === "mi" ? " · commencée, pas finie" : e.statut === "ko" ? " · rien" : ""}`;
+  const titre = `${fmtDateLongue(e.d)}${e.statut === "ok" ? " · séance complète" : e.statut === "bonus" ? " · séance bonus complète" : e.statut === "repos" ? " · repos" : e.statut === "mi" ? " · commencée, pas finie" : e.statut === "ko" ? " · rien" : ""}`;
   if (e.statut === "futur") return [titre, "À venir."];
+  if (e.statut === "repos" && (e.d > auj || (!e.ses.length && !e.reponses))) return [titre, "Soir de repos prévu."];
   const ligneMission = () => {
     if (e.d < debutProgramme() || estDimanche(e.d)) return null;
     const m = missionFaiteLe(e.d);
@@ -5893,6 +5933,7 @@ function cartePlanning() {
   for (let l = lundiDe(debut); l <= fin; l = addDays(l, 7)) semaines.push([0, 1, 2, 3, 4, 5, 6].map((k) => { const d = addDays(l, k); return d < debut ? { d, statut: "avant" } : etatJourTravail(d, mpj, auj); }));
   const passes = semaines.flat().filter((e) => e.statut !== "avant" && e.d < auj);
   const nb = (st) => passes.filter((e) => e.statut === st).length;
+  const prevus = passes.filter((e) => soirPrevu(e.d)).length, aRepos = semaines.flat().some((e) => e.statut === "repos" || e.statut === "bonus");
   const det = h("div", { class: "plan-det", "aria-live": "polite" });
   const montrer = (e, bouton) => {
     grille.querySelectorAll(".pc[aria-pressed]").forEach((b) => b.setAttribute("aria-pressed", "false"));
@@ -5900,7 +5941,7 @@ function cartePlanning() {
     const [t, ...lignes] = detailJourTravail(e, auj);
     vider(det).append(h("b", null, t), ...lignes.map((l) => h("p", null, l)));
   };
-  const symb = { ok: "✓", mi: "◐", ko: "✗", auj: "●", encours: "◐", futur: "", avant: "" };
+  const symb = { ok: "✓", bonus: "✓", repos: "–", mi: "◐", ko: "✗", auj: "●", encours: "◐", futur: "", avant: "" };
   const MAX = 6;
   let tout = semaines.length <= MAX;
   const grille = h("div", { class: "planning", role: "grid", "aria-label": "Planning jour par jour" });
@@ -5919,10 +5960,10 @@ function cartePlanning() {
   return h("section", { class: "carte large", "aria-labelledby": "t-planning" },
     h("div", { class: "carte-titre" }, h("h2", { id: "t-planning" }, `Planning depuis le ${fmtDateCourte(debut)}`)),
     h("div", { class: "plan-stats" },
-      h("div", { class: "ok" }, h("b", { class: "tnum" }, `${nb("ok")} sur ${passes.length}`), h("span", null, "soirs complets")),
+      h("div", { class: "ok" }, h("b", { class: "tnum" }, `${nb("ok")} sur ${prevus}`), h("span", null, nb("bonus") ? `soirs complets, + ${nb("bonus")} bonus` : "soirs complets")),
       h("div", { class: "mi" }, h("b", { class: "tnum" }, String(nb("mi"))), h("span", null, "commencés, pas finis")),
       h("div", { class: "ko" }, h("b", { class: "tnum" }, String(nb("ko"))), h("span", null, "sans rien"))),
-    h("p", { class: "petit" }, "✓ séance complète (tous les sprints, et la mission depuis le programme) · ◐ commencée, pas finie · ✗ rien. Touche un jour pour le détail."),
+    h("p", { class: "petit" }, `✓ séance complète (tous les sprints, et la mission depuis le programme) · ◐ commencée, pas finie · ✗ rien${aRepos ? " · – repos (soir non prévu ; travaillé jusqu’au bout, c’est un bonus)" : ""}. Touche un jour pour le détail.`),
     grille,
     !tout ? h("button", { class: "btn fantome petit-btn", type: "button", onclick: (ev) => { tout = true; dessiner(); ev.currentTarget.remove(); } }, "Voir depuis le début") : null,
     det);
