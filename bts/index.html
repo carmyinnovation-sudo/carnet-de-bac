@@ -695,14 +695,18 @@ const EPREUVES_SANS_REVISION = [
 
 /* Dates officielles du BTS 2027 (épreuves communes du tertiaire, heures de métropole) */
 const DATES_CLES = [
-  { date: "2027-05-11", fin: null, titre: "BTS : culture générale et expression (9 h – 12 h)", type: "bac", mat: "cge" },
-  { date: "2027-05-12", fin: null, titre: "BTS : CEJM (8 h 30 – 12 h 30)", type: "bac", mat: "cejm" },
-  { date: "2027-05-13", fin: null, titre: "BTS : anglais, écrit (10 h 30 – 12 h 30)", type: "bac", mat: "anglais" },
-  { date: "2027-05-20", fin: "2027-05-21", titre: "BTS : écrits professionnels, SFD (4 h 30) et GRH (2 h 30), un jour chacun selon ta convocation", type: "bac", mat: "sfd" },
+  { date: "2027-05-11", fin: null, titre: "BTS : culture générale et expression (9 h – 12 h)", type: "bac", mat: "cge",
+    avant: "ta première épreuve", jour: "mardi 11 mai 2027", suite: " (culture générale). SFD et GRH : le 20 ou le 21 mai.",
+    jourJ: "Culture générale aujourd’hui, 9 h – 12 h. Bon courage !" },
+  { date: "2027-05-12", fin: null, titre: "BTS : CEJM (8 h 30 – 12 h 30)", type: "bac", mat: "cejm",
+    avant: "la CEJM", jour: "mercredi 12 mai 2027", suite: ", 8 h 30 – 12 h 30.", jourJ: "CEJM aujourd’hui, 8 h 30 – 12 h 30. Bon courage !" },
+  { date: "2027-05-13", fin: null, titre: "BTS : anglais, écrit (10 h 30 – 12 h 30)", type: "bac", mat: "anglais",
+    avant: "l’anglais", jour: "jeudi 13 mai 2027", suite: ", 10 h 30 – 12 h 30.", jourJ: "Anglais aujourd’hui, 10 h 30 – 12 h 30. Bon courage !" },
+  { date: "2027-05-20", fin: "2027-05-21", titre: "BTS : écrits professionnels, SFD (4 h 30) et GRH (2 h 30), un jour chacun selon ta convocation", type: "bac", mat: "sfd",
+    avant: "les écrits pros (SFD et GRH)", jour: "jeudi 20 mai 2027", suite: " : un jour chacun, selon ta convocation.",
+    jourJ: "Écrits pros : SFD et GRH, un jour chacun selon ta convocation. Bon courage !" },
   { date: "2027-07-09", fin: null, titre: "BTS : dernier jour de publication des résultats", type: "bac" }
 ];
-// la première épreuve écrite : c’est elle que compte le « J- » de l’accueil
-const DATE_PHILO = "2027-05-11";
 
 /* Types d’erreurs du carnet : ce sont les causes de points perdus dans les copies de BTS */
 const ERREUR_TYPES = [
@@ -1115,7 +1119,7 @@ const CHAPITRES = [
       ["Lien de subordination", "L’employeur a le pouvoir de donner des ordres, d’en contrôler l’exécution et de sanctionner. C’est lui qui distingue le salarié d’un indépendant."],
       ["CDI", "Le contrat de travail à durée indéterminée, forme normale de l’emploi."],
       ["CDD", "Écrit obligatoire, pour un motif précis et temporaire (remplacement, hausse temporaire d’activité, saisonnier). À la fin, une indemnité de précarité de 10 % est en principe due."],
-      ["Période d’essai d’un CDI", "Durée maximale : 2 mois pour les ouvriers et employés, 3 mois pour les agents de maîtrise et techniciens, 4 mois pour les cadres. Renouvelable une fois si un accord de branche et le contrat le prévoient."],
+      ["Période d’essai d’un CDI", "Durée maximale : 2 mois pour les ouvriers et employés, 3 mois pour les agents de maîtrise et techniciens, 4 mois pour les cadres. Renouvelable une fois si un accord de branche étendu et le contrat le prévoient."],
       ["Démission", "Le salarié rompt le CDI par une volonté claire et non équivoque. Il doit en principe respecter un préavis."],
       ["Licenciement pour motif personnel", "Il faut une cause réelle et sérieuse, et une procédure : convocation à un entretien préalable, entretien, lettre de licenciement motivée."],
       ["Faute grave", "Une faute qui rend impossible le maintien du salarié dans l’entreprise : licenciement sans préavis ni indemnité de licenciement."],
@@ -1286,8 +1290,8 @@ const QUIZ = {
 
   /* ---------------- SFD · FRNG, BFR, trésorerie ---------------- */
   "sfd-bilan": [
-    { t: "n", q: "Quel indicateur se calcule ainsi : ressources stables − emplois stables ?", r: "FRNG", ok: ["fonds de roulement net global", "fonds de roulement", "frng"], p: ["BFR", "Trésorerie nette", "CAF", "EBE"], e: "Le FRNG. Dans ton BTS blanc, 134 704 € était le FRNG, présenté à tort comme le BFR." },
-    { t: "n", q: "Quel indicateur se calcule ainsi : actif circulant hors trésorerie − passif circulant hors trésorerie ?", r: "BFR", ok: ["besoin en fonds de roulement", "bfr"], p: ["FRNG", "Trésorerie nette", "EBE", "CAF"], e: "Le BFR : le besoin de financement du cycle d’exploitation (stocks + créances clients − dettes d’exploitation)." },
+    { t: "n", q: "Quel indicateur se calcule ainsi : ressources stables − emplois stables ?", r: "FRNG", ok: ["fonds de roulement net global", "fonds de roulement", "frng"], p: ["BFR", "Trésorerie nette", "CAF", "EBE", "Valeur ajoutée", "Résultat d’exploitation"], e: "Le FRNG. Dans ton BTS blanc, 134 704 € était le FRNG, présenté à tort comme le BFR." },
+    { t: "n", q: "Quel indicateur se calcule ainsi : actif circulant hors trésorerie − passif circulant hors trésorerie ?", r: "BFR", ok: ["besoin en fonds de roulement", "bfr"], p: ["FRNG", "Trésorerie nette", "EBE", "CAF", "Valeur ajoutée", "Marge commerciale"], e: "Le BFR : le besoin de financement du cycle d’exploitation (stocks + créances clients − dettes d’exploitation)." },
     { t: "c", q: "Ressources stables : 559 925 € ; emplois stables : 425 221 €. Quel est le FRNG ?", r: "134 704 €", p: ["134 724 €", "985 146 €", "5 017 €"], e: "559 925 − 425 221 = 134 704 €. Positif : les ressources stables financent toutes les immobilisations. Piège : 134 724 €, c’est le résultat avec des emplois stables mal recopiés (425 201)." },
     { t: "c", q: "FRNG = 134 704 € ; BFR = −5 017 €. Quelle est la trésorerie nette ?", r: "139 721 €", p: ["129 687 €", "−5 017 €", "0 €"], e: "Trésorerie nette = FRNG − BFR = 134 704 − (−5 017) = 139 721 €. Attention au signe : soustraire un nombre négatif revient à l’ajouter." },
     { t: "c", q: "Actif circulant hors trésorerie : 55 386 € ; passif circulant hors trésorerie : 60 403 €. Quel est le BFR ?", r: "−5 017 € (le cycle dégage de l’argent)", p: ["+5 017 € (le cycle consomme de l’argent)", "115 789 € (le cycle consomme de l’argent)", "60 403 € (le cycle dégage de l’argent)"], e: "55 386 − 60 403 = −5 017 €. Un BFR négatif : le cycle d’exploitation dégage de l’argent au lieu d’en consommer." },
@@ -2561,10 +2565,18 @@ function minutesParJour() {
 const minutesDuJour = (k) => minutesParJour().get(k) || 0;
 // Un soir est validé quand tous les blocs prévus sont faits et la mission accomplie.
 // Avant le passage aux blocs, l’ancien objectif en minutes compte encore.
+/* ---------- Les épreuves datées du profil (les DATES_CLES qui ont une matière), dans l’ordre ----------
+   Elles règlent le compte à rebours de l’accueil, la fin de la dernière phase et la fin du programme. */
+const EPREUVES_DATEES = DATES_CLES.filter((x) => x.type === "bac" && x.mat)
+  .map((x) => Object.assign({}, x, { fin: x.fin || x.date })).sort((a, b) => a.date.localeCompare(b.date));
+// l’épreuve à viser : la prochaine qui n’est pas finie (celle du jour compte jusqu’au soir) ; null quand tout est passé
+const epreuveSuivante = (d) => EPREUVES_DATEES.find((e) => e.fin >= (d || todayKey())) || null;
+// le programme de missions s’arrête le jour de la première épreuve : pendant et après, plus de mission, donc jamais de retard
+const finProgramme = () => (EPREUVES_DATEES[0] || {}).date || "9999-12-31";
 function jourValide(d, mpj) {
   if (d < debutBlocs() && !enRythmeCourt(d)) return ((mpj || minutesParJour()).get(d) || 0) >= objectifDuJour(d);
   if (blocsFaitsDuJour(d) < nbBlocsDuJour(d)) return false;
-  return d < debutProgramme() || estDimanche(d) || !!missionFaiteLe(d);
+  return d < debutProgramme() || d >= finProgramme() || estDimanche(d) || !!missionFaiteLe(d);
 }
 /* Les soirs prévus : ceux où l’élève s’est engagée à travailler. Par défaut, tous les soirs.
    À ne pas confondre avec un soir sans mission (le dimanche du carnet de bac) : il reste un soir prévu.
@@ -2643,11 +2655,11 @@ function niveauExplique(chapId) {
 /* ---------- La route vers le BTS : 3 phases ----------
    1 · Les bases (déc.–janv.) : chaque chapitre au moins « Correct », la SFD d’abord ;
    2 · On rédige (févr.–mars) : notes, comptes rendus et raisonnements en entier ;
-   3 · Conditions du BTS (avril → 10 mai) : sujets complets chronométrés. */
+   3 · Conditions du BTS (avril → la veille de la première épreuve) : sujets complets chronométrés. */
 const PHASES = [
   { n: 1, nom: "Les bases", debut: "2026-12-07", fin: "2027-01-31", objectif: "chaque chapitre au moins « Correct », la SFD en premier" },
   { n: 2, nom: "On rédige", debut: "2027-02-01", fin: "2027-03-31", objectif: "rédiger en entier : notes, comptes rendus, raisonnements juridiques" },
-  { n: 3, nom: "Conditions du BTS", debut: "2027-04-01", fin: "2027-05-10", objectif: "un sujet complet chronométré par semaine" }
+  { n: 3, nom: "Conditions du BTS", debut: "2027-04-01", fin: addDays(EPREUVES_DATEES[0].date, -1), objectif: "un sujet complet chronométré par semaine" }
 ];
 const phaseDu = (d) => { d = d || todayKey(); return PHASES.find((p) => d >= p.debut && d <= p.fin) || null; };
 function semaineDePhase(P, d) {
@@ -3699,7 +3711,8 @@ const estDimanche = (d) => !soirPrevu(d);
 function missionsAttendues(d) {
   const deb = debutProgramme();
   let n = 0;
-  for (let k = deb; k < d; k = addDays(k, 1)) if (!estDimanche(k)) n++;
+  const fin = d < finProgramme() ? d : finProgramme(); // pendant et après les épreuves : plus aucune mission attendue
+  for (let k = deb; k < fin; k = addDays(k, 1)) if (!estDimanche(k)) n++;
   return n;
 }
 const idMission = (n) => "mission." + n;
@@ -3751,6 +3764,7 @@ function missionDuJour(d) {
   if (d < debutProgramme()) return null;
   const faite = missionFaiteLe(d);
   if (faite) return Object.assign({}, faite, { faite: true });
+  if (d >= finProgramme()) return null; // pendant et après les épreuves : plus de mission, donc jamais de retard
   const n = prochaineMissionN();
   const type = typeMission(n);
   if (!type) return null;
@@ -3815,6 +3829,7 @@ function programmeSemaine(auj) {
     const d = addDays(lundi, k), e = { d, jour: JOURS_COURTS[k] };
     if (d < deb) { e.statut = "avant"; return e; }
     const f = parDate.get(d);
+    if (d >= finProgramme() && !f) { e.statut = soirPrevu(d) ? "libre" : "repos"; return e; } // épreuves : plus de mission
     if (d < auj) {
       if (f) Object.assign(e, { type: f.type, statut: "fait", note: f.note });
       else e.statut = !soirPrevu(d) ? "repos" : estDimanche(d) ? "libre" : "rate";
@@ -3838,7 +3853,7 @@ function bandeSemaine(sem, aria) {
 // avant le début du programme : la première semaine, sans jour « ce soir »
 const semaineAVenir = () => programmeSemaine(debutProgramme()).map((e) => (e.statut === "auj" ? Object.assign(e, { statut: "futur" }) : e));
 const libelleDebut = () => { const d = debutProgramme(); return `${parseKey(d).getDay() === 1 ? "lundi " : ""}${fmtDateCourte(d)}`; };
-function retardMissions() { const auj = todayKey(); return auj < debutProgramme() ? 0 : Math.max(0, missionsAttendues(auj) - prochaineMissionN()); }
+function retardMissions() { const auj = todayKey(); return auj < debutProgramme() || auj >= finProgramme() ? 0 : Math.max(0, missionsAttendues(auj) - prochaineMissionN()); }
 
 /* ---------- Saisie guidée ---------- */
 const motsDe = (s) => String(s || "").trim().match(/[\p{L}\p{N}’'-]+/gu) || [];
@@ -5119,7 +5134,8 @@ function vueCeSoir() {
   const nbS = nbBlocsDuJour(auj), faitsS = Math.min(blocsFaitsDuJour(auj), nbS), valide = jourValide(auj), motS = motDuJour(auj);
   const repos = !soirPrevu(auj) && !valide;
   const ser = series();
-  const jPhilo = daysBetween(auj, DATE_PHILO);
+  // le compte à rebours vise la prochaine épreuve pas encore finie (celle du jour reste visée jusqu’au soir)
+  const E = epreuveSuivante(auj), jE = E ? daysBetween(auj, E.date) : -1;
   const heure = new Date().getHours();
   const salut = (heure < 5 || heure >= 18 ? "Bonsoir" : "Bonjour") + (S.config.prenom ? " " + S.config.prenom : "");
   const pro = prochaineEcheance();
@@ -5136,9 +5152,9 @@ function vueCeSoir() {
   const R = 54, C = 2 * Math.PI * R, ratio = valide ? 1 : clamp(faitsS / nbS, 0, 1);
   out.push(h("section", { class: "hero", "aria-label": "Compte à rebours et objectif du soir" },
     h("div", null,
-      jPhilo > 0 ? h("div", { class: "compte" }, `J-${jPhilo}`) : h("div", { class: "compte" }, jPhilo === 0 ? "Jour J" : "BTS passé"),
+      jE > 0 ? h("div", { class: "compte" }, `J-${jE}`) : h("div", { class: "compte" }, E ? "Jour J" : "BTS passé"),
       sv("svg", { class: "trait", viewBox: "0 0 220 10", preserveAspectRatio: "none", "aria-hidden": "true" }, sv("path", { d: "M2 7 C 50 2, 90 9, 130 5 S 200 3, 218 6", fill: "none", stroke: "var(--rouge)", "stroke-width": 2.5, "stroke-linecap": "round" })),
-      h("div", { class: "compte-sous" }, jPhilo > 0 ? ["avant ta première épreuve, ", h("strong", null, "mardi 11 mai 2027"), " (culture générale). SFD et GRH : le 20 ou le 21 mai."] : "Bon courage pour la suite.")),
+      h("div", { class: "compte-sous" }, jE > 0 ? [`avant ${E.avant}, `, h("strong", null, E.jour), E.suite] : (E && E.jourJ) || "Bon courage pour la suite.")),
     h("div", { class: "anneau", role: "img", "aria-label": repos ? `Repos ce soir${faitsS ? `, ${pluriel(faitsS, motS)} en plus` : ""}` : `${pluriel(faitsS, motS)} sur ${nbS} ce soir${valide ? ", soir validé" : ""}` },
       sv("svg", { viewBox: "0 0 128 128" },
         sv("circle", { cx: 64, cy: 64, r: R, fill: "none", stroke: "var(--ligne-forte)", "stroke-width": 11 }),
@@ -5257,7 +5273,9 @@ function carteMission() {
   }
   const M = missionDuJour(auj), sem = programmeSemaine(auj);
   let titre, texte;
-  if (!M && !soirPrevu(auj)) { titre = "Repos ce soir : pas de mission"; texte = "Si tu en as envie, une séance bonus revoit tes cartes et tes quiz à pièges : elle compte en plus, et rien n’est raté si tu te reposes."; }
+  if (!M && auj >= finProgramme() && !epreuveSuivante(auj)) { titre = "Épreuves finies : plus de mission"; texte = "Le programme de missions est terminé. La séance du soir reste là si tu veux revoir tes cartes."; }
+  else if (!M && !soirPrevu(auj)) { titre = "Repos ce soir : pas de mission"; texte = "Si tu en as envie, une séance bonus revoit tes cartes et tes quiz à pièges : elle compte en plus, et rien n’est raté si tu te reposes."; }
+  else if (!M && auj >= finProgramme()) { titre = "Pendant les épreuves : pas de mission"; texte = "Ce soir, ta séance revoit tes cartes et tes quiz à pièges. Aucune mission n’est en retard."; }
   else if (!M) { titre = "Dimanche : pas de mission"; texte = "Aucune mission en retard : ce soir, ta séance revoit tes cartes et tes quiz à pièges. Elle compte comme les autres soirs."; }
   else if (M.faite) { titre = "Mission accomplie"; texte = `${titreMission(M)}${M.note != null ? ` · note estimée ${fmtNote(M.note)}/20` : ""}. Prochaine : ${MISSIONS[typeMission(M.n + 1)].nom}.`; }
   else {
@@ -5584,7 +5602,7 @@ function chiffresFenetre(f, mpj, auj) {
   let prevues = 0, faites = 0;
   const debutM = debutProgramme();
   for (let d = f.du; d <= f.au; d = addDays(d, 1)) {
-    if (d < debutM || d > auj || estDimanche(d)) continue;
+    if (d < debutM || d > auj || d >= finProgramme() || estDimanche(d)) continue;
     const faite = !!missionFaiteLe(d);
     if (d === auj && !faite) continue; // la mission du jour n’est pas « ratée » avant la fin de la soirée
     prevues++; if (faite) faites++;
