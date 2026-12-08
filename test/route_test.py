@@ -22,6 +22,16 @@ def faux(docs):
         return r.fulfill(status=200, content_type="application/json", body=json.dumps("2026-11-18T18:00:00+00:00"))
     return route
 erreurs_js = []
+def photo(loc, chemin):
+    """Capture d’un élément de l’accueil. L’accueil peut se redessiner pendant la capture (fin d’une synchronisation) :
+    l’élément capturé est alors remplacé par son double ; on recapture le nouveau, trois essais au plus."""
+    for essai in range(3):
+        try:
+            return loc.screenshot(path=chemin)
+        except Exception as e:
+            if "not attached" not in str(e) or essai == 2: raise
+            loc.page.wait_for_timeout(300)
+
 def controle(pg, ou):
     t = pg.evaluate("document.body.innerText")
     assert "[object" not in pg.evaluate("document.body.innerHTML") and "undefined" not in t and "NaN" not in t and not re.search(r"\bnull\b", t), ou
@@ -67,7 +77,7 @@ try:
         assert all(carte.locator(".route-nom").nth(i).evaluate("e => e.scrollWidth <= e.clientWidth") for i in range(3)), "un nom de phase est coupé"
         for lab in ["Maîtrisé", "Correct", "Fragile", "Pas encore vu"]: assert lab in t, lab
         controle(pg, "accueil, carnet neuf")
-        carte.screenshot(path=str(ROOT / "test" / "route-neuf.png"))
+        photo(carte, str(ROOT / "test" / "route-neuf.png"))
 
         # ---------- B) niveaux mesurés sur les réponses ----------
         assert pg.evaluate(NOTER, ["hg-t2a", 3, True, 3]) == 3, "toutes les questions sûres et les cartes sues : Maîtrisé"
@@ -84,7 +94,7 @@ try:
         hg = carte.locator(".route-mat").nth(0)
         ordre = [hg.locator(".pt").nth(i).get_attribute("class") for i in range(5)]
         assert ordre == ["pt m3", "pt m2", "pt m1", "pt m1", "pt m0"], f"les points vont du mieux au moins bien : {ordre}"
-        carte.screenshot(path=str(ROOT / "test" / "route-niveaux.png"))
+        photo(carte, str(ROOT / "test" / "route-niveaux.png"))
         # le chapitre du soir passe par ce qui est fragile ou pas vu avant ce qui est maîtrisé
         cl = pg.evaluate("window.__carnet.classementChapitres().filter((c) => c.mat === 'hggsp').map((c) => c.id)")
         assert cl.index("hg-t2a") > cl.index("hg-t2b") and cl.index("hg-t2a") > cl.index("hg-t5a"), cl
@@ -93,7 +103,7 @@ try:
         v = pg.locator(".voile").last; tv = v.inner_text()
         assert "Ton niveau sur ce chapitre" in tv and "Fragile" in tv and "% du chapitre est sûr (une question l’est après 3 réussites d’affilée). Correct à 40 %." in tv, tv[:800]
         assert v.locator(".segment button[data-m]").count() == 0, "les boutons pour se noter soi-même doivent disparaître"
-        v.screenshot(path=str(ROOT / "test" / "route-chapitre.png"))
+        photo(v, str(ROOT / "test" / "route-chapitre.png"))
         v.locator(".fermer").click(); pg.wait_for_timeout(200)
         # le lien vers Progrès, où les niveaux sont expliqués
         carte.get_by_role("button", name="Voir chapitre par chapitre").click(); pg.wait_for_timeout(600)
