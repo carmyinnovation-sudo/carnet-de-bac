@@ -2,7 +2,7 @@
    Les données (Supabase) ne passent jamais par ce cache.
    Le carnet de bac vit à la racine du même site, avec son propre cache (carnet-v…) : ce service
    worker n'efface que ses propres anciens caches (carnet-bts-v…) et ne lit que le sien. */
-const CACHE = "carnet-bts-v2";
+const CACHE = "carnet-bts-v3"; // à changer à chaque modification d’un fichier mis en cache (ici le manifeste)
 const DOSSIER = new URL("./", self.location).pathname; // …/bts/ : seules ces pages et ces fichiers sont pris en charge
 const FICHIERS = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./favicon.png"];
 self.addEventListener("install", (e) => {
