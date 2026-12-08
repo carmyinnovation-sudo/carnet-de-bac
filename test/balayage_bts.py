@@ -2,12 +2,14 @@
 qu'aucune erreur JavaScript ne part, qu'aucun « [object », « undefined », « NaN » ne s'affiche,
 et qu'il ne reste aucun mot du carnet de terminale (bac, philo, HGGSP, TikTok…).
 Vérifie aussi les formulaires (matière par défaut enregistrée) et le minuteur.
-Construire d'abord : python3 build.py bts"""
+Le carnet est reconstruit juste avant le test (test/construire.py)."""
 import json, os, pathlib, re, subprocess, sys, time, uuid
 from datetime import date, timedelta
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+from construire import construire
+SITE_BTS = construire("bts")  # toujours la version actuelle des sources
 PORT = 8783
 AUJ = date.today()
 J = lambda k: (AUJ + timedelta(days=k)).isoformat()
@@ -66,7 +68,7 @@ def fermer(pg):
         pg.locator(".voile").last.locator(".fermer").first.click(); pg.wait_for_timeout(150)
         if pg.locator(".dialogue").count(): pg.locator(".dialogue .btn").first.click(); pg.wait_for_timeout(150)
 
-srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--directory", os.environ.get("SITE_BTS", str(ROOT / "site-bts"))], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
+srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--directory", str(SITE_BTS)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
 try:
     with sync_playwright() as p:
         nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
@@ -191,7 +193,7 @@ try:
 finally:
     srv.terminate()
 # le bilan du soir (sa concentration) n’est pas ouvert ici : ses libellés sont vérifiés dans la page construite
-page = (pathlib.Path(os.environ.get("SITE_BTS", str(ROOT / "site-bts"))) / "index.html").read_text(encoding="utf-8")
+page = (pathlib.Path(str(SITE_BTS)) / "index.html").read_text(encoding="utf-8")
 if "[[1, \"Très dispersée\"], [2, \"Dispersée\"], [3, \"Moyenne\"], [4, \"Concentrée\"]" not in page: problemes.append("bilan du soir : concentration pas au féminin")
 print(f"{len(vus)} écrans contrôlés.")
 print("\n".join(problemes) if problemes else "Aucun problème d’affichage ni mot du carnet de terminale.")

@@ -7,6 +7,8 @@ from datetime import date
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+from construire import construire
+SITE = construire()  # toujours la version actuelle des sources
 PORT = 8777
 HORLOGE = """(() => { const off = %d * 86400000; const R = Date;
   class F extends R { constructor(...a) { if (a.length === 0) super(R.now() + off); else super(...a); } static now() { return R.now() + off; } }
@@ -36,7 +38,7 @@ NOTER = """([chap, niv, dernier, boite]) => {
 
 auj = date.today()
 assert "2026-12-01" <= auj.isoformat() <= "2027-01-31", "ce test vérifie la phase 1 (du 1er déc. 2026 au 31 janv. 2027)"
-srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--directory", str(ROOT / "site")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
+srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--directory", str(SITE)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
 try:
     with sync_playwright() as p:
         nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])

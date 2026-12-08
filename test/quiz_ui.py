@@ -3,6 +3,8 @@ import json, pathlib, subprocess, sys, time, uuid, re
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+from construire import construire
+SITE = construire()  # toujours la version actuelle des sources
 PORT, CLE = 8769, str(uuid.uuid4())
 docs = {}
 def route(r, req):
@@ -50,7 +52,7 @@ def finir_extras(pg, chap):
 def info(pg, q, chap):
     return pg.evaluate("([q, c]) => { const { questionsDuChap } = window.__carnet; const x = questionsDuChap(c).concat(questionsDuChap('ph-reperes')).find((y) => y.q === q); return x && { t: x.t, r: String(x.r), id: x.id, p: x.p.map(String), ok: (x.ok || []).map(String) }; }", [q, chap])
 
-srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--directory", str(ROOT / "site")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
+srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--directory", str(SITE)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
 try:
     with sync_playwright() as p:
         nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])

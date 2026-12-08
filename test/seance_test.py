@@ -7,6 +7,8 @@ from datetime import date, timedelta
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+from construire import construire
+SITE = construire()  # toujours la version actuelle des sources
 PORT = 8771
 # horloge accélérable qui survit au rechargement de la page (pour simuler une appli tuée)
 CLOCK = """window.__off=Number(localStorage.getItem('__off')||0);(()=>{const pn=performance.now.bind(performance);performance.now=()=>pn()+window.__off;const dn=Date.now.bind(Date);Date.now=()=>dn()+window.__off;})();"""
@@ -95,7 +97,7 @@ def pastille(pg): return V(pg).locator(".coco-mini").inner_text()
 
 auj = date.today()
 assert auj.isoformat() >= "2026-12-01", "ce test vérifie le rythme 8/3, en vigueur depuis le 1er décembre 2026"
-srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--directory", str(ROOT / "site")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
+srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--directory", str(SITE)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
 try:
     with sync_playwright() as p:
         nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox", "--autoplay-policy=no-user-gesture-required"])

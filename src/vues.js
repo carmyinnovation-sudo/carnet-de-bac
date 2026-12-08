@@ -88,7 +88,8 @@ function vueCeSoir() {
   const nbS = nbBlocsDuJour(auj), faitsS = Math.min(blocsFaitsDuJour(auj), nbS), valide = jourValide(auj), motS = motDuJour(auj);
   const repos = !soirPrevu(auj) && !valide;
   const ser = series();
-  const jPhilo = daysBetween(auj, DATE_PHILO);
+  // le compte à rebours vise la prochaine épreuve pas encore finie (celle du jour reste visée jusqu’au soir)
+  const E = epreuveSuivante(auj), jE = E ? daysBetween(auj, E.date) : -1;
   const heure = new Date().getHours();
   const salut = (heure < 5 || heure >= 18 ? "Bonsoir" : "Bonjour") + (S.config.prenom ? " " + S.config.prenom : "");
   const pro = prochaineEcheance();
@@ -105,9 +106,9 @@ function vueCeSoir() {
   const R = 54, C = 2 * Math.PI * R, ratio = valide ? 1 : clamp(faitsS / nbS, 0, 1);
   out.push(h("section", { class: "hero", "aria-label": "Compte à rebours et objectif du soir" },
     h("div", null,
-      jPhilo > 0 ? h("div", { class: "compte" }, `J-${jPhilo}`) : h("div", { class: "compte" }, jPhilo === 0 ? "Jour J" : "Bac passé"),
+      jE > 0 ? h("div", { class: "compte" }, `J-${jE}`) : h("div", { class: "compte" }, E ? "Jour J" : "Bac passé"),
       sv("svg", { class: "trait", viewBox: "0 0 220 10", preserveAspectRatio: "none", "aria-hidden": "true" }, sv("path", { d: "M2 7 C 50 2, 90 9, 130 5 S 200 3, 218 6", fill: "none", stroke: "var(--rouge)", "stroke-width": 2.5, "stroke-linecap": "round" })),
-      h("div", { class: "compte-sous" }, jPhilo > 0 ? ["avant la philo, ", h("strong", null, "lundi 14 juin 2027"), ". Spécialités les 16 et 17 juin."] : "Bon courage pour la suite.")),
+      h("div", { class: "compte-sous" }, jE > 0 ? [`avant ${E.avant}, `, h("strong", null, E.jour), E.suite] : (E && E.jourJ) || "Bon courage pour la suite.")),
     h("div", { class: "anneau", role: "img", "aria-label": repos ? `Repos ce soir${faitsS ? `, ${pluriel(faitsS, motS)} en plus` : ""}` : `${pluriel(faitsS, motS)} sur ${nbS} ce soir${valide ? ", soir validé" : ""}` },
       sv("svg", { viewBox: "0 0 128 128" },
         sv("circle", { cx: 64, cy: 64, r: R, fill: "none", stroke: "var(--ligne-forte)", "stroke-width": 11 }),
@@ -228,7 +229,9 @@ function carteMission() {
   }
   const M = missionDuJour(auj), sem = programmeSemaine(auj);
   let titre, texte;
-  if (!M && !soirPrevu(auj)) { titre = "Repos ce soir : pas de mission"; texte = "Si tu en as envie, une séance bonus revoit tes cartes et tes quiz à pièges : elle compte en plus, et rien n’est raté si tu te reposes."; }
+  if (!M && auj >= finProgramme() && !epreuveSuivante(auj)) { titre = "Épreuves finies : plus de mission"; texte = "Le programme de missions est terminé. La séance du soir reste là si tu veux revoir tes cartes."; }
+  else if (!M && !soirPrevu(auj)) { titre = "Repos ce soir : pas de mission"; texte = "Si tu en as envie, une séance bonus revoit tes cartes et tes quiz à pièges : elle compte en plus, et rien n’est raté si tu te reposes."; }
+  else if (!M && auj >= finProgramme()) { titre = "Pendant les épreuves : pas de mission"; texte = "Ce soir, ta séance revoit tes cartes et tes quiz à pièges. Aucune mission n’est en retard."; }
   else if (!M) { titre = "Dimanche : pas de mission"; texte = "Aucune mission en retard : ce soir, ta séance revoit tes cartes et tes quiz à pièges. Elle compte comme les autres soirs."; }
   else if (M.faite) { titre = "Mission accomplie"; texte = `${titreMission(M)}${M.note != null ? ` · note estimée ${fmtNote(M.note)}/20` : ""}. Prochaine : ${MISSIONS[typeMission(M.n + 1)].nom}.`; }
   else {

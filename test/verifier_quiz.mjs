@@ -1,9 +1,13 @@
-// Vérifie la banque de quiz et le moteur (sélection, propositions, correction de la saisie).
-// Usage : node test/verifier_quiz.mjs
-import fs from "node:fs";
+// Vérifie la banque de quiz et le moteur (sélection, propositions, correction de la saisie), pour un profil.
+// Usage : node test/verifier_quiz.mjs            (carnet de bac)
+//         node test/verifier_quiz.mjs bts        (carnet de BTS)
+// Les modules sont ceux du profil, régions appliquées, composés par build.py (même code que le site construit).
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
-const lire = (f) => fs.readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+const profil = process.argv[2] || "terminale";
+const modules = (liste) => execFileSync("python3", [fileURLToPath(new URL("../build.py", import.meta.url)), profil, "--modules", liste.join(",")], { encoding: "utf8", maxBuffer: 64 << 20 });
 const stockage = new Map();
 const ctx = vm.createContext({
   console, structuredClone, setTimeout, clearTimeout, setInterval: () => 0, clearInterval() {}, Element: class {}, DocumentFragment: class {},
@@ -14,7 +18,7 @@ const ctx = vm.createContext({
   document: { hidden: false, addEventListener() {}, createElement: () => ({ style: {}, append() {}, setAttribute() {}, addEventListener() {} }), getElementById: () => null, querySelector: () => null },
   window: { addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }) }
 });
-const code = ["content.js", "quiz.js", "core.js", "donnees.js"].map(lire).join("\n");
+const code = modules(["content.js", "quiz.js", "core.js", "donnees.js"]);
 vm.runInContext(code + `
 ;globalThis.T = { CAMPS, choixJugement, aJuger, piegesNoms, seuilSansProp, QUIZ, CHAP, CHAPITRES, S, questionsDuChap, choisirQuestions, choixQuestion, corrigerSaisie, normaliserReponse, texteVisible, formesReponse, repondreQuestion, aEcrire, Store };`, ctx);
 const T = ctx.T;
@@ -96,7 +100,7 @@ console.log(`Notions dont le QCM garde les mêmes propositions (le mode « juger
 
 // Correction : cas précis
 const trouve = (chap, debut) => T.questionsDuChap(chap).find((x) => x.q.startsWith(debut));
-const cas = [
+const CAS = { terminale: [
   ["hg-t2c", "Quel président américain parraine", "Jimmy Carter", true, true],
   ["hg-t2c", "Quel président américain parraine", "carter", true, true],
   ["hg-t2c", "Quel président américain parraine", "Cartre", true, false],
@@ -129,14 +133,27 @@ const cas = [
   ["hg-t1", "Qui est le premier homme envoyé dans l’espace", "Armstrong", false],
   ["hg-t5c", "Quel naturaliste fonde le Sierra Club", "John Muir", true, true],
   ["hg-t5c", "Quel naturaliste fonde le Sierra Club", "Pinchot", false]
-];
+], bts: [
+  ["sfd-bilan", "Quel indicateur se calcule ainsi : ressources stables", "FRNG", true, true],
+  ["sfd-bilan", "Quel indicateur se calcule ainsi : ressources stables", "fonds de roulement net global", true, true],
+  ["sfd-bilan", "Quel indicateur se calcule ainsi : ressources stables", "BFR", false],
+  ["sfd-bilan", "Quel indicateur se calcule ainsi : ressources stables", "trésorerie nette", false],
+  ["sfd-bilan", "Quel indicateur se calcule ainsi : actif circulant", "besoin en fonds de roulement", true, true],
+  ["sfd-bilan", "Quel indicateur se calcule ainsi : actif circulant", "bfr", true, true],
+  ["sfd-bilan", "Quel indicateur se calcule ainsi : actif circulant", "FRNG", false]
+] };
+// questions de référence pour la progression : un nom (QCM → écrit), une notion (QCM → juger), un chapitre d’au moins 8 questions
+const REF = { terminale: { nom: ["hg-t2c", "Quel président américain parraine"], notion: ["ph-reperes", "Ce qui vaut pour tous"], ratees: "hg-t5b" },
+              bts: { nom: ["sfd-bilan", "Quel indicateur se calcule ainsi : ressources stables"], notion: ["sfd-ratios", "Le ratio d’indépendance financière vaut 0,74"], ratees: "sfd-bilan" } }[profil];
+const cas = CAS[profil] || [];
+if (!REF) { console.log(`profil inconnu : ${profil}`); process.exit(1); }
 for (const [chap, debut, saisie, juste, exact] of cas) {
   const x = trouve(chap, debut);
   if (!x) { err(`cas introuvable : ${debut}`); continue; }
   const c = T.corrigerSaisie(x, saisie);
   if (c.juste !== juste || (juste && exact !== undefined && c.exact !== exact)) err(`correction « ${saisie} » (${debut}) : obtenu ${JSON.stringify(c)}`);
 }
-if (!T.corrigerSaisie(trouve("hg-t2c", "Quel président américain parraine"), "   ").vide) err("une réponse vide n’est pas signalée comme vide");
+if (!T.corrigerSaisie(trouve(...REF.nom), "   ").vide) err("une réponse vide n’est pas signalée comme vide");
 
 // Sélection : taille, doublons, ordre (aucune réponse dévoilée avant sa question), place de la bonne date
 let violations = 0, paires = 0;
@@ -161,14 +178,14 @@ for (const chap of Object.keys(T.QUIZ)) {
 if (violations) err(`${violations} cas où une explication donne la réponse d’une question suivante`);
 
 // Progression : 2 réussites en QCM → à écrire ; erreur à l’écrit → retour au QCM ; erreur au QCM → zéro
-const x = trouve("hg-t2c", "Quel président américain parraine");
+const x = trouve(...REF.nom);
 T.S.progres.delete(x.id);
 T.repondreQuestion(x, true, false); if (T.aEcrire(x)) err("à écrire après une seule réussite");
 T.repondreQuestion(x, true, false); if (!T.aEcrire(x)) err("pas à écrire après deux réussites");
 T.repondreQuestion(x, false, true); if (T.aEcrire(x)) err("toujours à écrire après une erreur à l’écrit");
 T.repondreQuestion(x, true, false); if (!T.aEcrire(x)) err("pas revenu à l’écrit après une réussite en QCM");
 T.repondreQuestion(x, false, true); T.repondreQuestion(x, false, false); if (T.S.progres.get(x.id).niv !== 0) err("une erreur au QCM ne remet pas à zéro");
-const c = trouve("ph-reperes", "Ce qui vaut pour tous"); T.S.progres.delete(c.id);
+const c = trouve(...REF.notion); T.S.progres.delete(c.id);
 if (T.aJuger(c)) err("notion à juger dès la première fois");
 T.repondreQuestion(c, true, false); if (!T.aJuger(c)) err("notion pas à juger après une réussite");
 if (T.aEcrire(c)) err("une question de notion ne doit jamais passer à l’écrit");
@@ -176,17 +193,17 @@ T.repondreQuestion(c, false, true); if (!T.aJuger(c)) err("une erreur de jugemen
 T.repondreQuestion(c, false, false); if (T.aJuger(c)) err("une erreur au QCM doit remettre à zéro");
 
 // Ratées d’abord
-const chap = "hg-t5b"; const toutes = T.questionsDuChap(chap);
+const chap = REF.ratees; const toutes = T.questionsDuChap(chap);
 for (const q of toutes) T.S.progres.set(q.id, { id: q.id, niv: 2, dernier: true, last: "2026-01-01" });
 const ratee = toutes[7]; T.S.progres.set(ratee.id, { id: ratee.id, niv: 0, dernier: false, last: "2026-01-01" });
 for (let k = 0; k < 50; k++) if (!T.choisirQuestions(chap).some((q) => q.id === ratee.id)) { err("une question ratée n’est pas reprise au quiz suivant"); break; }
 
 const n = places.reduce((a, b) => a + b, 0);
 console.log(`Banque : ${total} questions (${parType.d} dates, ${parType.n} noms, ${parType.c} notions) dans ${Object.keys(T.QUIZ).length} chapitres`);
-console.log(`Place de la bonne année parmi 4 : ${places.map((p) => Math.round((p / n) * 100) + " %").join(" · ")}`);
+if (n) console.log(`Place de la bonne année parmi 4 : ${places.map((p) => Math.round((p / n) * 100) + " %").join(" · ")}`);
 console.log(`Paires qui se dévoilent mutuellement (séparées automatiquement) : ${paires}`);
 for (const [ch, l] of Object.entries(T.QUIZ)) process.stdout.write(`${ch}:${l.length} `);
 console.log();
 if (avert.length) console.log("\nAvertissements :\n- " + avert.join("\n- "));
 if (erreurs.length) { console.log("\nERREURS :\n- " + erreurs.join("\n- ")); process.exit(1); }
-console.log("\nOK : aucune erreur.");
+console.log(`\nOK : aucune erreur (profil ${profil}).`);

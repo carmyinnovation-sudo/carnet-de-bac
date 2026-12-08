@@ -1,11 +1,13 @@
 """Service worker du carnet de BTS (bts/), sur le même site que le carnet de bac (racine) :
 il ne supprime que ses propres anciens caches (carnet-bts-v…), garde celui du carnet de bac (carnet-v…),
-ne touche pas à la page du carnet de bac, et s'ouvre hors ligne.
-Construire d'abord : python3 build.py && python3 build.py bts"""
+ne touche pas à la page du carnet de bac, ne répond jamais pour un fichier hors de bts/, et s'ouvre hors ligne.
+Le carnet est reconstruit juste avant le test (test/construire.py)."""
 import json, pathlib, shutil, subprocess, sys, tempfile, time, uuid
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+from construire import construire
+SITE, SITE_BTS = construire(), construire("bts")  # toujours la version actuelle des sources
 PORT = 8789
 erreurs_js = []
 def faux(r, req):
@@ -16,8 +18,8 @@ def faux(r, req):
 
 # le site tel qu'il est publié : le carnet de bac à la racine, le carnet de BTS dans bts/
 site = pathlib.Path(tempfile.mkdtemp())
-shutil.copytree(ROOT / "site", site, dirs_exist_ok=True)
-shutil.copytree(ROOT / "site-bts", site / "bts")
+shutil.copytree(SITE, site, dirs_exist_ok=True)
+shutil.copytree(SITE_BTS, site / "bts")
 (site / "vide.html").write_text("<!DOCTYPE html><title>vide</title>", encoding="utf-8")
 srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--directory", str(site)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
 try:
@@ -41,6 +43,12 @@ try:
         assert propres and all(x.startswith("/bts/") for x in propres), f"le carnet de BTS garde des fichiers hors de bts/ : {propres}"
         portee = pg.evaluate("navigator.serviceWorker.controller ? new URL(navigator.serviceWorker.controller.scriptURL).pathname : ''")
         assert portee == "/bts/sw.js", portee
+        # restriction au dossier bts/ : même si son cache contenait un fichier de la racine, le carnet de BTS ne répond
+        # jamais à sa place (sans la restriction, son service worker servirait ici la copie piégée)
+        pg.evaluate("async () => (await caches.open('carnet-bts-v2')).put('/vide.html', new Response('piège du carnet de BTS'))")
+        racine = pg.evaluate("async () => (await fetch('/vide.html')).text()")
+        assert "<title>vide</title>" in racine and "piège" not in racine, f"le carnet de BTS a répondu pour un fichier hors de bts/ : {racine!r}"
+        pg.evaluate("async () => (await caches.open('carnet-bts-v2')).delete('/vide.html')")
         # hors ligne : le carnet de BTS s'ouvre depuis son cache
         c.set_offline(True)
         pg.goto(f"http://localhost:{PORT}/bts/?k={uuid.uuid4()}"); pg.wait_for_timeout(1200)
@@ -51,4 +59,4 @@ finally:
     srv.terminate()
     shutil.rmtree(site, ignore_errors=True)
 assert not erreurs_js, erreurs_js
-print("Service worker du BTS : cache du carnet de bac gardé, ses propres vieux caches supprimés, fichiers limités à bts/, hors ligne : OK")
+print("Service worker du BTS : cache du carnet de bac gardé, ses propres vieux caches supprimés, fichiers limités à bts/, aucune réponse hors de bts/, hors ligne : OK")

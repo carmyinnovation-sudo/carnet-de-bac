@@ -1,11 +1,13 @@
 """Carnet de BTS (profil bts) : questionnaire de départ, plan adaptatif, missions (calculs vérifiés,
 lecture de la consigne, rédaction corrigée par Claude ou auto-corrigée), bilan après un DS.
-Construire d’abord : python3 build.py bts"""
+Le carnet est reconstruit juste avant le test (test/construire.py)."""
 import json, pathlib, re, subprocess, sys, time, uuid
 from datetime import date, timedelta
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+from construire import construire
+SITE_BTS = construire("bts")  # toujours la version actuelle des sources
 PORT = 8781
 AUJ = date.today()
 J = lambda k: (AUJ + timedelta(days=k)).isoformat()
@@ -46,7 +48,7 @@ LONG = ("Le résultat montre que l’entreprise finance toutes ses immobilisatio
         "pour son exploitation, ce qui est rassurant pour le gérant ; le besoin du cycle est couvert et la trésorerie reste positive, "
         "donc elle ne dépend pas du découvert bancaire et peut envisager un investissement prudent dans les prochains mois.")
 
-srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--directory", str(ROOT / "site-bts")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
+srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--directory", str(SITE_BTS)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
 try:
     with sync_playwright() as p:
         nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])

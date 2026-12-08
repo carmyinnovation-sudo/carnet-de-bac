@@ -24,11 +24,11 @@ const appointQuiz = () => null;
 /* ---------- La route vers le BTS : 3 phases ----------
    1 · Les bases (déc.–janv.) : chaque chapitre au moins « Correct », la SFD d’abord ;
    2 · On rédige (févr.–mars) : notes, comptes rendus et raisonnements en entier ;
-   3 · Conditions du BTS (avril → 10 mai) : sujets complets chronométrés. */
+   3 · Conditions du BTS (avril → la veille de la première épreuve) : sujets complets chronométrés. */
 const PHASES = [
   { n: 1, nom: "Les bases", debut: "2026-12-07", fin: "2027-01-31", objectif: "chaque chapitre au moins « Correct », la SFD en premier" },
   { n: 2, nom: "On rédige", debut: "2027-02-01", fin: "2027-03-31", objectif: "rédiger en entier : notes, comptes rendus, raisonnements juridiques" },
-  { n: 3, nom: "Conditions du BTS", debut: "2027-04-01", fin: "2027-05-10", objectif: "un sujet complet chronométré par semaine" }
+  { n: 3, nom: "Conditions du BTS", debut: "2027-04-01", fin: addDays(EPREUVES_DATEES[0].date, -1), objectif: "un sujet complet chronométré par semaine" }
 ];
 //== route-objectif
 // ce qui compte pour l’objectif : tous les chapitres au programme de mai 2027

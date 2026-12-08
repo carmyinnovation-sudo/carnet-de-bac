@@ -34,8 +34,9 @@ copie les fichiers de l’appli installable, et écrit le tout dans le dossier d
 
 ## Tester
 
-Il faut Python avec Playwright et Google Chrome (`/usr/bin/google-chrome`). Chaque test lance un petit
-serveur local et un faux Supabase : aucune vraie donnée n’est lue ni écrite.
+Il faut Python avec Playwright et Google Chrome (`/usr/bin/google-chrome`). Chaque test reconstruit d’abord
+le carnet qu’il teste depuis les sources (une seule fonction pour tous : `test/construire.py`), puis lance un petit
+serveur local et un faux Supabase : aucune vraie donnée n’est lue ni écrite, et aucun test ne lit une version périmée.
 
 ```
 python3 test/seance_test.py     # séance en sprints, Coco et son voyage du soir
@@ -47,19 +48,27 @@ python3 test/compris_test.py    # « compris ? » après une erreur
 python3 test/quiz_ui.py         # quiz à pièges
 python3 test/pwa_test.py        # appli installée, hors ligne
 python3 test/balayage.py        # aucun « undefined » ni « NaN » affiché
-node test/verifier_quiz.mjs     # banque de questions
+node test/verifier_quiz.mjs     # banque de questions (profil en paramètre : node test/verifier_quiz.mjs bts)
 ```
 
-Carnet de BTS (après `python3 build.py bts`) :
+Carnet de BTS :
 
 ```
 python3 test/bts_test.py             # questionnaire de départ, missions, correction par Claude, bilan de DS
 python3 test/bts_adaptation_test.py  # la mission et la séance suivent les notes et le prochain DS
 python3 test/bts_bilan_test.py       # bilan par domaine avec les épreuves du BTS (région bilan-domaines)
 python3 test/bts_soirs_test.py       # ses vrais soirs (mar, mer, jeu) : un soir de repos n’est jamais un soir raté
-python3 test/sw_bts_test.py          # service worker de bts/ : garde le cache du carnet de bac (après les deux builds)
+python3 test/sw_bts_test.py          # service worker de bts/ : garde le cache du carnet de bac, ne répond que dans bts/
 python3 test/balayage_bts.py         # chaque écran et chaque mission jusqu’au corrigé : aucune erreur,
                                      # aucun mot du carnet de terminale, matière par défaut des formulaires
+node test/verifier_quiz.mjs bts      # banque de questions du BTS
+```
+
+Les deux carnets :
+
+```
+python3 test/epreuves_test.py        # compte à rebours vers l’épreuve suivante, « Bac passé » / « BTS passé »
+                                     # après la dernière, aucune mission en retard pendant ni après les épreuves
 ```
 
 Relecture du code : `outils/eslint.config.mjs` (ESLint 9) sur le script assemblé.
@@ -91,6 +100,14 @@ Par défaut, tous les soirs (carnet de bac) ; profil BTS : ses soirs de travail.
 Coco n’est pas triste, « mieux qu’hier » compare au dernier soir prévu, le planning et le bilan ne le comptent
 pas comme raté, la série ne casse pas ; travaillé jusqu’au bout, c’est un soir bonus, compté en plus.
 À ne pas confondre avec `estDimanche(d)`, un soir sans mission (le dimanche du carnet de bac reste un soir prévu).
+
+## Épreuves datées
+
+`EPREUVES_DATEES` (`src/donnees.js`) : les épreuves que le profil date déjà dans `DATES_CLES` (type `bac` avec une
+matière), dans l’ordre. `epreuveSuivante(d)` donne la prochaine épreuve pas encore finie, celle du jour restant visée
+jusqu’au soir : le compte à rebours de l’accueil la vise (textes `avant`, `jour`, `suite`, `jourJ` de l’épreuve dans
+`DATES_CLES`), puis affiche « Bac passé » (« BTS passé » dans le profil BTS) après la dernière. `finProgramme()` est le
+jour de la première épreuve : les missions s’arrêtent là, aucune n’est en retard pendant ni après les épreuves.
 
 ## Où est quoi
 

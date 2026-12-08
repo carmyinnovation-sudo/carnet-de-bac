@@ -2,12 +2,14 @@
 Trois semaines où tous ses soirs prévus sont validés, puis le lundi (repos) et le mardi.
 Attendu : Coco pas triste, planning 9 sur 9, bilan « Sérieux · soirs » 2/2, « mieux qu'hier » compare au jeudi,
 l'accueil du lundi dit « repos ». Puis un jeudi raté (Coco triste, nommé), et un samedi bonus (compté en plus).
-Construire d'abord : python3 build.py bts"""
+Le carnet est reconstruit juste avant le test (test/construire.py)."""
 import json, pathlib, re, subprocess, sys, time, uuid
 from datetime import date, timedelta
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+from construire import construire
+SITE_BTS = construire("bts")  # toujours la version actuelle des sources
 PORT = 8791
 LUNDI, MARDI = date(2027, 1, 25), date(2027, 1, 26)
 SOIRS = [date(2027, 1, j) for j in (5, 6, 7, 12, 13, 14, 19, 20, 21)]  # mardi, mercredi, jeudi pendant trois semaines
@@ -42,7 +44,7 @@ echecs, erreurs_js = [], []
 def verifie(cond, msg):
     if not cond: echecs.append(msg)
 
-srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--directory", str(ROOT / "site-bts")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
+srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--directory", str(SITE_BTS)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
 try:
     with sync_playwright() as p:
         nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])

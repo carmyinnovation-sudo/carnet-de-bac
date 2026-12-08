@@ -1,11 +1,14 @@
 """Carnet de BTS : le bilan par domaine en haut de Progrès, avec les épreuves du BTS (SFD, CEJM, CGE,
 anglais), la méthode et le sérieux ; 7 derniers jours contre les 7 d'avant ; photo de l'acquis par épreuve.
-Date simulée : mercredi 20 janvier 2027. Construire d'abord : python3 build.py bts"""
+Date simulée : mercredi 20 janvier 2027.
+Le carnet est reconstruit juste avant le test (test/construire.py)."""
 import json, pathlib, re, subprocess, sys, time, uuid
 from datetime import date, timedelta
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+from construire import construire
+SITE_BTS = construire("bts")  # toujours la version actuelle des sources
 PORT = 8790
 T = date(2027, 1, 20)
 HORLOGE = """(() => { const off = %d * 86400000; const R = Date;
@@ -43,7 +46,7 @@ def faux(r, req):
     return r.fulfill(status=200, content_type="application/json", body=json.dumps("2027-01-01T18:00:00+00:00"))
 
 erreurs_js = []
-srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--directory", str(ROOT / "site-bts")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
+srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--directory", str(SITE_BTS)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
 try:
     with sync_playwright() as p:
         nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])

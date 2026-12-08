@@ -234,10 +234,18 @@ function minutesParJour() {
 const minutesDuJour = (k) => minutesParJour().get(k) || 0;
 // Un soir est validé quand tous les blocs prévus sont faits et la mission accomplie.
 // Avant le passage aux blocs, l’ancien objectif en minutes compte encore.
+/* ---------- Les épreuves datées du profil (les DATES_CLES qui ont une matière), dans l’ordre ----------
+   Elles règlent le compte à rebours de l’accueil, la fin de la dernière phase et la fin du programme. */
+const EPREUVES_DATEES = DATES_CLES.filter((x) => x.type === "bac" && x.mat)
+  .map((x) => Object.assign({}, x, { fin: x.fin || x.date })).sort((a, b) => a.date.localeCompare(b.date));
+// l’épreuve à viser : la prochaine qui n’est pas finie (celle du jour compte jusqu’au soir) ; null quand tout est passé
+const epreuveSuivante = (d) => EPREUVES_DATEES.find((e) => e.fin >= (d || todayKey())) || null;
+// le programme de missions s’arrête le jour de la première épreuve : pendant et après, plus de mission, donc jamais de retard
+const finProgramme = () => (EPREUVES_DATEES[0] || {}).date || "9999-12-31";
 function jourValide(d, mpj) {
   if (d < debutBlocs() && !enRythmeCourt(d)) return ((mpj || minutesParJour()).get(d) || 0) >= objectifDuJour(d);
   if (blocsFaitsDuJour(d) < nbBlocsDuJour(d)) return false;
-  return d < debutProgramme() || estDimanche(d) || !!missionFaiteLe(d);
+  return d < debutProgramme() || d >= finProgramme() || estDimanche(d) || !!missionFaiteLe(d);
 }
 /* Les soirs prévus : ceux où l’élève s’est engagée à travailler. Par défaut, tous les soirs.
    À ne pas confondre avec un soir sans mission (le dimanche du carnet de bac) : il reste un soir prévu.
@@ -320,11 +328,11 @@ function niveauExplique(chapId) {
 /* ---------- La route vers le bac : 3 phases ----------
    1 · Les bases (déc.–janv.) : chaque chapitre du bac au moins « Correct » ;
    2 · On rédige (févr.–mars) : les missions se rédigent en entier ;
-   3 · Conditions du bac (avril → 13 juin) : sujets complets chronométrés, bac blanc. */
+   3 · Conditions du bac (avril → la veille de la première épreuve) : sujets complets chronométrés, bac blanc. */
 const PHASES = [
   { n: 1, nom: "Les bases", debut: "2026-12-01", fin: "2027-01-31", objectif: "chaque chapitre du bac au moins «\u00a0Correct\u00a0»" },
   { n: 2, nom: "On rédige", debut: "2027-02-01", fin: "2027-03-31", objectif: "rédiger en entier : une partie, puis deux" },
-  { n: 3, nom: "Conditions du bac", debut: "2027-04-01", fin: "2027-06-13", objectif: "un sujet complet chronométré par semaine" }
+  { n: 3, nom: "Conditions du bac", debut: "2027-04-01", fin: addDays(EPREUVES_DATEES[0].date, -1), objectif: "un sujet complet chronométré par semaine" }
 ];
 //>>
 const phaseDu = (d) => { d = d || todayKey(); return PHASES.find((p) => d >= p.debut && d <= p.fin) || null; };

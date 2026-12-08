@@ -83,7 +83,7 @@ function chiffresFenetre(f, mpj, auj) {
   let prevues = 0, faites = 0;
   const debutM = debutProgramme();
   for (let d = f.du; d <= f.au; d = addDays(d, 1)) {
-    if (d < debutM || d > auj || estDimanche(d)) continue;
+    if (d < debutM || d > auj || d >= finProgramme() || estDimanche(d)) continue;
     const faite = !!missionFaiteLe(d);
     if (d === auj && !faite) continue; // la mission du jour n’est pas « ratée » avant la fin de la soirée
     prevues++; if (faite) faites++;

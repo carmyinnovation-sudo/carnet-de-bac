@@ -1,10 +1,12 @@
 """Carnet de BTS : la mission du soir et le plan suivent les notes et le prochain DS.
-Construire d'abord : python3 build.py bts"""
+Le carnet est reconstruit juste avant le test (test/construire.py)."""
 import json, os, pathlib, subprocess, sys, time, uuid
 from datetime import date, timedelta
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+from construire import construire
+SITE_BTS = construire("bts")  # toujours la version actuelle des sources
 PORT = 8784
 AUJ = date.today()
 J = lambda k: (AUJ + timedelta(days=k)).isoformat()
@@ -30,7 +32,7 @@ echecs, erreurs_js = [], []
 def verifie(cond, msg):
     if not cond: echecs.append(msg)
 
-srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--directory", os.environ.get("SITE_BTS", str(ROOT / "site-bts"))], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
+srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--directory", str(SITE_BTS)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
 try:
     with sync_playwright() as p:
         nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])

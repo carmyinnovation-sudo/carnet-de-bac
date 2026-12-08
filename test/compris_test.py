@@ -3,6 +3,8 @@ import json, pathlib, re, subprocess, sys, time, uuid
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+from construire import construire
+SITE = construire()  # toujours la version actuelle des sources
 PORT = 8775
 erreurs_js, problemes = [], []
 
@@ -43,7 +45,7 @@ def repondre(pg, juste):
     return x
 def compteur(pg): return V(pg).locator(".compteur span").first.inner_text()
 
-srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--directory", str(ROOT / "site")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
+srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--directory", str(SITE)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
 try:
     with sync_playwright() as p:
         nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])

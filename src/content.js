@@ -19,12 +19,16 @@ const DATES_CLES = [
   { date: "2027-01-18", fin: "2027-03-11", titre: "Parcoursup : inscription et vœux (jusqu’au 11 mars)", type: "parcoursup" },
   { date: "2027-04-01", fin: null,         titre: "Parcoursup : dernier jour pour confirmer tes vœux", type: "parcoursup" },
   { date: "2027-06-01", fin: null,         titre: "Parcoursup : début des réponses des formations", type: "parcoursup" },
-  { date: "2027-06-14", fin: null,         titre: "Bac : philosophie (8 h – 12 h)", type: "bac", mat: "philo" },
-  { date: "2027-06-16", fin: "2027-06-17", titre: "Bac : épreuves de spécialité (un jour par spécialité)", type: "bac", mat: "spe" },
-  { date: "2027-06-21", fin: "2027-07-02", titre: "Bac : grand oral (date fixée par ton académie)", type: "bac", mat: "go" },
+  { date: "2027-06-14", fin: null,         titre: "Bac : philosophie (8 h – 12 h)", type: "bac", mat: "philo",
+    avant: "la philo", jour: "lundi 14 juin 2027", suite: ". Spécialités les 16 et 17 juin." },
+  { date: "2027-06-16", fin: "2027-06-17", titre: "Bac : épreuves de spécialité (un jour par spécialité)", type: "bac", mat: "spe",
+    avant: "les spécialités", jour: "mercredi 16 juin 2027", suite: ". HGGSP le 16 ou le 17, selon ta convocation.",
+    jourJ: "Épreuves de spécialité : HGGSP le 16 ou le 17 juin, selon ta convocation. Bon courage !" },
+  { date: "2027-06-21", fin: "2027-07-02", titre: "Bac : grand oral (date fixée par ton académie)", type: "bac", mat: "go",
+    avant: "le grand oral", jour: "lundi 21 juin 2027", suite: ", jusqu’au 2 juillet : ta date est sur ta convocation.",
+    jourJ: "Grand oral : ta date est sur ta convocation (jusqu’au 2 juillet). Bon courage !" },
   { date: "2027-07-06", fin: null,         titre: "Résultats du bac", type: "bac" }
 ];
-const DATE_PHILO = "2027-06-14";
 
 /* Types d’erreurs du carnet */
 const ERREUR_TYPES = [

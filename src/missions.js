@@ -40,7 +40,8 @@ const estDimanche = (d) => parseKey(d).getDay() === 0;
 function missionsAttendues(d) {
   const deb = debutProgramme();
   let n = 0;
-  for (let k = deb; k < d; k = addDays(k, 1)) if (!estDimanche(k)) n++;
+  const fin = d < finProgramme() ? d : finProgramme(); // pendant et après les épreuves : plus aucune mission attendue
+  for (let k = deb; k < fin; k = addDays(k, 1)) if (!estDimanche(k)) n++;
   return n;
 }
 const idMission = (n) => "mission." + n;
@@ -61,6 +62,7 @@ function missionDuJour(d) {
   if (d < debutProgramme()) return null;
   const faite = missionFaiteLe(d);
   if (faite) return Object.assign({}, faite, { faite: true });
+  if (d >= finProgramme()) return null; // pendant et après les épreuves : plus de mission, donc jamais de retard
   const n = prochaineMissionN();
   const type = typeMission(n);
   if (!type) return null;
@@ -129,6 +131,7 @@ function programmeSemaine(auj) {
     const d = addDays(lundi, k), e = { d, jour: JOURS_COURTS[k] };
     if (d < deb) { e.statut = "avant"; return e; }
     const f = parDate.get(d);
+    if (d >= finProgramme() && !f) { e.statut = soirPrevu(d) ? "libre" : "repos"; return e; } // épreuves : plus de mission
     if (d < auj) {
       if (f) Object.assign(e, { type: f.type, statut: "fait", note: f.note });
       else e.statut = !soirPrevu(d) ? "repos" : estDimanche(d) ? "libre" : "rate";
@@ -152,7 +155,7 @@ function bandeSemaine(sem, aria) {
 // avant le début du programme : la première semaine, sans jour « ce soir »
 const semaineAVenir = () => programmeSemaine(debutProgramme()).map((e) => (e.statut === "auj" ? Object.assign(e, { statut: "futur" }) : e));
 const libelleDebut = () => { const d = debutProgramme(); return `${parseKey(d).getDay() === 1 ? "lundi " : ""}${fmtDateCourte(d)}`; };
-function retardMissions() { const auj = todayKey(); return auj < debutProgramme() ? 0 : Math.max(0, missionsAttendues(auj) - prochaineMissionN()); }
+function retardMissions() { const auj = todayKey(); return auj < debutProgramme() || auj >= finProgramme() ? 0 : Math.max(0, missionsAttendues(auj) - prochaineMissionN()); }
 
 /* ---------- Saisie guidée ---------- */
 const motsDe = (s) => String(s || "").trim().match(/[\p{L}\p{N}’'-]+/gu) || [];

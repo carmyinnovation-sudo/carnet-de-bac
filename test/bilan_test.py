@@ -6,6 +6,8 @@ from datetime import date, timedelta
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+from construire import construire
+SITE = construire()  # toujours la version actuelle des sources
 PORT = 8778
 T = date(2027, 1, 20)
 HORLOGE = """(() => { const off = %d * 86400000; const R = Date;
@@ -50,7 +52,7 @@ docs[("exercices", "e3")] = {"date": J(1), "chap": "hg-t5c", "mat": "hggsp", "no
 # une photo de l’acquis prise il y a 8 jours
 docs[("progres", "historique")] = {"jours": {J(8): {"t2": 0.1, "t4": 0.05, "t5": 0, "t6": 0, "philo": 0}}}
 
-srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--directory", str(ROOT / "site")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
+srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--directory", str(SITE)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
 try:
     with sync_playwright() as p:
         nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])

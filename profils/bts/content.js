@@ -26,14 +26,18 @@ const EPREUVES_SANS_REVISION = [
 
 /* Dates officielles du BTS 2027 (épreuves communes du tertiaire, heures de métropole) */
 const DATES_CLES = [
-  { date: "2027-05-11", fin: null, titre: "BTS : culture générale et expression (9 h – 12 h)", type: "bac", mat: "cge" },
-  { date: "2027-05-12", fin: null, titre: "BTS : CEJM (8 h 30 – 12 h 30)", type: "bac", mat: "cejm" },
-  { date: "2027-05-13", fin: null, titre: "BTS : anglais, écrit (10 h 30 – 12 h 30)", type: "bac", mat: "anglais" },
-  { date: "2027-05-20", fin: "2027-05-21", titre: "BTS : écrits professionnels, SFD (4 h 30) et GRH (2 h 30), un jour chacun selon ta convocation", type: "bac", mat: "sfd" },
+  { date: "2027-05-11", fin: null, titre: "BTS : culture générale et expression (9 h – 12 h)", type: "bac", mat: "cge",
+    avant: "ta première épreuve", jour: "mardi 11 mai 2027", suite: " (culture générale). SFD et GRH : le 20 ou le 21 mai.",
+    jourJ: "Culture générale aujourd’hui, 9 h – 12 h. Bon courage !" },
+  { date: "2027-05-12", fin: null, titre: "BTS : CEJM (8 h 30 – 12 h 30)", type: "bac", mat: "cejm",
+    avant: "la CEJM", jour: "mercredi 12 mai 2027", suite: ", 8 h 30 – 12 h 30.", jourJ: "CEJM aujourd’hui, 8 h 30 – 12 h 30. Bon courage !" },
+  { date: "2027-05-13", fin: null, titre: "BTS : anglais, écrit (10 h 30 – 12 h 30)", type: "bac", mat: "anglais",
+    avant: "l’anglais", jour: "jeudi 13 mai 2027", suite: ", 10 h 30 – 12 h 30.", jourJ: "Anglais aujourd’hui, 10 h 30 – 12 h 30. Bon courage !" },
+  { date: "2027-05-20", fin: "2027-05-21", titre: "BTS : écrits professionnels, SFD (4 h 30) et GRH (2 h 30), un jour chacun selon ta convocation", type: "bac", mat: "sfd",
+    avant: "les écrits pros (SFD et GRH)", jour: "jeudi 20 mai 2027", suite: " : un jour chacun, selon ta convocation.",
+    jourJ: "Écrits pros : SFD et GRH, un jour chacun selon ta convocation. Bon courage !" },
   { date: "2027-07-09", fin: null, titre: "BTS : dernier jour de publication des résultats", type: "bac" }
 ];
-// la première épreuve écrite : c’est elle que compte le « J- » de l’accueil
-const DATE_PHILO = "2027-05-11";
 
 /* Types d’erreurs du carnet : ce sont les causes de points perdus dans les copies de BTS */
 const ERREUR_TYPES = [
@@ -446,7 +450,7 @@ const CHAPITRES = [
       ["Lien de subordination", "L’employeur a le pouvoir de donner des ordres, d’en contrôler l’exécution et de sanctionner. C’est lui qui distingue le salarié d’un indépendant."],
       ["CDI", "Le contrat de travail à durée indéterminée, forme normale de l’emploi."],
       ["CDD", "Écrit obligatoire, pour un motif précis et temporaire (remplacement, hausse temporaire d’activité, saisonnier). À la fin, une indemnité de précarité de 10 % est en principe due."],
-      ["Période d’essai d’un CDI", "Durée maximale : 2 mois pour les ouvriers et employés, 3 mois pour les agents de maîtrise et techniciens, 4 mois pour les cadres. Renouvelable une fois si un accord de branche et le contrat le prévoient."],
+      ["Période d’essai d’un CDI", "Durée maximale : 2 mois pour les ouvriers et employés, 3 mois pour les agents de maîtrise et techniciens, 4 mois pour les cadres. Renouvelable une fois si un accord de branche étendu et le contrat le prévoient."],
       ["Démission", "Le salarié rompt le CDI par une volonté claire et non équivoque. Il doit en principe respecter un préavis."],
       ["Licenciement pour motif personnel", "Il faut une cause réelle et sérieuse, et une procédure : convocation à un entretien préalable, entretien, lettre de licenciement motivée."],
       ["Faute grave", "Une faute qui rend impossible le maintien du salarié dans l’entreprise : licenciement sans préavis ni indemnité de licenciement."],

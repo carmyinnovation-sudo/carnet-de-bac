@@ -1,21 +1,26 @@
 """Service worker du carnet de bac, sur un site qui héberge d'autres carnets (bts/…) :
 il ne supprime pas les caches des autres carnets, ne prend pas en charge leurs pages,
 et garde sa propre page hors ligne."""
-import json, pathlib, shutil, subprocess, sys, time, uuid
+import json, pathlib, shutil, subprocess, sys, tempfile, time, uuid
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+from construire import construire
+SITE = construire()  # toujours la version actuelle des sources
 PORT = 8779
-BTS = ROOT / "site" / "bts"
 erreurs_js = []
 def faux(r, req):
     nom = req.url.rsplit("/", 1)[-1]
     if nom == "carnet_lire": return r.fulfill(status=200, content_type="application/json", body="[]")
     return r.fulfill(status=200, content_type="application/json", body=json.dumps("2027-01-01T18:00:00+00:00"))
 
-BTS.mkdir(exist_ok=True)
+# une copie du site, pour ne jamais écrire dans le dossier construit : le carnet de bac à la racine, un autre carnet dans bts/
+site = pathlib.Path(tempfile.mkdtemp())
+shutil.copytree(SITE, site, dirs_exist_ok=True)
+BTS = site / "bts"
+BTS.mkdir()
 (BTS / "index.html").write_text("<!DOCTYPE html><title>Carnet BTS</title><p>Page du carnet BTS</p>", encoding="utf-8")
-srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--directory", str(ROOT / "site")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
+srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--directory", str(site)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
 try:
     with sync_playwright() as p:
         nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
@@ -44,6 +49,6 @@ try:
         c.close(); nav.close()
 finally:
     srv.terminate()
-    shutil.rmtree(BTS, ignore_errors=True)
+    shutil.rmtree(site, ignore_errors=True)
 assert not erreurs_js, erreurs_js
 print("Service worker : caches des autres carnets gardés, leurs pages laissées tranquilles, carnet de bac hors ligne : OK")
