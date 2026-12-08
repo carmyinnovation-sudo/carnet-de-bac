@@ -679,12 +679,16 @@ const DATES_CLES = [
   { date: "2027-01-18", fin: "2027-03-11", titre: "Parcoursup : inscription et vœux (jusqu’au 11 mars)", type: "parcoursup" },
   { date: "2027-04-01", fin: null,         titre: "Parcoursup : dernier jour pour confirmer tes vœux", type: "parcoursup" },
   { date: "2027-06-01", fin: null,         titre: "Parcoursup : début des réponses des formations", type: "parcoursup" },
-  { date: "2027-06-14", fin: null,         titre: "Bac : philosophie (8 h – 12 h)", type: "bac", mat: "philo" },
-  { date: "2027-06-16", fin: "2027-06-17", titre: "Bac : épreuves de spécialité (un jour par spécialité)", type: "bac", mat: "spe" },
-  { date: "2027-06-21", fin: "2027-07-02", titre: "Bac : grand oral (date fixée par ton académie)", type: "bac", mat: "go" },
+  { date: "2027-06-14", fin: null,         titre: "Bac : philosophie (8 h – 12 h)", type: "bac", mat: "philo",
+    avant: "la philo", jour: "lundi 14 juin 2027", suite: ". Spécialités les 16 et 17 juin." },
+  { date: "2027-06-16", fin: "2027-06-17", titre: "Bac : épreuves de spécialité (un jour par spécialité)", type: "bac", mat: "spe",
+    avant: "les spécialités", jour: "mercredi 16 juin 2027", suite: ". HGGSP le 16 ou le 17, selon ta convocation.",
+    jourJ: "Épreuves de spécialité : HGGSP le 16 ou le 17 juin, selon ta convocation. Bon courage !" },
+  { date: "2027-06-21", fin: "2027-07-02", titre: "Bac : grand oral (date fixée par ton académie)", type: "bac", mat: "go",
+    avant: "le grand oral", jour: "lundi 21 juin 2027", suite: ", jusqu’au 2 juillet : ta date est sur ta convocation.",
+    jourJ: "Grand oral : ta date est sur ta convocation (jusqu’au 2 juillet). Bon courage !" },
   { date: "2027-07-06", fin: null,         titre: "Résultats du bac", type: "bac" }
 ];
-const DATE_PHILO = "2027-06-14";
 
 /* Types d’erreurs du carnet */
 const ERREUR_TYPES = [
@@ -2465,10 +2469,18 @@ function minutesParJour() {
 const minutesDuJour = (k) => minutesParJour().get(k) || 0;
 // Un soir est validé quand tous les blocs prévus sont faits et la mission accomplie.
 // Avant le passage aux blocs, l’ancien objectif en minutes compte encore.
+/* ---------- Les épreuves datées du profil (les DATES_CLES qui ont une matière), dans l’ordre ----------
+   Elles règlent le compte à rebours de l’accueil, la fin de la dernière phase et la fin du programme. */
+const EPREUVES_DATEES = DATES_CLES.filter((x) => x.type === "bac" && x.mat)
+  .map((x) => Object.assign({}, x, { fin: x.fin || x.date })).sort((a, b) => a.date.localeCompare(b.date));
+// l’épreuve à viser : la prochaine qui n’est pas finie (celle du jour compte jusqu’au soir) ; null quand tout est passé
+const epreuveSuivante = (d) => EPREUVES_DATEES.find((e) => e.fin >= (d || todayKey())) || null;
+// le programme de missions s’arrête le jour de la première épreuve : pendant et après, plus de mission, donc jamais de retard
+const finProgramme = () => (EPREUVES_DATEES[0] || {}).date || "9999-12-31";
 function jourValide(d, mpj) {
   if (d < debutBlocs() && !enRythmeCourt(d)) return ((mpj || minutesParJour()).get(d) || 0) >= objectifDuJour(d);
   if (blocsFaitsDuJour(d) < nbBlocsDuJour(d)) return false;
-  return d < debutProgramme() || estDimanche(d) || !!missionFaiteLe(d);
+  return d < debutProgramme() || d >= finProgramme() || estDimanche(d) || !!missionFaiteLe(d);
 }
 /* Les soirs prévus : ceux où l’élève s’est engagée à travailler. Par défaut, tous les soirs.
    À ne pas confondre avec un soir sans mission (le dimanche du carnet de bac) : il reste un soir prévu.
@@ -2546,11 +2558,11 @@ function niveauExplique(chapId) {
 /* ---------- La route vers le bac : 3 phases ----------
    1 · Les bases (déc.–janv.) : chaque chapitre du bac au moins « Correct » ;
    2 · On rédige (févr.–mars) : les missions se rédigent en entier ;
-   3 · Conditions du bac (avril → 13 juin) : sujets complets chronométrés, bac blanc. */
+   3 · Conditions du bac (avril → la veille de la première épreuve) : sujets complets chronométrés, bac blanc. */
 const PHASES = [
   { n: 1, nom: "Les bases", debut: "2026-12-01", fin: "2027-01-31", objectif: "chaque chapitre du bac au moins «\u00a0Correct\u00a0»" },
   { n: 2, nom: "On rédige", debut: "2027-02-01", fin: "2027-03-31", objectif: "rédiger en entier : une partie, puis deux" },
-  { n: 3, nom: "Conditions du bac", debut: "2027-04-01", fin: "2027-06-13", objectif: "un sujet complet chronométré par semaine" }
+  { n: 3, nom: "Conditions du bac", debut: "2027-04-01", fin: addDays(EPREUVES_DATEES[0].date, -1), objectif: "un sujet complet chronométré par semaine" }
 ];
 const phaseDu = (d) => { d = d || todayKey(); return PHASES.find((p) => d >= p.debut && d <= p.fin) || null; };
 function semaineDePhase(P, d) {
@@ -3601,7 +3613,8 @@ const estDimanche = (d) => parseKey(d).getDay() === 0;
 function missionsAttendues(d) {
   const deb = debutProgramme();
   let n = 0;
-  for (let k = deb; k < d; k = addDays(k, 1)) if (!estDimanche(k)) n++;
+  const fin = d < finProgramme() ? d : finProgramme(); // pendant et après les épreuves : plus aucune mission attendue
+  for (let k = deb; k < fin; k = addDays(k, 1)) if (!estDimanche(k)) n++;
   return n;
 }
 const idMission = (n) => "mission." + n;
@@ -3620,6 +3633,7 @@ function missionDuJour(d) {
   if (d < debutProgramme()) return null;
   const faite = missionFaiteLe(d);
   if (faite) return Object.assign({}, faite, { faite: true });
+  if (d >= finProgramme()) return null; // pendant et après les épreuves : plus de mission, donc jamais de retard
   const n = prochaineMissionN();
   const type = typeMission(n);
   if (!type) return null;
@@ -3686,6 +3700,7 @@ function programmeSemaine(auj) {
     const d = addDays(lundi, k), e = { d, jour: JOURS_COURTS[k] };
     if (d < deb) { e.statut = "avant"; return e; }
     const f = parDate.get(d);
+    if (d >= finProgramme() && !f) { e.statut = soirPrevu(d) ? "libre" : "repos"; return e; } // épreuves : plus de mission
     if (d < auj) {
       if (f) Object.assign(e, { type: f.type, statut: "fait", note: f.note });
       else e.statut = !soirPrevu(d) ? "repos" : estDimanche(d) ? "libre" : "rate";
@@ -3709,7 +3724,7 @@ function bandeSemaine(sem, aria) {
 // avant le début du programme : la première semaine, sans jour « ce soir »
 const semaineAVenir = () => programmeSemaine(debutProgramme()).map((e) => (e.statut === "auj" ? Object.assign(e, { statut: "futur" }) : e));
 const libelleDebut = () => { const d = debutProgramme(); return `${parseKey(d).getDay() === 1 ? "lundi " : ""}${fmtDateCourte(d)}`; };
-function retardMissions() { const auj = todayKey(); return auj < debutProgramme() ? 0 : Math.max(0, missionsAttendues(auj) - prochaineMissionN()); }
+function retardMissions() { const auj = todayKey(); return auj < debutProgramme() || auj >= finProgramme() ? 0 : Math.max(0, missionsAttendues(auj) - prochaineMissionN()); }
 
 /* ---------- Saisie guidée ---------- */
 const motsDe = (s) => String(s || "").trim().match(/[\p{L}\p{N}’'-]+/gu) || [];
@@ -4932,7 +4947,8 @@ function vueCeSoir() {
   const nbS = nbBlocsDuJour(auj), faitsS = Math.min(blocsFaitsDuJour(auj), nbS), valide = jourValide(auj), motS = motDuJour(auj);
   const repos = !soirPrevu(auj) && !valide;
   const ser = series();
-  const jPhilo = daysBetween(auj, DATE_PHILO);
+  // le compte à rebours vise la prochaine épreuve pas encore finie (celle du jour reste visée jusqu’au soir)
+  const E = epreuveSuivante(auj), jE = E ? daysBetween(auj, E.date) : -1;
   const heure = new Date().getHours();
   const salut = (heure < 5 || heure >= 18 ? "Bonsoir" : "Bonjour") + (S.config.prenom ? " " + S.config.prenom : "");
   const pro = prochaineEcheance();
@@ -4949,9 +4965,9 @@ function vueCeSoir() {
   const R = 54, C = 2 * Math.PI * R, ratio = valide ? 1 : clamp(faitsS / nbS, 0, 1);
   out.push(h("section", { class: "hero", "aria-label": "Compte à rebours et objectif du soir" },
     h("div", null,
-      jPhilo > 0 ? h("div", { class: "compte" }, `J-${jPhilo}`) : h("div", { class: "compte" }, jPhilo === 0 ? "Jour J" : "Bac passé"),
+      jE > 0 ? h("div", { class: "compte" }, `J-${jE}`) : h("div", { class: "compte" }, E ? "Jour J" : "Bac passé"),
       sv("svg", { class: "trait", viewBox: "0 0 220 10", preserveAspectRatio: "none", "aria-hidden": "true" }, sv("path", { d: "M2 7 C 50 2, 90 9, 130 5 S 200 3, 218 6", fill: "none", stroke: "var(--rouge)", "stroke-width": 2.5, "stroke-linecap": "round" })),
-      h("div", { class: "compte-sous" }, jPhilo > 0 ? ["avant la philo, ", h("strong", null, "lundi 14 juin 2027"), ". Spécialités les 16 et 17 juin."] : "Bon courage pour la suite.")),
+      h("div", { class: "compte-sous" }, jE > 0 ? [`avant ${E.avant}, `, h("strong", null, E.jour), E.suite] : (E && E.jourJ) || "Bon courage pour la suite.")),
     h("div", { class: "anneau", role: "img", "aria-label": repos ? `Repos ce soir${faitsS ? `, ${pluriel(faitsS, motS)} en plus` : ""}` : `${pluriel(faitsS, motS)} sur ${nbS} ce soir${valide ? ", soir validé" : ""}` },
       sv("svg", { viewBox: "0 0 128 128" },
         sv("circle", { cx: 64, cy: 64, r: R, fill: "none", stroke: "var(--ligne-forte)", "stroke-width": 11 }),
@@ -5048,8 +5064,11 @@ function ligneMieuxQuHier() {
     return fa ? `Repos prévu ce soir, et déjà ${pluriel(fa, mot)} en plus. Bien joué.` : `Repos ce soir. Prochain rendez-vous : ${suivant}.`;
   }
   const fh = blocsFaitsDuJour(hier), memeRythme = enRythmeCourt(hier) === enRythmeCourt(auj);
-  if (okAuj) return okHier ? `${serie} soirs validés d’affilée : c’est ça, faire mieux ${qu}.` : `Soirée validée : tu as fait mieux ${qu}.`;
+  // le soir prévu d’avant tombe avant le premier jour de travail : rien à comparer (même plancher que Coco, cocoTriste)
+  const premierSoir = hier < RYTHME_COURT.depuis || hier < premierJourTravail();
+  if (okAuj) return okHier ? `${serie} soirs validés d’affilée : c’est ça, faire mieux ${qu}.` : premierSoir ? "Premier soir validé : ta série commence." : `Soirée validée : tu as fait mieux ${qu}.`;
   if (okHier) return `${Hier}, soirée validée. Ce soir, refais-le : ta série passe à ${serie + 1}.`;
+  if (premierSoir) return fa ? `Ce soir : déjà ${pluriel(fa, mot)}. Continue.` : `Ce soir, commence par un ${mot} : c’est le plus dur.`;
   if (!fh) return fa ? `${Hier} : rien. Ce soir : déjà ${pluriel(fa, mot)}. C’est mieux ${qu}.` : `${Hier} : rien. Ce soir, un seul ${mot} suffit pour faire mieux.`;
   if (!memeRythme) return fa ? `Ce soir : déjà ${pluriel(fa, mot)}. Continue.` : `Ce soir, commence par un ${mot} : c’est le plus dur.`;
   if (fh >= nb) return `${Hier} : tous les ${mot}s, mais pas la mission. Ce soir, finis-la et tu fais mieux.`;
@@ -5067,7 +5086,9 @@ function carteMission() {
   }
   const M = missionDuJour(auj), sem = programmeSemaine(auj);
   let titre, texte;
-  if (!M && !soirPrevu(auj)) { titre = "Repos ce soir : pas de mission"; texte = "Si tu en as envie, une séance bonus revoit tes cartes et tes quiz à pièges : elle compte en plus, et rien n’est raté si tu te reposes."; }
+  if (!M && auj >= finProgramme() && !epreuveSuivante(auj)) { titre = "Épreuves finies : plus de mission"; texte = "Le programme de missions est terminé. La séance du soir reste là si tu veux revoir tes cartes."; }
+  else if (!M && !soirPrevu(auj)) { titre = "Repos ce soir : pas de mission"; texte = "Si tu en as envie, une séance bonus revoit tes cartes et tes quiz à pièges : elle compte en plus, et rien n’est raté si tu te reposes."; }
+  else if (!M && auj >= finProgramme()) { titre = "Pendant les épreuves : pas de mission"; texte = "Ce soir, ta séance revoit tes cartes et tes quiz à pièges. Aucune mission n’est en retard."; }
   else if (!M) { titre = "Dimanche : pas de mission"; texte = "Aucune mission en retard : ce soir, ta séance revoit tes cartes et tes quiz à pièges. Elle compte comme les autres soirs."; }
   else if (M.faite) { titre = "Mission accomplie"; texte = `${titreMission(M)}${M.note != null ? ` · note estimée ${fmtNote(M.note)}/20` : ""}. Prochaine : ${MISSIONS[typeMission(M.n + 1)].nom}.`; }
   else {
@@ -5396,7 +5417,7 @@ function chiffresFenetre(f, mpj, auj) {
   let prevues = 0, faites = 0;
   const debutM = debutProgramme();
   for (let d = f.du; d <= f.au; d = addDays(d, 1)) {
-    if (d < debutM || d > auj || estDimanche(d)) continue;
+    if (d < debutM || d > auj || d >= finProgramme() || estDimanche(d)) continue;
     const faite = !!missionFaiteLe(d);
     if (d === auj && !faite) continue; // la mission du jour n’est pas « ratée » avant la fin de la soirée
     prevues++; if (faite) faites++;
@@ -5467,7 +5488,12 @@ function bilanSemaine(auj) {
   lignes.push({ cle: "methode", nom: "Méthode", v0: n0 != null ? n0 / 20 : null, v1: n1 != null ? n1 / 20 : null, t: tm, c0, c1,
     val: n0 != null ? `${fmtNote(n0)}/20` : "—", delta: tm.d != null ? `${tm.d >= 0 ? "+" : "−"}${fmtNote(Math.abs(tm.d))}` : "" });
   const s0 = c0.jours ? c0.soirs / c0.jours : null, s1 = c1.jours ? c1.soirs / c1.jours : null;
-  const ts = tendance(s0, s1, 0.1, c0.jours >= 3 && c1.jours >= 3);
+  // comparable dès 2 soirs prévus comptés dans chaque fenêtre : avec 3 soirs prévus par semaine, les soirs
+  // de travail avant la séance n’en comptent que 2 (aujourd’hui ne compte qu’une fois validé) ; 1 si un seul est prévu
+  let prevusSemaine = 0;
+  for (let d = f0.du; d <= f0.au; d = addDays(d, 1)) if (soirPrevu(d)) prevusSemaine++;
+  const minSoirs = Math.min(2, Math.max(1, prevusSemaine));
+  const ts = tendance(s0, s1, 0.1, c0.jours >= minSoirs && c1.jours >= minSoirs);
   const ds = ts.d != null ? c0.soirs - Math.round(s1 * c0.jours) : null;
   lignes.push({ cle: "serieux", nom: "Sérieux · soirs", v0: s0, v1: s1, t: ts, c0, c1,
     val: c0.jours ? `${c0.soirs}/${c0.jours} soirs` : "—", delta: ds != null && ds !== 0 ? `${ds > 0 ? "+" : "−"}${pluriel(Math.abs(ds), "soir")}` : "" });
@@ -5558,7 +5584,7 @@ function vueProgres() {
   const auj = todayKey();
   const lundi = lundiDe(auj); const mpj = minutesParJour();
   let semaine = 0, joursOk = 0, vise = 0;
-  for (let k = 0; k < 7; k++) { const d = addDays(lundi, k), m = mpj.get(d) || 0; semaine += m; vise += objectifDuJour(d); if (d <= auj && jourValide(d, mpj)) joursOk++; }
+  for (let k = 0; k < 7; k++) { const d = addDays(lundi, k), m = mpj.get(d) || 0; semaine += m; if (soirPrevu(d)) vise += objectifDuJour(d); if (d <= auj && jourValide(d, mpj)) joursOk++; } // visé : les soirs prévus seulement
   const ser = series();
   const moy = moyenneGenerale(); const prev = Number(S.config.moyennePrecedente);
   const tk = []; for (let k = 0; k < 7; k++) { const j = S.jours.get(addDays(auj, -k)); if (j && j.tiktok != null) tk.push(TIKTOK_MILIEU[j.tiktok]); }
@@ -5580,7 +5606,7 @@ function vueProgres() {
   out.push(carteBilan());
 
   const tuile = (lab, v, d, cls) => h("div", { class: "tuile" }, h("span", { class: "lab" }, lab), h("span", { class: "v" }, v), d ? h("span", { class: "d " + (cls || "") }, d) : null);
-  let dMoy = prev ? `L’an dernier : ${fmtNote(prev)}` : "Ajoute des notes";
+  let dMoy = prev ? `L’an dernier : ${fmtNote(prev)}` : moy != null ? `Sur ${pluriel(S.notes.size, "note")}` : "Ajoute des notes";
   let clsMoy = "";
   if (moy != null && prev) { const ecart = moy - prev; dMoy = `${ecart >= 0 ? "+" : "−"}${fmtNote(Math.abs(ecart))} par rapport à l’an dernier (${fmtNote(prev)})`; clsMoy = ecart >= 0 ? "haut" : "bas"; }
   out.push(h("section", { class: "tuiles", "aria-label": "Résumé" },
@@ -5711,7 +5737,7 @@ function grapheMinutes(el) {
   const auj = todayKey(); const obj = objectifDuJour(auj); const mpj = minutesParJour();
   const jours = []; for (let k = 27; k >= 0; k--) jours.push(addDays(auj, -k));
   const vals = jours.map((d) => mpj.get(d) || 0);
-  const objs = jours.map((d) => objectifDuJour(d));
+  const objs = jours.map((d) => (soirPrevu(d) ? objectifDuJour(d) : 0)); // un soir de repos n’a pas d’objectif
   // la couleur dit si la soirée est validée (séance complète + mission), pas seulement si les minutes y sont
   const valides = jours.map((d) => jourValide(d, mpj));
   const W = Math.max(300, el.clientWidth || 600), H = 230;
@@ -5751,7 +5777,7 @@ function grapheMinutes(el) {
     const zone = sv("rect", { x: m.l + i * bande, y: m.t, width: bande, height: ih + 44, fill: "transparent", style: "cursor:pointer" });
     const montrer = () => {
       const j = S.jours.get(d) || {};
-      b.montrer(m.l + i * bande + bande / 2, Math.min(y(vals[i]), y(objs[i])), h("b", null, fmtDate(d)), h("div", null, `${fmtMin(vals[i])} de travail · ${valides[i] ? "soir validé" : "pas validé"}`), h("div", null, `TikTok : ${j.tiktok != null ? TIKTOK_LIB[j.tiktok] : "non renseigné"}`));
+      b.montrer(m.l + i * bande + bande / 2, Math.min(y(vals[i]), y(objs[i])), h("b", null, fmtDate(d)), h("div", null, `${fmtMin(vals[i])} de travail · ${valides[i] ? "soir validé" : soirPrevu(d) ? "pas validé" : "repos prévu"}`), h("div", null, `TikTok : ${j.tiktok != null ? TIKTOK_LIB[j.tiktok] : "non renseigné"}`));
     };
     zone.addEventListener("pointerenter", montrer); zone.addEventListener("pointerdown", montrer);
     zone.addEventListener("pointerleave", () => b.cacher());
