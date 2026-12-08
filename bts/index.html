@@ -678,7 +678,7 @@ table.tab.annexe th { font-size: var(--t-s); color: inherit; font-weight: 600; w
 
 const MATIERES = {
   sfd:     { id: "sfd",     nom: "SFD",     long: "Soutenir le fonctionnement et le développement de la PME (bloc 4)", coef: 6,
-             epreuve: "Écrit de 4 h 30 · jeudi 20 ou vendredi 21 mai 2027 (ta convocation le précisera)" },
+             epreuve: "Écrit de 4 h 30 · jeudi 20 ou vendredi 21 mai 2027 (selon ta convocation)" },
   cejm:    { id: "cejm",    nom: "CEJM",    long: "Culture économique, juridique et managériale", coef: 6,
              epreuve: "Écrit de 4 h · mercredi 12 mai 2027, 8 h 30 – 12 h 30" },
   cge:     { id: "cge",     nom: "CGE",     long: "Culture générale et expression", coef: 4,
@@ -687,12 +687,18 @@ const MATIERES = {
              epreuve: "Écrit de 2 h · jeudi 13 mai 2027, 10 h 30 – 12 h 30" }
 };
 
+/* Épreuves écrites que le carnet ne fait pas (encore) réviser : affichées dans Plus avec les autres */
+const EPREUVES_SANS_REVISION = [
+  { id: "grh", long: "Gérer le personnel et contribuer à la GRH de la PME (bloc 3)", coef: 4,
+    epreuve: "Écrit de 2 h 30 · jeudi 20 ou vendredi 21 mai 2027 (selon ta convocation) · pas encore de révisions dans ce carnet" }
+];
+
 /* Dates officielles du BTS 2027 (épreuves communes du tertiaire, heures de métropole) */
 const DATES_CLES = [
   { date: "2027-05-11", fin: null, titre: "BTS : culture générale et expression (9 h – 12 h)", type: "bac", mat: "cge" },
   { date: "2027-05-12", fin: null, titre: "BTS : CEJM (8 h 30 – 12 h 30)", type: "bac", mat: "cejm" },
   { date: "2027-05-13", fin: null, titre: "BTS : anglais, écrit (10 h 30 – 12 h 30)", type: "bac", mat: "anglais" },
-  { date: "2027-05-20", fin: "2027-05-21", titre: "BTS : épreuves professionnelles écrites, dont la SFD (jour exact sur ta convocation)", type: "bac", mat: "sfd" },
+  { date: "2027-05-20", fin: "2027-05-21", titre: "BTS : écrits professionnels, SFD (4 h 30) et GRH (2 h 30), un jour chacun selon ta convocation", type: "bac", mat: "sfd" },
   { date: "2027-07-09", fin: null, titre: "BTS : dernier jour de publication des résultats", type: "bac" }
 ];
 // la première épreuve écrite : c’est elle que compte le « J- » de l’accueil
@@ -3237,9 +3243,9 @@ Réponds uniquement avec un objet JSON valide de la forme : {"questions":[{"q":"
         e.preventDefault();
         if (champ.disabled) return;
         const res = corrigerSaisie(x, champ.value);
-        if (res.vide) { toast("Écris une réponse. Pas sûr ? Tente quand même : si c’est faux, on t’explique."); champ.focus(); return; }
+        if (res.vide) { toast("Écris une réponse. Pas sûre ? Tente quand même : si c’est faux, on t’explique."); champ.focus(); return; }
         terminer(res.juste, res.exact, champ.value.trim());
-      } }, h("label", { class: "champ", for: "rep-quiz" }, x.t === "d" ? "L’année" : "Le nom", champ), h("p", { class: "petit" }, "Pas sûr ? Tente quand même."), bValider);
+      } }, h("label", { class: "champ", for: "rep-quiz" }, x.t === "d" ? "L’année" : "Le nom", champ), h("p", { class: "petit" }, "Pas sûre ? Tente quand même."), bValider);
       zone.append(form, expl);
       setTimeout(() => { try { champ.focus({ preventScroll: true }); } catch (e) { /* ignoré */ } }, 60);
     };
@@ -3466,11 +3472,11 @@ function actExplique(zone, p, ctx) {
       h("div", { class: "pile" },
         S.ia ? h("button", { class: "btn grand primaire", type: "button", onclick: () => verifierIA(c, texte) }, icone("ia"), "Vérifier avec Claude") : null,
         h("button", { class: "btn grand" + (S.ia ? "" : " primaire"), type: "button", onclick: () => {
-          if ((texte.trim().match(/\S+/g) || []).length < 8) { toast("Écris au moins une vraie phrase (8 mots) avant de comparer, même si tu n’es pas sûr."); ta.focus(); return; }
+          if ((texte.trim().match(/\S+/g) || []).length < 8) { toast("Écris au moins une vraie phrase (8 mots) avant de comparer, même si tu n’es pas sûre."); ta.focus(); return; }
           texteCompare = texte.trim();
           comparer(c);
         } }, "Comparer avec la carte"),
-        h("p", { class: "petit" }, "Pas sûr ? Écris ce que tu en sais : si c’est à côté, on t’explique.")));
+        h("p", { class: "petit" }, "Pas sûre ? Écris ce que tu en sais : si c’est à côté, on t’explique.")));
   };
   let texteCompare = "";
   const noter = (c, niveau) => { repondreCarte(c, niveau >= 2); n++; total += niveau; };
@@ -4423,7 +4429,7 @@ function carteCocoSuivi() {
       h("div", null, h("p", null, `${niv.nom} · ${pluriel(e.plumes || 0, "plume")}. Cette semaine : ${parMotif.length ? parMotif.map(([k, n]) => `${n} pour ${COCO_MOTIFS[k]}`).join(", ") : "aucune plume"}.`),
         h("p", { class: "petit" }, `Ce soir : ${voyageDuSoir().texte}${cocoTriste() ? ` (triste et affamé : la séance ${deSoir(soirPrevuAvant(todayKey()))} n’a pas été faite)` : ""}`))),
     (e.mots || []).length ? h("div", null, h("p", { class: "petit" }, `${pluriel(e.mots.length, "ancienne erreur", "anciennes erreurs")} maintenant ${e.mots.length > 1 ? "sues" : "sue"} :`),
-      h("ul", { class: "liste-corrige" }, e.mots.slice(-8).reverse().map((m) => h("li", null, `${m.q} → ${m.r}`)))) : h("p", { class: "petit" }, "Pas encore d’ancienne erreur maîtrisée : elles comptent quand il réussit, un autre jour, une question ratée."));
+      h("ul", { class: "liste-corrige" }, e.mots.slice(-8).reverse().map((m) => h("li", null, `${m.q} → ${m.r}`)))) : h("p", { class: "petit" }, "Pas encore d’ancienne erreur maîtrisée : elles comptent quand elle réussit, un autre jour, une question ratée."));
 }
 
 /* ============================================================
@@ -4517,6 +4523,12 @@ const RECRE = [
   { a: "Socrate a écrit de nombreux livres.", v: false, e: "Il n’a rien écrit : on le connaît par les dialogues de son élève Platon. Il a été condamné à mort à Athènes en 399 av. J.-C." },
   { a: "Dans la démocratie athénienne, tous les habitants votaient.", v: false, e: "Seuls les citoyens hommes votaient : ni les femmes, ni les esclaves, ni les étrangers. Le mot vient du grec dêmos (le peuple) et kratos (le pouvoir)." }
 ];
+// La récré du carnet de BTS : celle du moteur, sans les 5 anecdotes propres au carnet de bac
+// (le bac deux fois, la philosophie, Socrate, le patrimoine). Les 79 autres restent dans le même ordre.
+for (const morceau of ["avec le laurier", "créé par Napoléon en 1808", "amour de la sagesse", "Socrate a écrit", "l’héritage du père"]) {
+  const i = RECRE.findIndex((x) => x.a.includes(morceau));
+  if (i >= 0) RECRE.splice(i, 1);
+}
 
 function carteRecre() {
   const auj = todayKey();
@@ -4961,7 +4973,7 @@ function lancerSoiree(opts) {
       h("h3", { class: "h2" }, etat.bonus ? `${Mot} bonus terminé` : "Bilan de la soirée"),
       bulleCoco(`Dernier ${MOT} fini. Deux questions, et c’est fini.`, 48),
       h("label", { class: "champ" }, "Ta concentration ce soir"),
-      choixUnique([[1, "Très dispersé"], [2, "Dispersé"], [3, "Moyen"], [4, "Concentré"], [5, "À fond"]], null, (v) => { concentration = Number(v); }),
+      choixUnique([[1, "Très dispersée"], [2, "Dispersée"], [3, "Moyenne"], [4, "Concentrée"], [5, "À fond"]], null, (v) => { concentration = Number(v); }),
       h("label", { class: "champ" }, "Ton temps sur le téléphone aujourd’hui", h("span", { class: "aide" }, "Regarde « Temps d’écran » (iPhone) ou « Bien-être numérique » (Android).")),
       choixUnique(TIKTOK, tiktok, (v) => { tiktok = v; }),
       h("label", { class: "champ" }, "Ce que tu retiens, ou ce qui a bloqué (facultatif)",
@@ -5126,7 +5138,7 @@ function vueCeSoir() {
     h("div", null,
       jPhilo > 0 ? h("div", { class: "compte" }, `J-${jPhilo}`) : h("div", { class: "compte" }, jPhilo === 0 ? "Jour J" : "BTS passé"),
       sv("svg", { class: "trait", viewBox: "0 0 220 10", preserveAspectRatio: "none", "aria-hidden": "true" }, sv("path", { d: "M2 7 C 50 2, 90 9, 130 5 S 200 3, 218 6", fill: "none", stroke: "var(--rouge)", "stroke-width": 2.5, "stroke-linecap": "round" })),
-      h("div", { class: "compte-sous" }, jPhilo > 0 ? ["avant ta première épreuve, ", h("strong", null, "mardi 11 mai 2027"), " (culture générale). La SFD tombe le 20 ou le 21 mai."] : "Bon courage pour la suite.")),
+      h("div", { class: "compte-sous" }, jPhilo > 0 ? ["avant ta première épreuve, ", h("strong", null, "mardi 11 mai 2027"), " (culture générale). SFD et GRH : le 20 ou le 21 mai."] : "Bon courage pour la suite.")),
     h("div", { class: "anneau", role: "img", "aria-label": repos ? `Repos ce soir${faitsS ? `, ${pluriel(faitsS, motS)} en plus` : ""}` : `${pluriel(faitsS, motS)} sur ${nbS} ce soir${valide ? ", soir validé" : ""}` },
       sv("svg", { viewBox: "0 0 128 128" },
         sv("circle", { cx: 64, cy: 64, r: R, fill: "none", stroke: "var(--ligne-forte)", "stroke-width": 11 }),
@@ -5223,8 +5235,11 @@ function ligneMieuxQuHier() {
     return fa ? `Repos prévu ce soir, et déjà ${pluriel(fa, mot)} en plus. Bien joué.` : `Repos ce soir. Prochain rendez-vous : ${suivant}.`;
   }
   const fh = blocsFaitsDuJour(hier), memeRythme = enRythmeCourt(hier) === enRythmeCourt(auj);
-  if (okAuj) return okHier ? `${serie} soirs validés d’affilée : c’est ça, faire mieux ${qu}.` : `Soirée validée : tu as fait mieux ${qu}.`;
+  // le soir prévu d’avant tombe avant le premier jour de travail : rien à comparer (même plancher que Coco, cocoTriste)
+  const premierSoir = hier < RYTHME_COURT.depuis || hier < premierJourTravail();
+  if (okAuj) return okHier ? `${serie} soirs validés d’affilée : c’est ça, faire mieux ${qu}.` : premierSoir ? "Premier soir validé : ta série commence." : `Soirée validée : tu as fait mieux ${qu}.`;
   if (okHier) return `${Hier}, soirée validée. Ce soir, refais-le : ta série passe à ${serie + 1}.`;
+  if (premierSoir) return fa ? `Ce soir : déjà ${pluriel(fa, mot)}. Continue.` : `Ce soir, commence par un ${mot} : c’est le plus dur.`;
   if (!fh) return fa ? `${Hier} : rien. Ce soir : déjà ${pluriel(fa, mot)}. C’est mieux ${qu}.` : `${Hier} : rien. Ce soir, un seul ${mot} suffit pour faire mieux.`;
   if (!memeRythme) return fa ? `Ce soir : déjà ${pluriel(fa, mot)}. Continue.` : `Ce soir, commence par un ${mot} : c’est le plus dur.`;
   if (fh >= nb) return `${Hier} : tous les ${mot}s, mais pas la mission. Ce soir, finis-la et tu fais mieux.`;
@@ -5736,7 +5751,7 @@ function vueProgres() {
   const auj = todayKey();
   const lundi = lundiDe(auj); const mpj = minutesParJour();
   let semaine = 0, joursOk = 0, vise = 0;
-  for (let k = 0; k < 7; k++) { const d = addDays(lundi, k), m = mpj.get(d) || 0; semaine += m; vise += objectifDuJour(d); if (d <= auj && jourValide(d, mpj)) joursOk++; }
+  for (let k = 0; k < 7; k++) { const d = addDays(lundi, k), m = mpj.get(d) || 0; semaine += m; if (soirPrevu(d)) vise += objectifDuJour(d); if (d <= auj && jourValide(d, mpj)) joursOk++; } // visé : les soirs prévus seulement
   const ser = series();
   const moy = moyenneGenerale(); const prev = Number(S.config.moyennePrecedente);
   const tk = []; for (let k = 0; k < 7; k++) { const j = S.jours.get(addDays(auj, -k)); if (j && j.tiktok != null) tk.push(TIKTOK_MILIEU[j.tiktok]); }
@@ -5758,7 +5773,7 @@ function vueProgres() {
   out.push(carteBilan());
 
   const tuile = (lab, v, d, cls) => h("div", { class: "tuile" }, h("span", { class: "lab" }, lab), h("span", { class: "v" }, v), d ? h("span", { class: "d " + (cls || "") }, d) : null);
-  let dMoy = prev ? `L’an dernier : ${fmtNote(prev)}` : "Ajoute des notes";
+  let dMoy = prev ? `L’an dernier : ${fmtNote(prev)}` : moy != null ? `Sur ${pluriel(S.notes.size, "note")}` : "Ajoute des notes";
   let clsMoy = "";
   if (moy != null && prev) { const ecart = moy - prev; dMoy = `${ecart >= 0 ? "+" : "−"}${fmtNote(Math.abs(ecart))} par rapport à l’an dernier (${fmtNote(prev)})`; clsMoy = ecart >= 0 ? "haut" : "bas"; }
   out.push(h("section", { class: "tuiles", "aria-label": "Résumé" },
@@ -5817,7 +5832,7 @@ function vueProgres() {
 
   /* Chapitres */
   grille.append(h("section", { class: "carte", "aria-labelledby": "t-chap" },
-    h("div", { class: "carte-titre" }, h("h2", { id: "t-chap" }, "Où il en est, chapitre par chapitre")),
+    h("div", { class: "carte-titre" }, h("h2", { id: "t-chap" }, "Où elle en est, chapitre par chapitre")),
     h("div", { class: "legende" }, [1, 2, 3, 0].map((m) => puceMaitrise(m))),
     ...Object.keys(MATIERES).filter(epreuveActive).map((mat) => h("div", { class: "pile", style: "gap:6px" },
       h("b", null, MATIERES[mat].long),
@@ -5889,7 +5904,7 @@ function grapheMinutes(el) {
   const auj = todayKey(); const obj = objectifDuJour(auj); const mpj = minutesParJour();
   const jours = []; for (let k = 27; k >= 0; k--) jours.push(addDays(auj, -k));
   const vals = jours.map((d) => mpj.get(d) || 0);
-  const objs = jours.map((d) => objectifDuJour(d));
+  const objs = jours.map((d) => (soirPrevu(d) ? objectifDuJour(d) : 0)); // un soir de repos n’a pas d’objectif
   // la couleur dit si la soirée est validée (séance complète + mission), pas seulement si les minutes y sont
   const valides = jours.map((d) => jourValide(d, mpj));
   const W = Math.max(300, el.clientWidth || 600), H = 230;
@@ -5929,7 +5944,7 @@ function grapheMinutes(el) {
     const zone = sv("rect", { x: m.l + i * bande, y: m.t, width: bande, height: ih + 44, fill: "transparent", style: "cursor:pointer" });
     const montrer = () => {
       const j = S.jours.get(d) || {};
-      b.montrer(m.l + i * bande + bande / 2, Math.min(y(vals[i]), y(objs[i])), h("b", null, fmtDate(d)), h("div", null, `${fmtMin(vals[i])} de travail · ${valides[i] ? "soir validé" : "pas validé"}`), h("div", null, `Téléphone : ${j.tiktok != null ? TIKTOK_LIB[j.tiktok] : "non renseigné"}`));
+      b.montrer(m.l + i * bande + bande / 2, Math.min(y(vals[i]), y(objs[i])), h("b", null, fmtDate(d)), h("div", null, `${fmtMin(vals[i])} de travail · ${valides[i] ? "soir validé" : soirPrevu(d) ? "pas validé" : "repos prévu"}`), h("div", null, `Téléphone : ${j.tiktok != null ? TIKTOK_LIB[j.tiktok] : "non renseigné"}`));
     };
     zone.addEventListener("pointerenter", montrer); zone.addEventListener("pointerdown", montrer);
     zone.addEventListener("pointerleave", () => b.cacher());
@@ -6036,7 +6051,7 @@ function lireCopie(x) {
       h("div", { class: "sujet" }, h("div", { class: "petit" }, `${fmtDateLongue(x.date)}${x.note != null ? ` · note estimée ${fmtNote(x.note)}/20` : ""}${x.source === "ia" ? " · corrigé par Claude" : x.source === "mission" ? " · auto-correction" : ""}`), h("div", { class: "t" }, x.sujet || "")),
       doc ? h("details", { class: "repli" }, h("summary", null, "Le document"), vueTexteDoc(doc)) : null,
       h("div", { class: "copie-relue" }, String(x.reponse || "").split("\n\n").map((bloc) => h("p", null, bloc))),
-      (x.ameliorer || []).length ? listeCorrige("Ce qu’il a reconnu ne pas avoir fait", x.ameliorer) : null,
+      (x.ameliorer || []).length ? listeCorrige("Ce qu’elle a reconnu ne pas avoir fait", x.ameliorer) : null,
       h("button", { class: "btn grand", type: "button", onclick: () => f.fermer(true) }, "Fermer"));
   } });
 }
@@ -6152,8 +6167,8 @@ function carteIncompris() {
   const liste = [...S.erreurs.values()].filter((e) => e && e.source === "incompris").sort((a, b) => (b.date || "").localeCompare(a.date || ""));
   const bloque = liste.filter((e) => !e.resolu).length;
   return h("section", { class: "carte large", "aria-labelledby": "t-incompris" },
-    h("div", { class: "carte-titre" }, h("h2", { id: "t-incompris" }, "Ce qu’il dit ne pas comprendre")),
-    liste.length ? h("p", { class: "sous" }, `${pluriel(liste.length, "question")} où il a dit « pas compris » et écrit pourquoi. ${bloque ? `${bloque} toujours pas claire${bloque > 1 ? "s" : ""} après l’explication : à reprendre avec lui.` : "Toutes claires après l’explication."}`) : null,
+    h("div", { class: "carte-titre" }, h("h2", { id: "t-incompris" }, "Ce qu’elle dit ne pas comprendre")),
+    liste.length ? h("p", { class: "sous" }, `${pluriel(liste.length, "question")} où elle a dit « pas compris » et écrit pourquoi. ${bloque ? `${bloque} toujours pas claire${bloque > 1 ? "s" : ""} après l’explication : à reprendre avec elle.` : "Toutes claires après l’explication."}`) : null,
     liste.length ? h("ul", { class: "journal incompris-liste" }, liste.slice(0, 12).map((e) => h("li", { class: e.resolu ? "" : "bloque" },
       h("span", { class: "jd" }, fmtDate(e.date)),
       h("span", null,
@@ -6161,7 +6176,7 @@ function carteIncompris() {
         h("span", { class: "petit", style: "display:block" }, `${libelleRaison(e.raison)} : « ${e.texte || ""} »`),
         e.donnee ? h("span", { class: "petit", style: "display:block" }, `Sa réponse : ${e.donnee}`) : null),
       h("span", { class: "jm" }, e.resolu ? "clair après" : "toujours pas")))) :
-      h("div", { class: "vide" }, icone("quiz"), h("p", null, "Rien pour l’instant. Après chaque erreur, il dit s’il a compris ; s’il dit non, il écrit pourquoi, et ça apparaît ici.")));
+      h("div", { class: "vide" }, icone("quiz"), h("p", null, "Rien pour l’instant. Après chaque erreur, elle dit si elle a compris ; si elle dit non, elle écrit pourquoi, et ça apparaît ici.")));
 }
 
 /* ============================================================
@@ -6347,7 +6362,9 @@ function carteReglagesBTS() {
     h("p", { class: "champ" }, h("b", null, "Mes épreuves écrites de mai 2027")),
     h("div", null, Object.values(MATIERES).map((m) => h("label", { class: "case" },
       h("input", { type: "checkbox", checked: c.epreuves[m.id] !== false, onchange: (e) => majConfig({ epreuves: Object.assign({}, c.epreuves, { [m.id]: e.target.checked }) }) }),
-      h("span", null, h("b", null, `${m.long} · coef. ${m.coef}`), h("span", { class: "petit", style: "display:block" }, m.epreuve))))),
+      h("span", null, h("b", null, `${m.long} · coef. ${m.coef}`), h("span", { class: "petit", style: "display:block" }, m.epreuve)))),
+      EPREUVES_SANS_REVISION.map((m) => h("div", { class: "case", "data-epreuve": m.id },
+        h("span", null, h("b", null, `${m.long} · coef. ${m.coef}`), h("span", { class: "petit", style: "display:block" }, m.epreuve))))),
     bandeau("info", "La SFD et la CEJM ont chacune un coefficient 6 : à elles deux, plus du tiers de la note du BTS."),
     h("button", { class: "btn fantome petit-btn", type: "button", onclick: () => { ACC.etape = 0; ACC.rep = null; majConfig({ accueil: null }); location.hash = "#ce-soir"; } }, "Refaire le questionnaire de départ"));
 }
