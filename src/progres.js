@@ -5,7 +5,7 @@ function vueProgres() {
   const auj = todayKey();
   const lundi = lundiDe(auj); const mpj = minutesParJour();
   let semaine = 0, joursOk = 0, vise = 0;
-  for (let k = 0; k < 7; k++) { const d = addDays(lundi, k), m = mpj.get(d) || 0; semaine += m; vise += objectifDuJour(d); if (d <= auj && jourValide(d, mpj)) joursOk++; }
+  for (let k = 0; k < 7; k++) { const d = addDays(lundi, k), m = mpj.get(d) || 0; semaine += m; if (soirPrevu(d)) vise += objectifDuJour(d); if (d <= auj && jourValide(d, mpj)) joursOk++; } // visé : les soirs prévus seulement
   const ser = series();
   const moy = moyenneGenerale(); const prev = Number(S.config.moyennePrecedente);
   const tk = []; for (let k = 0; k < 7; k++) { const j = S.jours.get(addDays(auj, -k)); if (j && j.tiktok != null) tk.push(TIKTOK_MILIEU[j.tiktok]); }
@@ -29,7 +29,7 @@ function vueProgres() {
   //>>
 
   const tuile = (lab, v, d, cls) => h("div", { class: "tuile" }, h("span", { class: "lab" }, lab), h("span", { class: "v" }, v), d ? h("span", { class: "d " + (cls || "") }, d) : null);
-  let dMoy = prev ? `L’an dernier : ${fmtNote(prev)}` : "Ajoute des notes";
+  let dMoy = prev ? `L’an dernier : ${fmtNote(prev)}` : moy != null ? `Sur ${pluriel(S.notes.size, "note")}` : "Ajoute des notes";
   let clsMoy = "";
   if (moy != null && prev) { const ecart = moy - prev; dMoy = `${ecart >= 0 ? "+" : "−"}${fmtNote(Math.abs(ecart))} par rapport à l’an dernier (${fmtNote(prev)})`; clsMoy = ecart >= 0 ? "haut" : "bas"; }
   out.push(h("section", { class: "tuiles", "aria-label": "Résumé" },
@@ -160,7 +160,7 @@ function grapheMinutes(el) {
   const auj = todayKey(); const obj = objectifDuJour(auj); const mpj = minutesParJour();
   const jours = []; for (let k = 27; k >= 0; k--) jours.push(addDays(auj, -k));
   const vals = jours.map((d) => mpj.get(d) || 0);
-  const objs = jours.map((d) => objectifDuJour(d));
+  const objs = jours.map((d) => (soirPrevu(d) ? objectifDuJour(d) : 0)); // un soir de repos n’a pas d’objectif
   // la couleur dit si la soirée est validée (séance complète + mission), pas seulement si les minutes y sont
   const valides = jours.map((d) => jourValide(d, mpj));
   const W = Math.max(300, el.clientWidth || 600), H = 230;
@@ -200,7 +200,7 @@ function grapheMinutes(el) {
     const zone = sv("rect", { x: m.l + i * bande, y: m.t, width: bande, height: ih + 44, fill: "transparent", style: "cursor:pointer" });
     const montrer = () => {
       const j = S.jours.get(d) || {};
-      b.montrer(m.l + i * bande + bande / 2, Math.min(y(vals[i]), y(objs[i])), h("b", null, fmtDate(d)), h("div", null, `${fmtMin(vals[i])} de travail · ${valides[i] ? "soir validé" : "pas validé"}`), h("div", null, `TikTok : ${j.tiktok != null ? TIKTOK_LIB[j.tiktok] : "non renseigné"}`));
+      b.montrer(m.l + i * bande + bande / 2, Math.min(y(vals[i]), y(objs[i])), h("b", null, fmtDate(d)), h("div", null, `${fmtMin(vals[i])} de travail · ${valides[i] ? "soir validé" : soirPrevu(d) ? "pas validé" : "repos prévu"}`), h("div", null, `TikTok : ${j.tiktok != null ? TIKTOK_LIB[j.tiktok] : "non renseigné"}`));
     };
     zone.addEventListener("pointerenter", montrer); zone.addEventListener("pointerdown", montrer);
     zone.addEventListener("pointerleave", () => b.cacher());

@@ -60,6 +60,10 @@ try:
             r["planning"] = pg.locator(".plan-stats .ok").inner_text().replace("\n", " ")
             r["repos"] = pg.locator(".planning .pc.repos").count()
             r["rates"] = pg.locator(".planning .pc.ko").count()
+            t = pg.inner_text("body"); m = re.search(r"visé : ([^\n]*)", t); r["vise"] = m.group(1) if m else None
+            # la bulle du graphique des 4 semaines, pour le jour même (dernière colonne)
+            pg.evaluate("() => { const z = [...document.querySelectorAll('#g-minutes rect')].filter((e) => e.getAttribute('fill') === 'transparent'); z[z.length - 1].dispatchEvent(new Event('pointerenter')); }")
+            pg.wait_for_timeout(150); r["bulle"] = pg.locator("#g-minutes .bulle").inner_text().replace("\n", " ")
             c.close(); return r
 
         # Lundi (repos) puis mardi, après trois semaines parfaites
@@ -74,6 +78,9 @@ try:
         verifie(L["serie"]["actuelle"] == 9 and L["serie"]["record"] == 9, f"lundi : série = {L['serie']}")
         verifie(L["serieux"] == "3/3 soirs", f"lundi : bilan sérieux = {L['serieux']}")
         verifie(L["semaine"][0].startswith("Lun Repos") and L["semaine"][4].startswith("Ven Repos"), f"lundi : bande de la semaine = {L['semaine']}")
+        # objectif de la semaine : ses 3 soirs prévus × 45 min, pas 7 ; le graphique ne réclame rien un soir de repos
+        verifie(L["vise"] == "2 h 15", f"lundi : objectif de la semaine = {L['vise']!r} (attendu 2 h 15 : 3 soirs × 45 min)")
+        verifie("repos prévu" in L["bulle"] and "pas validé" not in L["bulle"], f"lundi : bulle du graphique = {L['bulle']!r}")
 
         M = etat(carnet(SOIRS), MARDI)
         print("mardi :", M)
@@ -100,6 +107,13 @@ try:
         V = etat(carnet(SOIRS[:-1]), date(2027, 1, 22))  # le vendredi (repos) après le jeudi raté
         print("jeudi raté, vendredi :", V)
         verifie("hier soir" in V["coco"] and "en retard" in V["mieux"] and "mardi" in V["mieux"] and "repos" in V["anneau"], f"jeudi raté, vendredi : {V}")
+
+        # Son tout premier soir (mardi, rien avant) : pas de « Jeudi : rien » pour un soir où le carnet n’existait pas
+        P = etat({k: v for k, v in carnet([]).items()}, date(2027, 1, 5))
+        print("premier soir :", P["mieux"], "| Coco :", P["coco"])
+        verifie(P["mieux"] == "Ce soir, commence par un sprint : c’est le plus dur.", f"premier soir : « mieux qu’hier » = {P['mieux']!r}")
+        verifie(not P["coco"], f"premier soir : Coco triste ({P['coco']})")
+        verifie(P["vise"] == "2 h 15", f"premier soir : objectif de la semaine = {P['vise']!r}")
 
         # Un samedi travaillé jusqu’au bout : un soir bonus, compté en plus, qui prolonge la série
         B = etat(carnet(SOIRS, bonus=[date(2027, 1, 23)]), MARDI)

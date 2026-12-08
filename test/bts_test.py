@@ -216,12 +216,25 @@ try:
         assert len(err) == 2 and all("le calcul du BFR" in e["description"] and e["mat"] == "sfd" for e in err), err
         c.close()
 
+        # Progrès : avec des notes et sans moyenne de l’an dernier, la tuile ne dit pas « Ajoute des notes »
+        docs = {("app", "config"): config_prete(), ("notes", "n1"): {"mat": "sfd", "valeur": 4, "sur": 50, "coef": 1, "type": "DS", "date": J(-20)},
+                ("notes", "n2"): {"mat": "anglais", "valeur": 5, "sur": 20, "coef": 1, "type": "BTS blanc", "date": J(-25)}}
+        c, pg = ouvrir(docs, {"actif": False, "appels": []}, hash="#progres")
+        tuile = pg.locator(".tuiles .tuile", has_text="Moyenne générale").inner_text()
+        assert "Sur 2 notes" in tuile and "Ajoute des notes" not in tuile, tuile
+        c.close()
+
         # ---------- F) Ordinateur : l’accueil en grand écran ----------
         docs = {("app", "config"): config_prete()}
         c, pg = ouvrir(docs, {"actif": True, "appels": []}, largeur=1280)
         pg.goto(pg.url.split("#")[0] + "#ce-soir"); pg.wait_for_timeout(900)
         controle(pg, "accueil sur ordinateur")
         pg.screenshot(path=str(ROOT / "test" / "bts-ordinateur.png"), full_page=True)
+        # Plus : l’écrit de GRH (E5-B) figure avec les autres épreuves, au jour près selon sa convocation
+        pg.goto(pg.url.split("#")[0] + "#plus"); pg.wait_for_timeout(700)
+        t = pg.inner_text("body")
+        assert "Gérer le personnel et contribuer à la GRH de la PME (bloc 3) · coef. 4" in t and "Écrit de 2 h 30 · jeudi 20 ou vendredi 21 mai 2027 (selon ta convocation)" in t, t[:2000]
+        assert "SFD (4 h 30) et GRH (2 h 30), un jour chacun selon ta convocation" in t and "ta convocation le précisera" not in t, t[:3000]
         for onglet in ["reviser", "progres", "plus"]:
             pg.goto(pg.url.split("#")[0] + "#" + onglet); pg.wait_for_timeout(700)
             controle(pg, "onglet " + onglet)

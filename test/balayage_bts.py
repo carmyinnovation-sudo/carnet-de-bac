@@ -13,7 +13,9 @@ AUJ = date.today()
 J = lambda k: (AUJ + timedelta(days=k)).isoformat()
 TOUS = [0, 1, 2, 3, 4, 5, 6]
 INTERDITS = re.compile(r"\b(bac|terminale|hggsp|philo|philosophie|tiktok|parcoursup|spécialité|grand oral|juin|frère|dissertation|étude critique|patrimoine|undefined|NaN)\b", re.I)
-AUTORISES = ["Le nom de ton lycée"]  # piège d'une question de quiz : voulu
+AUTORISES = ["Le nom de ton lycée"]
+# Louise au masculin (Progrès, quiz, bilan du soir) : interdit partout
+MASCULIN = re.compile(r"Où il en est|Ce qu’il (?:dit|a reconnu)|où il a dit|avec lui\.|il dit s’il|quand il réussit|Pas sûr \?|pas sûr\.|Très dispersé\b|\bDispersé\b|\bConcentré\b|exceptionnel aujourd|t’es arrêté\b")  # piège d'une question de quiz : voulu
 TEXTE_LONG = ("Pour l’entreprise du sujet, je présente chaque point demandé par la consigne avec les chiffres exacts de l’annexe. "
               "Ensuite j’explique ce que montrent ces résultats : la situation reste fragile, car les clients paient tard et la trésorerie baisse. "
               "Les salariés perdent du temps à ressaisir les devis, si bien que certains clients signent ailleurs avant de recevoir notre proposition. "
@@ -54,6 +56,8 @@ def controle(pg, ou):
     if re.search(r"\bnull\b", txt): problemes.append(f"{ou} : null affiché")
     propre = txt
     for a in AUTORISES: propre = propre.replace(a, "")
+    for m in MASCULIN.finditer(txt):
+        problemes.append(f"{ou} : au masculin « {txt[max(0, m.start() - 40): m.end() + 30]} »".replace("\n", " ⏎ "))
     for m in INTERDITS.finditer(propre):
         problemes.append(f"{ou} : « {propre[max(0, m.start() - 50): m.end() + 30]} »".replace("\n", " ⏎ "))
 def fermer(pg):
@@ -118,6 +122,18 @@ try:
                 if pg.locator(".voile details").count(): pg.locator(".voile details").last.click()
                 controle(pg, f"chapitre {i}"); fermer(pg)
 
+            # La récré : ses 79 anecdotes (celles du bac, de la philosophie, de Socrate et du patrimoine sont retirées)
+            pg.evaluate("location.hash = '#ce-soir'"); pg.wait_for_timeout(400)
+            n = pg.evaluate("() => window.__carnet.RECRE.length")
+            if n != 79: problemes.append(f"récré : {n} anecdotes au lieu de 79")
+            pg.get_by_role("button", name=re.compile("Ouvrir la récré")).first.click(); pg.wait_for_timeout(250)
+            for k in range(n):
+                W = pg.locator(".voile").last
+                W.get_by_role("button", name="Vrai", exact=True).click(); pg.wait_for_timeout(30)
+                controle(pg, f"récré, anecdote {k + 1}")
+                W.get_by_role("button", name="Une autre").click(); pg.wait_for_timeout(30)
+            fermer(pg)
+
             # Progrès et Plus
             pg.evaluate("location.hash = '#progres'"); pg.wait_for_timeout(450)
             if pg.locator("summary", has_text="Toutes les notes").count(): pg.locator("summary", has_text="Toutes les notes").click(); controle(pg, "toutes les notes")
@@ -174,6 +190,9 @@ try:
         nav.close()
 finally:
     srv.terminate()
+# le bilan du soir (sa concentration) n’est pas ouvert ici : ses libellés sont vérifiés dans la page construite
+page = (pathlib.Path(os.environ.get("SITE_BTS", str(ROOT / "site-bts"))) / "index.html").read_text(encoding="utf-8")
+if "[[1, \"Très dispersée\"], [2, \"Dispersée\"], [3, \"Moyenne\"], [4, \"Concentrée\"]" not in page: problemes.append("bilan du soir : concentration pas au féminin")
 print(f"{len(vus)} écrans contrôlés.")
 print("\n".join(problemes) if problemes else "Aucun problème d’affichage ni mot du carnet de terminale.")
 print("\n".join(erreurs_js) if erreurs_js else "Aucune erreur JavaScript.")

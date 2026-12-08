@@ -206,8 +206,11 @@ function ligneMieuxQuHier() {
     return fa ? `Repos prévu ce soir, et déjà ${pluriel(fa, mot)} en plus. Bien joué.` : `Repos ce soir. Prochain rendez-vous : ${suivant}.`;
   }
   const fh = blocsFaitsDuJour(hier), memeRythme = enRythmeCourt(hier) === enRythmeCourt(auj);
-  if (okAuj) return okHier ? `${serie} soirs validés d’affilée : c’est ça, faire mieux ${qu}.` : `Soirée validée : tu as fait mieux ${qu}.`;
+  // le soir prévu d’avant tombe avant le premier jour de travail : rien à comparer (même plancher que Coco, cocoTriste)
+  const premierSoir = hier < RYTHME_COURT.depuis || hier < premierJourTravail();
+  if (okAuj) return okHier ? `${serie} soirs validés d’affilée : c’est ça, faire mieux ${qu}.` : premierSoir ? "Premier soir validé : ta série commence." : `Soirée validée : tu as fait mieux ${qu}.`;
   if (okHier) return `${Hier}, soirée validée. Ce soir, refais-le : ta série passe à ${serie + 1}.`;
+  if (premierSoir) return fa ? `Ce soir : déjà ${pluriel(fa, mot)}. Continue.` : `Ce soir, commence par un ${mot} : c’est le plus dur.`;
   if (!fh) return fa ? `${Hier} : rien. Ce soir : déjà ${pluriel(fa, mot)}. C’est mieux ${qu}.` : `${Hier} : rien. Ce soir, un seul ${mot} suffit pour faire mieux.`;
   if (!memeRythme) return fa ? `Ce soir : déjà ${pluriel(fa, mot)}. Continue.` : `Ce soir, commence par un ${mot} : c’est le plus dur.`;
   if (fh >= nb) return `${Hier} : tous les ${mot}s, mais pas la mission. Ce soir, finis-la et tu fais mieux.`;

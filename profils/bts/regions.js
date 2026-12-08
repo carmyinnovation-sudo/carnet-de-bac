@@ -431,3 +431,10 @@ const nomDomaine = (d) => (MATIERES[d] ? MATIERES[d].nom : d);
 //== soir-prevu
 // Ses soirs prévus : les soirs de travail choisis au premier lancement (0 = dimanche). Les autres sont du repos.
 const soirPrevu = (d) => (Array.isArray(S.config.joursTravail) && S.config.joursTravail.length ? S.config.joursTravail : [2, 3, 4]).includes(parseKey(d).getDay());
+//== recre-retirees
+// La récré du carnet de BTS : celle du moteur, sans les 5 anecdotes propres au carnet de bac
+// (le bac deux fois, la philosophie, Socrate, le patrimoine). Les 79 autres restent dans le même ordre.
+for (const morceau of ["avec le laurier", "créé par Napoléon en 1808", "amour de la sagesse", "Socrate a écrit", "l’héritage du père"]) {
+  const i = RECRE.findIndex((x) => x.a.includes(morceau));
+  if (i >= 0) RECRE.splice(i, 1);
+}

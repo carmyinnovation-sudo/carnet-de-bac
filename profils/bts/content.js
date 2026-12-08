@@ -9,7 +9,7 @@
 
 const MATIERES = {
   sfd:     { id: "sfd",     nom: "SFD",     long: "Soutenir le fonctionnement et le développement de la PME (bloc 4)", coef: 6,
-             epreuve: "Écrit de 4 h 30 · jeudi 20 ou vendredi 21 mai 2027 (ta convocation le précisera)" },
+             epreuve: "Écrit de 4 h 30 · jeudi 20 ou vendredi 21 mai 2027 (selon ta convocation)" },
   cejm:    { id: "cejm",    nom: "CEJM",    long: "Culture économique, juridique et managériale", coef: 6,
              epreuve: "Écrit de 4 h · mercredi 12 mai 2027, 8 h 30 – 12 h 30" },
   cge:     { id: "cge",     nom: "CGE",     long: "Culture générale et expression", coef: 4,
@@ -18,12 +18,18 @@ const MATIERES = {
              epreuve: "Écrit de 2 h · jeudi 13 mai 2027, 10 h 30 – 12 h 30" }
 };
 
+/* Épreuves écrites que le carnet ne fait pas (encore) réviser : affichées dans Plus avec les autres */
+const EPREUVES_SANS_REVISION = [
+  { id: "grh", long: "Gérer le personnel et contribuer à la GRH de la PME (bloc 3)", coef: 4,
+    epreuve: "Écrit de 2 h 30 · jeudi 20 ou vendredi 21 mai 2027 (selon ta convocation) · pas encore de révisions dans ce carnet" }
+];
+
 /* Dates officielles du BTS 2027 (épreuves communes du tertiaire, heures de métropole) */
 const DATES_CLES = [
   { date: "2027-05-11", fin: null, titre: "BTS : culture générale et expression (9 h – 12 h)", type: "bac", mat: "cge" },
   { date: "2027-05-12", fin: null, titre: "BTS : CEJM (8 h 30 – 12 h 30)", type: "bac", mat: "cejm" },
   { date: "2027-05-13", fin: null, titre: "BTS : anglais, écrit (10 h 30 – 12 h 30)", type: "bac", mat: "anglais" },
-  { date: "2027-05-20", fin: "2027-05-21", titre: "BTS : épreuves professionnelles écrites, dont la SFD (jour exact sur ta convocation)", type: "bac", mat: "sfd" },
+  { date: "2027-05-20", fin: "2027-05-21", titre: "BTS : écrits professionnels, SFD (4 h 30) et GRH (2 h 30), un jour chacun selon ta convocation", type: "bac", mat: "sfd" },
   { date: "2027-07-09", fin: null, titre: "BTS : dernier jour de publication des résultats", type: "bac" }
 ];
 // la première épreuve écrite : c’est elle que compte le « J- » de l’accueil

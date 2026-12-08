@@ -89,6 +89,8 @@ const RECRE = [
   { a: "Socrate a écrit de nombreux livres.", v: false, e: "Il n’a rien écrit : on le connaît par les dialogues de son élève Platon. Il a été condamné à mort à Athènes en 399 av. J.-C." },
   { a: "Dans la démocratie athénienne, tous les habitants votaient.", v: false, e: "Seuls les citoyens hommes votaient : ni les femmes, ni les esclaves, ni les étrangers. Le mot vient du grec dêmos (le peuple) et kratos (le pouvoir)." }
 ];
+//<<recre-retirees
+//>>
 
 function carteRecre() {
   const auj = todayKey();

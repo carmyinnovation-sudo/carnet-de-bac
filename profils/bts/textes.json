@@ -8,7 +8,7 @@
   ["\"Bac passé\"", "\"BTS passé\""],
   ["\"avant la philo, \"", "\"avant ta première épreuve, \""],
   ["\"lundi 14 juin 2027\"", "\"mardi 11 mai 2027\""],
-  ["\". Spécialités les 16 et 17 juin.\"", "\" (culture générale). La SFD tombe le 20 ou le 21 mai.\""],
+  ["\". Spécialités les 16 et 17 juin.\"", "\" (culture générale). SFD et GRH : le 20 ou le 21 mai.\""],
   ["\"Le mot de ton frère\"", "\"Le mot de \" + (S.config.motDe || \"ton coach\")"],
   ["\"Le mot pour ton frère\"", "\"Ton mot d’encouragement\"", 2],
   ["\"DS, DM, bac blanc\"", "\"DS, BTS blanc\""],
@@ -72,5 +72,16 @@
   ["\"Pas encore de copie. Les études de documents, dissertations et explications apparaîtront ici, à lire en entier.\"", "\"Pas encore de copie. Tes calculs, notes, raisonnements juridiques, comptes rendus et e-mails apparaîtront ici, à lire en entier.\"", 1],
   ["\"Aucune étude ni dissertation corrigée ces 7 jours.\"", "\"Aucune mission corrigée ces 7 jours.\"", 1],
   ["\"Note estimée par lui après le corrigé ; un critère réussi = une case cochée du corrigé.\"", "\"Note donnée par Claude ou estimée par elle après le corrigé ; un critère réussi = une case cochée du corrigé.\"", 1],
-  ["\"Une sortie = il quitte l’appli pendant un sprint", "\"Une sortie = elle quitte l’appli pendant un sprint", 1]
+  ["\"Une sortie = il quitte l’appli pendant un sprint", "\"Une sortie = elle quitte l’appli pendant un sprint", 1],
+  ["\"Où il en est, chapitre par chapitre\"", "\"Où elle en est, chapitre par chapitre\"", 1],
+  ["\"Ce qu’il a reconnu ne pas avoir fait\"", "\"Ce qu’elle a reconnu ne pas avoir fait\"", 1],
+  ["\"Ce qu’il dit ne pas comprendre\"", "\"Ce qu’elle dit ne pas comprendre\"", 1],
+  ["où il a dit « pas compris » et écrit pourquoi.", "où elle a dit « pas compris » et écrit pourquoi.", 1],
+  ["à reprendre avec lui.", "à reprendre avec elle.", 1],
+  ["Après chaque erreur, il dit s’il a compris ; s’il dit non, il écrit pourquoi, et ça apparaît ici.", "Après chaque erreur, elle dit si elle a compris ; si elle dit non, elle écrit pourquoi, et ça apparaît ici.", 1],
+  ["elles comptent quand il réussit, un autre jour, une question ratée.", "elles comptent quand elle réussit, un autre jour, une question ratée.", 1],
+  ["Pas sûr ? Tente quand même", "Pas sûre ? Tente quand même", 2],
+  ["même si tu n’es pas sûr.", "même si tu n’es pas sûre.", 1],
+  ["Pas sûr ? Écris ce que tu en sais", "Pas sûre ? Écris ce que tu en sais", 1],
+  ["[[1, \"Très dispersé\"], [2, \"Dispersé\"], [3, \"Moyen\"], [4, \"Concentré\"], [5, \"À fond\"]]", "[[1, \"Très dispersée\"], [2, \"Dispersée\"], [3, \"Moyenne\"], [4, \"Concentrée\"], [5, \"À fond\"]]", 1]
 ]

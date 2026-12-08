@@ -128,7 +128,7 @@ try:
         assert "Triste et affamé" not in t, "un carnet tout neuf ne doit pas rendre Coco triste"
         assert pg.locator(".coco-carte .voyage-piste").count() == 1 and pg.locator(".coco-carte .v-graines .v-lab").inner_text() == "0/10", "le trajet du soir manque"
         assert "Tu n’as pas besoin d’être exceptionnel aujourd’hui, tu dois simplement faire mieux qu’hier." in t, "la phrase du frère doit être en haut"
-        assert "Hier : rien. Ce soir, un seul sprint suffit pour faire mieux." in t, t[:600]
+        assert "Ce soir, commence par un sprint : c’est le plus dur." in t, t[:600]  # premier soir du carnet : rien à comparer (plancher de Coco)
         assert t.index("faire mieux qu’hier") < t.index("J-"), "la phrase doit être tout en haut, avant le compte à rebours"
         assert pg.locator(".coco-carte img.coco-img").count() == 2 and pg.locator(".coco-coquille, .coco-avatar.dort").count() == 0, "Coco (portrait + trajet), sans œuf ni sommeil"
         assert pg.evaluate("document.querySelector('.coco-carte img.coco-img').naturalWidth") > 100, "l'image de Coco ne s'affiche pas"
@@ -255,7 +255,7 @@ try:
         t = pg.inner_text("body")
         assert "Séance faite ce soir" in t and "6 sprints sur 6" in t and "Un sprint bonus de 8 min" in t, t[:900]
         assert "sprints · validé" in pg.locator(".anneau").inner_text(), pg.locator(".anneau").inner_text()
-        assert "Soirée validée : tu as fait mieux qu’hier." in t, t[:600]
+        assert "Premier soir validé : ta série commence." in t, t[:600]
         assert f"Coco · {niv}" in t and ligne in t, (niv, ligne, t[:1200])
         assert "Il est rentré au nid, le ventre plein. Bonne nuit !" in t and pg.locator(".coco-carte .coco-tete .coco-avatar.nid").count() == 1, t[:1200]
         pg.locator(".coco-carte").screenshot(path=str(ROOT / "test" / "seance-coco-nid.png"))
@@ -263,6 +263,7 @@ try:
         pg.goto(f"http://localhost:{PORT}/?k={cle}#progres"); pg.wait_for_timeout(900)
         t = pg.inner_text("body")
         assert "6/6 sprints · pauses dépassées de 4 min" in t and "Pauses : 1 dépassée sur 5" in t and "6 sprints de 8 min ·" in t, t[-1500:]
+        assert "visé : 5 h 15" in t, "objectif de la semaine du carnet de bac : 7 soirs × 45 min"
         assert "Coco, le perroquet" in t and f"{niv.capitalize()} · {total} plumes. Cette semaine : 6 pour sprint fini, 3 pour séance complète{f', {inc} pour « pas compris » expliqué' if inc else ''}." in t, t[-1500:]
         assert "Ce soir : Il est rentré au nid" in t, t[-1500:]
         controle(pg, "progrès")
@@ -289,7 +290,7 @@ try:
         pg.locator(".dialogue .btn.primaire").click(); pg.wait_for_timeout(300)
         assert "Séance en cours · sprint 2 sur 6" in pg.inner_text("body"), pg.inner_text("body")[:400]
         assert "1 sprint fait. Prochain : HGGSP · Quiz à pièges" in pg.inner_text("body")
-        assert "Hier : rien. Ce soir : déjà 1 sprint. C’est mieux qu’hier." in pg.inner_text("body")
+        assert "Ce soir : déjà 1 sprint. Continue." in pg.inner_text("body")
         assert session(docs)[0]["pauses"] == [{"apres": 1, "minutes": 2, "depasse": 0}], session(docs)[0]["pauses"]
         avance(pg, 90)  # il revient une heure et demie après : ce n'est pas compté comme pause dépassée
         pg.get_by_role("button", name="Reprendre la séance").click(); pg.wait_for_timeout(200)

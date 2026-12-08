@@ -181,7 +181,9 @@ function carteReglagesBTS() {
     h("p", { class: "champ" }, h("b", null, "Mes épreuves écrites de mai 2027")),
     h("div", null, Object.values(MATIERES).map((m) => h("label", { class: "case" },
       h("input", { type: "checkbox", checked: c.epreuves[m.id] !== false, onchange: (e) => majConfig({ epreuves: Object.assign({}, c.epreuves, { [m.id]: e.target.checked }) }) }),
-      h("span", null, h("b", null, `${m.long} · coef. ${m.coef}`), h("span", { class: "petit", style: "display:block" }, m.epreuve))))),
+      h("span", null, h("b", null, `${m.long} · coef. ${m.coef}`), h("span", { class: "petit", style: "display:block" }, m.epreuve)))),
+      EPREUVES_SANS_REVISION.map((m) => h("div", { class: "case", "data-epreuve": m.id },
+        h("span", null, h("b", null, `${m.long} · coef. ${m.coef}`), h("span", { class: "petit", style: "display:block" }, m.epreuve))))),
     bandeau("info", "La SFD et la CEJM ont chacune un coefficient 6 : à elles deux, plus du tiers de la note du BTS."),
     h("button", { class: "btn fantome petit-btn", type: "button", onclick: () => { ACC.etape = 0; ACC.rep = null; majConfig({ accueil: null }); location.hash = "#ce-soir"; } }, "Refaire le questionnaire de départ"));
 }
