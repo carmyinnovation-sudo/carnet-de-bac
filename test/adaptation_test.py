@@ -76,6 +76,15 @@ try:
         bouton = pg.get_by_role("button", name="Commencer la séance").bounding_box()
         assert bouton["y"] + bouton["height"] < 600 and bouton["height"] >= 70, ("bouton pas visible sans défiler", bouton)
         assert pg.evaluate("window.__carnet.planSeance().blocs.length") == 2
+        # Plus : elle voit son rythme, mais ne peut rien régler (pas de bouton, de case ni de choix)
+        pg.evaluate("location.hash = '#plus'"); pg.wait_for_timeout(700)
+        t = pg.inner_text("main") if pg.locator("main").count() else pg.inner_text("body")
+        assert "Réglé par Thomas pour toi" in t and "Lun, Mar, Mer, Jeu, Ven" in t and "15 min, en sprints de 8 min" in t, t[:1500]
+        reglages = pg.evaluate("""() => [...document.querySelectorAll('section[aria-labelledby=t-profil], section[aria-labelledby=t-bts]')]
+          .map((s) => s.querySelectorAll('button, input, select, textarea, [aria-pressed]').length)""")
+        assert reglages == [0, 0], ("des réglages restent modifiables", reglages)
+        assert not any(pg.get_by_role("button", name=n).count() for n in ["Refaire le questionnaire de départ", "Refaire le quiz d’adaptation", "Voir"]), "boutons de réglage encore là"
+        pg.evaluate("location.hash = '#ce-soir'"); pg.wait_for_timeout(500)
         c.close()
 
         # le carnet de bac ne voit jamais ce quiz : le module n'est pas dans sa construction

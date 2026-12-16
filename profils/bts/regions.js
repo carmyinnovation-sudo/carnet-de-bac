@@ -449,3 +449,9 @@ for (const morceau of ["avec le laurier", "créé par Napoléon en 1808", "amour
   // carnet de BTS : le bouton de la séance tout en haut, visible sans faire défiler
   out.push(carteSeance(fait));
 //== seance-place
+//== plus-profil
+  // carnet de BTS : profil et séance en lecture seule ; c’est Thomas qui règle
+  out.push(h("section", { class: "carte", "aria-labelledby": "t-profil" }, h("h2", { id: "t-profil", class: "h2" }, "Profil et objectif"),
+    ligne("Prénom", c.prenom || "Pas renseigné"),
+    ligne("Séance du soir", `${libelleBlocs(nbBlocsDuJour())} · ${fmtMin(dureeSeance(nbBlocsDuJour()))} avec les pauses`),
+    ligne("Moyenne visée au BTS", c.cible ? fmtNote(c.cible) : "—"))); // remplace aussi les 2 anciennes lignes de textes.json

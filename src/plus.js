@@ -8,11 +8,13 @@ function vuePlus() {
   const out = [];
   out.push(h("div", { class: "page-titre" }, h("h1", null, "Plus"), h("p", null, "Réglages, épreuves, dates du bac et méthode.")));
 
+//<<plus-profil
   out.push(h("section", { class: "carte", "aria-labelledby": "t-profil" }, h("h2", { id: "t-profil", class: "h2" }, "Profil et objectif"),
     ligne("Prénom", c.prenom || "Pas renseigné", formProfil),
     ligne("Séance du soir", (() => { const nb = nbBlocsDuJour(), sem = semaineMontee(); return `${libelleBlocs(nb)} · ${fmtMin(dureeSeance(nb))} avec les pauses${sem ? ` · montée, semaine ${sem} sur 3` : ""}`; })(), formRythme, "Voir"),
     ligne("Moyenne générale de l’an dernier", c.moyennePrecedente ? fmtNote(c.moyennePrecedente) : "—", formProfil),
     ligne("Langues vivantes", `${c.lva} · ${c.lvb}`, formProfil)));
+//>>
 
 //<<plus-epreuves
   const actives = Object.entries(c.epreuves).filter(([, v]) => v).map(([k]) => MATIERES[k].nom);
