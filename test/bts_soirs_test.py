@@ -19,7 +19,7 @@ HORLOGE = """(() => { const off = %d * 86400000; const R = Date;
 
 def carnet(soirs, bonus=()):
     docs = {("app", "config"): {"prenom": "Louise", "joursTravail": [2, 3, 4], "sprint": 10, "travail": 45, "cible": 11, "programme": {"debut": SOIRS[0].isoformat()},
-                                "epreuves": {"sfd": True, "cejm": True, "cge": True, "anglais": True}, "echeances": [], "accueil": {"date": SOIRS[0].isoformat()}}}
+                                "epreuves": {"sfd": True, "cejm": True, "cge": True, "anglais": True}, "echeances": [], "adaptation": {"date": "2026-12-01"}, "accueil": {"date": SOIRS[0].isoformat()}}}
     for k, d in enumerate(soirs):
         docs[("sessions", f"s{k}")] = {"date": d.isoformat(), "debut": 1, "fin": 2, "minutes": 50, "format": "blocs", "origine": "soiree",
                                        "blocs": {"prevus": 5, "faits": 5, "bonus": False}, "sorties": 0, "decroches": 0, "pauses": [],

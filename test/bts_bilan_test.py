@@ -20,7 +20,7 @@ def seance(k, etapes, sorties=0):
     return ("sessions", f"s{k}"), {"date": J(k), "debut": 1, "fin": 2, "minutes": 45, "format": "blocs", "origine": "soiree",
         "blocs": {"prevus": 5, "faits": 5, "bonus": False}, "sorties": sorties, "decroches": 0, "pauses": [], "etapes": etapes}
 q = lambda chap, ok, n: {"type": "quiz", "chap": chap, "mat": None, "resume": f"Quiz {ok}/{n}", "note": None, "n": n, "ok": ok}
-docs = {("app", "config"): {"prenom": "Louise", "joursTravail": [0, 1, 2, 3, 4, 5, 6], "programme": {"debut": "2099-01-01"}, "accueil": {"date": "2026-12-08"},
+docs = {("app", "config"): {"prenom": "Louise", "joursTravail": [0, 1, 2, 3, 4, 5, 6], "programme": {"debut": "2099-01-01"}, "adaptation": {"date": "2026-12-01"}, "accueil": {"date": "2026-12-08"},
                             "epreuves": {"sfd": True, "cejm": True, "cge": True, "anglais": True}}}
 # 7 jours d’avant : SFD faible, anglais bien, CEJM moyen
 for k, v in [seance(13, [q("sfd-bilan", 4, 10), q("anglais-franglais", 8, 10)], sorties=4),

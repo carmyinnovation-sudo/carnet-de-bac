@@ -65,7 +65,8 @@ function poidsMatiere(mat) {
 }
 //== rythme
 // Le rythme se règle au premier lancement : la durée d’un sprint suit sa concentration réelle
-const RYTHME_COURT = { depuis: "2026-12-01", get bloc() { return clamp(Number(S.config.sprint) || 10, 8, 15); }, pause: 3, get travail() { return clamp(Number(S.config.travail) || 45, 30, 90); } };
+const RYTHME_COURT = { depuis: "2026-12-01", get bloc() { return clamp(Number(S.config.sprint) || 10, 8, 15); }, pause: 3, get travail() { return clamp(dureeAdaptee() ?? (Number(S.config.travail) || 45), 10, 90); } };
+// après le quiz d’adaptation : la durée choisie, +5 min par semaine complète (src/adaptation.js)
 //== plan
 /* Le plan du soir : la mission imposée d’abord, puis le chapitre le plus prioritaire (points faibles,
    prochain DS, matières à gros coefficient), un deuxième chapitre d’une autre matière, et les erreurs.
@@ -406,7 +407,7 @@ Réponds uniquement avec un objet JSON valide : {"note":12,"points_forts":["..."
   else if (doc.type === "calcul" && doc.champs) missionCalcul();
   else missionRedigee();
 //== accueil
-  const contenu = S.sync === "sans-cle" ? ecranSansCle() : besoinAccueil() ? vueAccueil() : { "ce-soir": vueCeSoir, reviser: vueReviser, progres: vueProgres, plus: vuePlus }[ong]();
+  const contenu = S.sync === "sans-cle" ? ecranSansCle() : besoinAccueil() ? vueAccueil() : besoinAdaptation() ? vueAdaptation() : { "ce-soir": vueCeSoir, reviser: vueReviser, progres: vueProgres, plus: vuePlus }[ong]();
 //== route-lignes
     ...Object.keys(MATIERES).map((m) => ligne(m)),
 //== filtres-reviser
@@ -438,3 +439,13 @@ for (const morceau of ["avec le laurier", "créé par Napoléon en 1808", "amour
   const i = RECRE.findIndex((x) => x.a.includes(morceau));
   if (i >= 0) RECRE.splice(i, 1);
 }
+//== seance-carte
+  // carnet de BTS : pas la liste des étapes (elle décourage), un seul gros bouton ; la séance guide une étape à la fois
+  return h("section", { class: "carte seance-simple", "aria-labelledby": "titre-plan" },
+    h("div", { class: "carte-titre" }, h("h2", { id: "titre-plan" }, faits ? "Ta séance continue" : !soirPrevu(auj) ? "Séance bonus, si tu veux" : "Ta séance de ce soir")),
+    h("p", { class: "sous" }, faits ? `Encore ${fmtMin(dureeDesBlocs(reste, auj))}, une étape à la fois.` : `${fmtMin(RYTHME_COURT.travail)} de travail, une étape à la fois : l’appli te dit quoi faire.`),
+    h("button", { class: "btn grand primaire", type: "button", onclick: () => lancerSoiree() }, icone("lecture"), faits ? "Continuer ma séance" : "Commencer la séance"));
+//== seance-en-haut
+  // carnet de BTS : le bouton de la séance tout en haut, visible sans faire défiler
+  out.push(carteSeance(fait));
+//== seance-place

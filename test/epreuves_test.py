@@ -20,7 +20,7 @@ def carnet(qui):
     if qui == "bac":  # programme commencé le 31 mai, aucune mission faite : du retard s'accumule jusqu'au 13 juin
         return {("app", "config"): {"prenom": "Mathieu", "programme": {"debut": "2027-05-31"}}}
     d = {("app", "config"): {"prenom": "Louise", "joursTravail": [2, 3, 4], "sprint": 10, "travail": 45, "cible": 12,
-                             "programme": {"debut": "2027-04-27"}, "accueil": {"date": "2027-04-27"}, "echeances": [],
+                             "programme": {"debut": "2027-04-27"}, "adaptation": {"date": "2026-12-01"}, "accueil": {"date": "2027-04-27"}, "echeances": [],
                              "epreuves": {"sfd": True, "cejm": True, "cge": True, "anglais": True}}}
     # le mercredi 12 mai (CEJM), une séance complète le soir : sans mission possible, le soir doit rester validé
     d[("sessions", "s-12-mai")] = {"date": "2027-05-12", "debut": 1, "fin": 2, "minutes": 46, "format": "blocs", "origine": "soiree",

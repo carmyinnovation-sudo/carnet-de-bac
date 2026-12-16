@@ -96,6 +96,8 @@ function vueCeSoir() {
   const out = [];
 
   out.push(h("div", { class: "entete" }, h("div", null, h("div", { class: "date-du-jour" }, fmtDateLongue(auj)), h("div", { class: "salut" }, salut)), etatSync()));
+//<<seance-en-haut
+//>>
 
   /* La phrase de son frère, dès l’arrivée, puis ce que « mieux qu’hier » veut dire ce soir, en clair */
   out.push(h("section", { class: "devise", "aria-label": "La phrase du jour" },
@@ -136,7 +138,9 @@ function vueCeSoir() {
   /* Coco, puis la mission imposée et la séance du soir */
   out.push(carteCoco());
   out.push(carteMission());
+//<<seance-place
   out.push(carteSeance(fait));
+//>>
   out.push(carteRoute());
   const aide = aideInstallation(true);
   if (aide) out.push(aide);
@@ -278,12 +282,14 @@ function carteSeance(fait) {
       h("span", { class: "lbl" }, h("b", null, `${faits + k + 1}. ${b.titre}`), h("span", null, `${CHAP[b.chap] ? CHAP[b.chap].court + " · " : ""}${b.detail || ROLES_BLOC[b.role].detail}`)),
       h("span", { class: "min tnum" }, `${b.duree || DUREE_BLOC} min`)));
   });
+//<<seance-carte
   return h("section", { class: "carte", "aria-labelledby": "titre-plan" },
     h("div", { class: "carte-titre" }, h("h2", { id: "titre-plan" }, faits ? `Il te reste ${pluriel(reste.length, enRythmeCourt(auj) ? "sprint" : "bloc")}` : !soirPrevu(auj) ? `Séance bonus, si tu veux · ${fmtMin(dureeDesBlocs(reste, auj))}` : `Ta séance de ce soir · ${fmtMin(dureeDesBlocs(reste, auj))}`)),
     h("p", { class: "sous" }, rythme),
     h("ol", { class: "plan" }, lignes),
     h("p", { class: "petit" }, "Le programme est fixé par l’appli : les chapitres sont choisis là où tu en as le plus besoin."),
     h("button", { class: "btn grand primaire", type: "button", onclick: () => lancerSoiree() }, icone("lecture"), faits ? "Continuer ma séance" : "Commencer la séance"));
+//>>
 }
 
 /* ---------- RÉVISER ---------- */

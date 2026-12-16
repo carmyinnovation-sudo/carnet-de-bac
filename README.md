@@ -62,6 +62,7 @@ python3 test/sw_bts_test.py          # service worker de bts/ : garde le cache d
 python3 test/balayage_bts.py         # chaque écran et chaque mission jusqu’au corrigé : aucune erreur,
                                      # aucun mot du carnet de terminale, matière par défaut des formulaires
 node test/verifier_quiz.mjs bts      # banque de questions du BTS
+python3 test/adaptation_test.py      # quiz d’adaptation (6 questions), séance en un bouton, +5 min par semaine complète
 ```
 
 Les deux carnets :

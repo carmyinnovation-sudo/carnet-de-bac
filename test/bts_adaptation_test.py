@@ -14,7 +14,7 @@ SFD = "calcul redaction processus".split()
 
 def config(echeances=()):
     return {"prenom": "Louise", "joursTravail": [0, 1, 2, 3, 4, 5, 6], "sprint": 10, "travail": 45, "cible": 11, "programme": {"debut": J(0)},
-            "epreuves": {"sfd": True, "cejm": True, "cge": True, "anglais": True}, "echeances": list(echeances), "accueil": {"date": J(0)}}
+            "epreuves": {"sfd": True, "cejm": True, "cge": True, "anglais": True}, "echeances": list(echeances), "adaptation": {"date": "2026-12-01"}, "accueil": {"date": J(0)}}
 def note(mat, v, sur, d): return {"mat": mat, "valeur": v, "sur": sur, "coef": 1, "type": "DS", "date": d}
 LOUISE = {("notes", "a"): note("sfd", 17, 120, "2026-10-15"), ("notes", "b"): note("sfd", 4, 50, "2026-11-05"),
           ("notes", "c"): note("anglais", 4, 20, "2026-11-02"), ("notes", "d"): note("anglais", 5, 20, "2026-11-02")}

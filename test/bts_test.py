@@ -42,7 +42,7 @@ def remplir(pg, valeurs):
     pg.wait_for_timeout(1400)
 def config_prete(**extra):
     c = {"prenom": "Louise", "joursTravail": TOUS_LES_JOURS, "sprint": 10, "travail": 45, "cible": 12, "programme": {"debut": J(0)},
-         "accueil": {"date": J(0)}, "motDe": "Thomas"}
+         "adaptation": {"date": "2026-12-01"}, "accueil": {"date": J(0)}, "motDe": "Thomas"}
     c.update(extra); return c
 LONG = ("Le résultat montre que l’entreprise finance toutes ses immobilisations avec ses ressources stables et qu’il lui reste de l’argent "
         "pour son exploitation, ce qui est rassurant pour le gérant ; le besoin du cycle est couvert et la trésorerie reste positive, "
@@ -91,12 +91,26 @@ try:
         notes = [v for (cl, _), v in docs.items() if cl == "notes"]
         assert sorted((n["mat"], n["valeur"]) for n in notes) == [("anglais", 4.5), ("sfd", 3)], notes
 
+        # puis le quiz d’adaptation : 6 questions, un toucher chacune, aucune n’est redemandée ensuite
+        t = pg.inner_text("body")
+        assert "Question 1 sur 6" in t and "Combien de temps peux-tu travailler sans te forcer" in t, t[:600]
+        for rep in ["30 minutes", "Après les cours", "Je ne connaissais pas le cours", "Un exemple avec des chiffres", "Non", "Voir que je progresse"]:
+            pg.get_by_role("button", name=rep).click(); pg.wait_for_timeout(500)
+        pg.wait_for_timeout(1200)
+        cfg = docs[("app", "config")]
+        A = cfg["adaptation"]
+        assert A["minutes"] == 30 and A["arret"] == "cours" and A["comprendre"] == "exemple" and A["cours"] == "non" and A["envie"] == "progres" and A["moment"] == "apres-cours", A
+        assert cfg["joursTravail"] == [1, 2, 3, 4, 5] and cfg["travail"] == 30, cfg
+
         # l’accueil : J- avant la première épreuve, route en 4 matières, mission imposée, plan en sprints de 10 min
         t = pg.inner_text("body")
         assert "Louise" in t and "avant ta première épreuve" in t and "mardi 11 mai 2027" in t and "exceptionnelle" in t, t[:900]
         assert "Ma route vers le BTS" in t and all(m in t for m in ["SFD", "CEJM", "CGE", "Anglais"]), t[:2500]
         assert "Mission du soir · Calculs · " in t and "Imposée" in t and "Elle prend tes 3 premiers sprints" in t, t[:2500]
-        assert pg.locator(".plan li:not(.pause)").count() == 5, pg.locator(".plan li:not(.pause)").count()
+        # un seul gros bouton en haut, pas la liste des étapes ; la séance garde ses 3 sprints de 10 min (30 min)
+        assert pg.locator(".seance-simple").count() == 1 and pg.locator("ol.plan").count() == 0, "la liste des étapes ne doit plus s’afficher"
+        assert "30 min de travail, une étape à la fois" in t, t[:1500]
+        assert pg.evaluate("window.__carnet.planSeance().blocs.length") == 3
         assert "TikTok" not in t and " bac" not in t.replace("BTS blanc", ""), [l for l in t.split("\n") if "TikTok" in l or " bac" in l]
         controle(pg, "accueil après le questionnaire")
         pg.screenshot(path=str(ROOT / "test" / "bts-ce-soir.png"), full_page=True)

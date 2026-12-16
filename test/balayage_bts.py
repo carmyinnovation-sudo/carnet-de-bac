@@ -29,7 +29,7 @@ def base():
     return {
         ("app", "config"): {"prenom": "Louise", "motDe": "Thomas", "joursTravail": TOUS, "sprint": 10, "travail": 45, "cible": 11,
                             "epreuves": {"sfd": True, "cejm": True, "cge": True, "anglais": True}, "programme": {"debut": J(-2)},
-                            "echeances": [], "accueil": {"date": J(-2)}, "mot": {"texte": "Courage pour ce soir !", "date": J(-1)}},
+                            "echeances": [], "adaptation": {"date": "2026-12-01"}, "accueil": {"date": J(-2)}, "mot": {"texte": "Courage pour ce soir !", "date": J(-1)}},
         ("notes", "n1"): {"mat": "sfd", "valeur": 17, "sur": 120, "coef": 1, "type": "BTS blanc", "date": "2026-10-15", "commentaire": "SARL Alain Metzger"},
         ("notes", "n2"): {"mat": "sfd", "valeur": 4, "sur": 50, "coef": 1, "type": "DS", "date": "2026-11-05", "commentaire": ""},
         ("notes", "n3"): {"mat": "anglais", "valeur": 4, "sur": 20, "coef": 1, "type": "BTS blanc", "date": "2026-11-02", "commentaire": "Compréhension"},

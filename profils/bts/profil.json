@@ -1,6 +1,9 @@
 {
   "sortie": "site-bts",
-  "ajouts": ["accueil.js"],
+  "ajouts": [
+    "accueil.js",
+    "adaptation.js"
+  ],
   "css": "styles.css",
   "textes": "textes.json",
   "stockage": "carnet-bts",
