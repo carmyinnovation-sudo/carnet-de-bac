@@ -660,6 +660,9 @@ table.tab td.n { text-align: right; font-variant-numeric: tabular-nums; }
 .carte.accueil { display: flex; flex-direction: column; gap: 12px; }
 table.tab.annexe th { font-size: var(--t-s); color: inherit; font-weight: 600; width: 45%; border-bottom: 1px solid var(--ligne); }
 
+/* la séance du soir : un seul bouton, bien visible */
+.seance-simple .btn.grand { min-height: 76px; font-size: 1.3rem; }
+
 </style>
 </head>
 <body>
@@ -2765,7 +2768,8 @@ function chapitreDuSoir() {
    Avant : blocs de 25 min et 5 min de pause, montée de 2 à 4 blocs (gardé pour l’historique). */
 const DUREE_BLOC = 25, DUREE_PAUSE = 5;
 // Le rythme se règle au premier lancement : la durée d’un sprint suit sa concentration réelle
-const RYTHME_COURT = { depuis: "2026-12-01", get bloc() { return clamp(Number(S.config.sprint) || 10, 8, 15); }, pause: 3, get travail() { return clamp(Number(S.config.travail) || 45, 30, 90); } };
+const RYTHME_COURT = { depuis: "2026-12-01", get bloc() { return clamp(Number(S.config.sprint) || 10, 8, 15); }, pause: 3, get travail() { return clamp(dureeAdaptee() ?? (Number(S.config.travail) || 45), 10, 90); } };
+// après le quiz d’adaptation : la durée choisie, +5 min par semaine complète (src/adaptation.js)
 const enRythmeCourt = (d) => (d || todayKey()) >= RYTHME_COURT.depuis;
 const dureeBlocK = (k, d) => (enRythmeCourt(d) ? Math.max(1, Math.min(RYTHME_COURT.bloc, RYTHME_COURT.travail - RYTHME_COURT.bloc * k)) : DUREE_BLOC);
 const dureePauseDuJour = (d) => (enRythmeCourt(d) ? RYTHME_COURT.pause : DUREE_PAUSE);
@@ -5075,7 +5079,7 @@ function rendre() {
   nav.querySelectorAll("a").forEach((a) => { if (a.dataset.o === ong) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   const vue = document.getElementById("vue");
   const y = window.scrollY;
-  const contenu = S.sync === "sans-cle" ? ecranSansCle() : besoinAccueil() ? vueAccueil() : { "ce-soir": vueCeSoir, reviser: vueReviser, progres: vueProgres, plus: vuePlus }[ong]();
+  const contenu = S.sync === "sans-cle" ? ecranSansCle() : besoinAccueil() ? vueAccueil() : besoinAdaptation() ? vueAdaptation() : { "ce-soir": vueCeSoir, reviser: vueReviser, progres: vueProgres, plus: vuePlus }[ong]();
   vider(vue).append(...bandeauxEtat(), ...[].concat(contenu));
   if (ong === "progres") requestAnimationFrame(() => dessinerGraphes());
   window.scrollTo(0, y);
@@ -5142,6 +5146,8 @@ function vueCeSoir() {
   const out = [];
 
   out.push(h("div", { class: "entete" }, h("div", null, h("div", { class: "date-du-jour" }, fmtDateLongue(auj)), h("div", { class: "salut" }, salut)), etatSync()));
+  // carnet de BTS : le bouton de la séance tout en haut, visible sans faire défiler
+  out.push(carteSeance(fait));
 
   /* La phrase de son frère, dès l’arrivée, puis ce que « mieux qu’hier » veut dire ce soir, en clair */
   out.push(h("section", { class: "devise", "aria-label": "La phrase du jour" },
@@ -5182,7 +5188,6 @@ function vueCeSoir() {
   /* Coco, puis la mission imposée et la séance du soir */
   out.push(carteCoco());
   out.push(carteMission());
-  out.push(carteSeance(fait));
   out.push(carteRoute());
   const aide = aideInstallation(true);
   if (aide) out.push(aide);
@@ -5322,11 +5327,10 @@ function carteSeance(fait) {
       h("span", { class: "lbl" }, h("b", null, `${faits + k + 1}. ${b.titre}`), h("span", null, `${CHAP[b.chap] ? CHAP[b.chap].court + " · " : ""}${b.detail || ROLES_BLOC[b.role].detail}`)),
       h("span", { class: "min tnum" }, `${b.duree || DUREE_BLOC} min`)));
   });
-  return h("section", { class: "carte", "aria-labelledby": "titre-plan" },
-    h("div", { class: "carte-titre" }, h("h2", { id: "titre-plan" }, faits ? `Il te reste ${pluriel(reste.length, enRythmeCourt(auj) ? "sprint" : "bloc")}` : !soirPrevu(auj) ? `Séance bonus, si tu veux · ${fmtMin(dureeDesBlocs(reste, auj))}` : `Ta séance de ce soir · ${fmtMin(dureeDesBlocs(reste, auj))}`)),
-    h("p", { class: "sous" }, rythme),
-    h("ol", { class: "plan" }, lignes),
-    h("p", { class: "petit" }, "Le programme est fixé par l’appli : les chapitres sont choisis là où tu en as le plus besoin."),
+  // carnet de BTS : pas la liste des étapes (elle décourage), un seul gros bouton ; la séance guide une étape à la fois
+  return h("section", { class: "carte seance-simple", "aria-labelledby": "titre-plan" },
+    h("div", { class: "carte-titre" }, h("h2", { id: "titre-plan" }, faits ? "Ta séance continue" : !soirPrevu(auj) ? "Séance bonus, si tu veux" : "Ta séance de ce soir")),
+    h("p", { class: "sous" }, faits ? `Encore ${fmtMin(dureeDesBlocs(reste, auj))}, une étape à la fois.` : `${fmtMin(RYTHME_COURT.travail)} de travail, une étape à la fois : l’appli te dit quoi faire.`),
     h("button", { class: "btn grand primaire", type: "button", onclick: () => lancerSoiree() }, icone("lecture"), faits ? "Continuer ma séance" : "Commencer la séance"));
 }
 
@@ -6373,8 +6377,9 @@ function carteReglagesBTS() {
     choixJours(jours, (js) => { if (js.size) majConfig({ joursTravail: [...js].sort() }); }),
     h("p", { class: "champ" }, h("b", null, "Durée d’un sprint")),
     choixUnique([["8", "8 min"], ["10", "10 min"], ["12", "12 min"], ["15", "15 min"]], String(c.sprint || 10), (v) => majConfig({ sprint: Number(v) })),
-    h("p", { class: "champ" }, h("b", null, "Travail par soir")),
-    choixUnique([["30", "30 min"], ["45", "45 min"], ["60", "1 h"]], String(c.travail || 45), (v) => majConfig({ travail: Number(v) })),
+    c.adaptation && c.adaptation.minutes ? resumeAdaptation() : h("p", { class: "champ" }, h("b", null, "Travail par soir")),
+    c.adaptation && c.adaptation.minutes ? null : choixUnique([["30", "30 min"], ["45", "45 min"], ["60", "1 h"]], String(c.travail || 45), (v) => majConfig({ travail: Number(v) })),
+    c.adaptation && c.adaptation.minutes ? h("button", { class: "btn fantome petit-btn", type: "button", onclick: () => { majConfig({ adaptation: null }); location.hash = "#ce-soir"; } }, "Refaire le quiz d’adaptation") : null,
     h("p", { class: "champ" }, h("b", null, "Moyenne visée au BTS")),
     choixUnique([["10", "10"], ["11", "11"], ["12", "12"], ["13", "13"], ["14", "14+"]], c.cible ? String(c.cible) : "", (v) => majConfig({ cible: Number(v) })),
     h("p", { class: "champ" }, h("b", null, "Mes épreuves écrites de mai 2027")),
@@ -6419,6 +6424,93 @@ async function initIA() {
 // Accès réservé aux tests automatisés (navigateur piloté) : rien n’est exposé sur un vrai téléphone
 if (navigator.webdriver) window.__bts = { DOCS, DOCUMENTS, CHAPITRES, MISSIONS, poidsMatiere, classementChapitres, besoinAccueil, bilanDS, series, planSeance,
   typeMission, matiereDSProche, missionDuJour, choisirContenu };
+
+/* ============================================================
+   QUIZ D'ADAPTATION (module du moteur, chargé par les profils qui le listent dans « ajouts »)
+   Six questions à boutons, environ une minute, posées une seule fois. On ne demande que ce que
+   le carnet ne sait pas déjà. Les réponses vont dans S.config.adaptation et règlent le rythme :
+   durée de départ, tous les soirs de semaine, +5 min après chaque semaine complète (45 min au plus).
+   ============================================================ */
+const ADAPT = { etape: 0, rep: {} };
+const QUESTIONS_ADAPTATION = [
+  { id: "minutes", titre: "Un soir de semaine", q: "Combien de temps peux-tu travailler sans te forcer ?",
+    aide: "Choisis ce que tu tiens vraiment, même fatiguée. Le carnet augmente tout seul quand tu réussis une semaine.",
+    choix: [["10", "10 minutes"], ["15", "15 minutes"], ["20", "20 minutes"], ["30", "30 minutes"]] },
+  { id: "moment", titre: "Ton moment", q: "Plutôt à quel moment ?",
+    choix: [["apres-cours", "Après les cours"], ["apres-manger", "Après manger"], ["tard", "Tard le soir"]] },
+  { id: "arret", titre: "Quand tu t’arrêtes", q: "Quand tu as arrêté un quiz, c’était surtout parce que…",
+    choix: [["cours", "Je ne connaissais pas le cours"], ["question", "Je ne comprenais pas la question"], ["long", "C’était trop long"], ["derangee", "J’ai été dérangée"]] },
+  { id: "comprendre", titre: "Pour comprendre", q: "Tu comprends mieux avec…",
+    choix: [["exemple", "Un exemple avec des chiffres"], ["etapes", "Les étapes une par une"], ["schema", "Un schéma"]] },
+  { id: "cours", titre: "Ton cours", q: "As-tu ton cours (cahier, photos) quand tu travailles ?",
+    choix: [["oui", "Oui"], ["parfois", "Parfois"], ["non", "Non"]] },
+  { id: "envie", titre: "Revenir demain", q: "Qu’est-ce qui te donne envie de revenir le lendemain ?",
+    choix: [["progres", "Voir que je progresse"], ["serie", "Ma série de jours"], ["coco", "Coco"], ["vite", "Finir vite"]] }
+];
+const DUREE_MAX_ADAPTEE = 45;
+
+// posé une fois, après le questionnaire de départ, et seulement quand le carnet a été lu
+const besoinAdaptation = () => !!S.config.accueil && !S.config.adaptation && (Store.derniereSync != null || Store.depuis != null);
+
+function vueAdaptation() {
+  const k = clamp(ADAPT.etape, 0, QUESTIONS_ADAPTATION.length - 1), Q = QUESTIONS_ADAPTATION[k], r = ADAPT.rep;
+  return [
+    h("div", { class: "page-titre" }, h("h1", null, Q.titre), h("p", null, `Question ${k + 1} sur ${QUESTIONS_ADAPTATION.length} · pour adapter ton carnet à toi`)),
+    h("section", { class: "carte accueil", "aria-label": Q.titre },
+      k === 0 ? h("p", null, "6 questions, une minute. Touche la réponse qui te ressemble : il n’y a pas de mauvaise réponse.") : null,
+      h("p", { class: "champ" }, h("b", null, Q.q)),
+      Q.aide ? h("p", { class: "sous" }, Q.aide) : null,
+      choixUnique(Q.choix, r[Q.id] || "", (v) => {
+        r[Q.id] = String(v);
+        // une réponse suffit : on passe à la question suivante sans bouton à chercher
+        setTimeout(() => { if (k < QUESTIONS_ADAPTATION.length - 1) { ADAPT.etape = k + 1; planifierRendu(); window.scrollTo(0, 0); } else terminerAdaptation(); }, 250);
+      })),
+    k > 0 ? h("button", { class: "btn fantome", type: "button", onclick: () => { ADAPT.etape = k - 1; planifierRendu(); } }, "Revenir") : null
+  ];
+}
+
+function terminerAdaptation() {
+  const r = ADAPT.rep, minutes = Number(r.minutes) || 15;
+  majConfig({
+    adaptation: Object.assign({ date: todayKey(), minutes }, Object.fromEntries(QUESTIONS_ADAPTATION.slice(1).map((q) => [q.id, r[q.id] || null]))),
+    joursTravail: [1, 2, 3, 4, 5],
+    travail: minutes,
+    sprint: Math.min(Number(S.config.sprint) || 8, minutes)
+  });
+  ADAPT.etape = 0; ADAPT.rep = {};
+  location.hash = "#ce-soir";
+  planifierRendu();
+  toast(`C’est réglé : ${minutes} minutes par soir, du lundi au vendredi.`);
+}
+
+// lundiDe(d) : celui du moteur (src/core.js)
+/* La durée du soir : celle qu'elle a choisie, puis +5 min après chaque semaine complète
+   (les 5 soirs de la semaine travaillés au moins la durée en vigueur), sans dépasser 45 min.
+   Calculée semaine après semaine depuis le quiz, sans dépendre de la validation des soirs. */
+function dureeAdaptee() {
+  const A = S.config.adaptation;
+  if (!A || !A.minutes) return null;
+  const mpj = minutesParJour(), cette = lundiDe(todayKey());
+  let t = Number(A.minutes), lundi = addDays(lundiDe(A.date), 7);
+  if (lundiDe(A.date) === A.date) lundi = A.date; // quiz fait un lundi : cette semaine compte déjà
+  for (; lundi < cette && t < DUREE_MAX_ADAPTEE; lundi = addDays(lundi, 7)) {
+    const complete = [0, 1, 2, 3, 4].every((i) => (mpj.get(addDays(lundi, i)) || 0) >= t);
+    if (complete) t = Math.min(DUREE_MAX_ADAPTEE, t + 5);
+  }
+  return t;
+}
+
+// pour Thomas, dans Plus : ce qu'elle a répondu
+function resumeAdaptation() {
+  const A = S.config.adaptation;
+  if (!A || !A.minutes) return null;
+  const lib = (q) => { const c = q.choix.find(([v]) => v === String(A[q.id])); return c ? c[1] : "—"; };
+  return h("div", { class: "pile" },
+    h("p", { class: "champ" }, h("b", null, `Quiz d’adaptation (${fmtDate(A.date)})`)),
+    h("ul", null, QUESTIONS_ADAPTATION.map((q) => h("li", null, `${q.q} `, h("b", null, lib(q))))),
+    h("p", { class: "petit" }, `Durée du soir aujourd’hui : ${dureeAdaptee()} min (départ ${A.minutes} min, +5 min par semaine complète, 45 min au plus).`));
+}
+if (navigator.webdriver) window.__adaptation = { dureeAdaptee, besoinAdaptation, QUESTIONS_ADAPTATION };
 
 /* ============================================================
    PLUS : réglages, épreuves, grand oral, dates, à propos
