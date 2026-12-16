@@ -141,6 +141,7 @@ function vueCeSoir() {
 //<<seance-place
   out.push(carteSeance(fait));
 //>>
+  if (CROCHETS.carteAccueil) { const t = CROCHETS.carteAccueil(); if (t) out.push(t); } // test d’entrée (profils qui le chargent)
   out.push(carteRoute());
   const aide = aideInstallation(true);
   if (aide) out.push(aide);

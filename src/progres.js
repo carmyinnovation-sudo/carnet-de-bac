@@ -27,6 +27,7 @@ function vueProgres() {
   //<<bilan-progres
   out.push(carteBilan());
   //>>
+  if (CROCHETS.carteProgres) { const t = CROCHETS.carteProgres(); if (t) out.push(t); } // test d’entrée (profils qui le chargent)
 
   const tuile = (lab, v, d, cls) => h("div", { class: "tuile" }, h("span", { class: "lab" }, lab), h("span", { class: "v" }, v), d ? h("span", { class: "d " + (cls || "") }, d) : null);
   let dMoy = prev ? `L’an dernier : ${fmtNote(prev)}` : moy != null ? `Sur ${pluriel(S.notes.size, "note")}` : "Ajoute des notes";

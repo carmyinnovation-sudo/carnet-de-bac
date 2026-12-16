@@ -391,6 +391,8 @@ function lancerSoiree(opts) {
         ecrire({ concentration, commentaire });
         if (tiktok != null) Store.ecrire("jours", todayKey(), Object.assign({}, S.jours.get(todayKey()) || {}, { tiktok: String(tiktok) }));
         etat.phase = "fini"; oublierSeance(); nettoyer();
+        // le test d’entrée du soir (profils qui le chargent) passe avant l’écran de fin, sans rien changer à la séance
+        if (CROCHETS.avantFinale && CROCHETS.avantFinale(f.corps, finale)) return;
         finale();
       } }, "Enregistrer ma soirée"));
   }

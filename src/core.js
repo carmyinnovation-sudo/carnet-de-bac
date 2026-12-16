@@ -98,6 +98,8 @@ const DEFAUTS = {
   echeances: []
 };
 //>>
+// points d’accroche des modules qu’un profil ajoute (test d’entrée…) : vides par défaut, rien ne change sans eux
+const CROCHETS = {};
 const COLLECTIONS = ["sessions", "jours", "notes", "erreurs", "cartes", "progres", "chapitres", "exercices"];
 const S = {
   config: structuredClone(DEFAUTS),

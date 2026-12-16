@@ -131,7 +131,10 @@ try:
             if V.get_by_role("button", name="Enregistrer ma soirée").count():
                 V.get_by_role("button", name="Concentré", exact=True).click()
                 V.get_by_role("button", name="1 h – 2 h").click()
-                V.get_by_role("button", name="Enregistrer ma soirée").click(); pg.wait_for_timeout(500); break
+                V.get_by_role("button", name="Enregistrer ma soirée").click(); pg.wait_for_timeout(500)
+                # le test d’entrée du soir passe avant l’écran de fin (couvert par test_entree_test.py)
+                if V.get_by_role("button", name="Pas ce soir").count(): V.get_by_role("button", name="Pas ce soir").click(); pg.wait_for_timeout(500)
+                break
             if V.get_by_role("button", name="Continuer", exact=True).count():
                 if not avance: pg.evaluate("window.__off += 9*60000"); avance = True   # au-delà d’un sprint de 8 min
                 V.get_by_role("button", name="Continuer", exact=True).click(); continue

@@ -15,7 +15,8 @@ Le moteur est dans src/. Un profil peut :
   - ajouter ses propres modules (profil.json → "ajouts"), une feuille de style ("css"),
     des remplacements de textes vérifiés ("textes.json" : [avant, après, nombre d'occurrences]),
     un préfixe de stockage local ("stockage") et ses fichiers d'appli installable ("pwa").
-Le profil par défaut n'a aucun fichier : le site produit est celui du moteur tel quel.
+Le profil par défaut (terminale) n'a que son test d'entrée : profils/terminale/ ajoute la banque
+(banque-test.js) et le module du moteur diagnostic.js ; tout le reste est le moteur tel quel.
 Les lignes de balisage des régions disparaissent du site construit.
 """
 import base64, json, os, pathlib, re, shutil, sys

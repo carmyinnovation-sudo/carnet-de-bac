@@ -240,6 +240,9 @@ try:
         assert "Dernier sprint fini. Deux questions, et c’est fini." in V(pg).inner_text()
         V(pg).get_by_role("button", name="À fond", exact=True).click()
         V(pg).get_by_role("button", name="Enregistrer ma soirée").click(); pg.wait_for_timeout(500)
+        # le test d’entrée du soir passe avant l’écran de fin ; « Pas ce soir » mène à l’écran de fin habituel
+        assert "Encore un bloc : le test d’entrée" in V(pg).inner_text(), V(pg).inner_text()[:300]
+        V(pg).get_by_role("button", name="Pas ce soir").click(); pg.wait_for_timeout(500)
         t = V(pg).inner_text()
         assert "VALIDÉ" in t.upper() and "6 sprints sur 6" in t and "Pauses dépassées de 4 min" in t, t[:500]
         assert "Rentré au nid, le ventre plein. Bonne nuit !" in t or "Au nid. Je suis fier de toi." in t, t[:500]

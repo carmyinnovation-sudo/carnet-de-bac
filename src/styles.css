@@ -628,3 +628,17 @@ table.tab td.n { text-align: right; font-variant-numeric: tabular-nums; }
 .coco-bulle p { margin: 0; color: var(--encre); }
 .pause-zone .coco-bulle { text-align: left; }
 .coco-gain { margin: 0; font-size: 14px; font-weight: 700; color: var(--vert); text-align: center; }
+
+/* ---------- Test d’entrée (profils qui chargent diagnostic.js) ---------- */
+.flash.test-flash { min-height: 0; }
+.test-pasvu { width: 100%; margin-top: 8px; }
+.test-retour p { margin: 10px 0 0; }
+.test-mat h3 { font-size: var(--t-s); font-weight: 700; margin: 14px 0 4px; }
+.test-ligne { display: grid; grid-template-columns: minmax(0, 1fr) minmax(70px, 36%) 4.4em; gap: 10px; align-items: center; padding: 5px 0; font-size: var(--t-s); }
+.test-barre { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--ligne); }
+.test-barre i { display: block; height: 100%; }
+.test-barre .su { background: var(--vert); }
+.test-barre .rate { background: var(--rouge); }
+.test-barre .pasvu { background: var(--encre-3); opacity: .45; }
+.test-chiffre { text-align: right; font-variant-numeric: tabular-nums; color: var(--encre-2); font-size: var(--t-xs); }
+@media (max-width: 420px) { .test-ligne { grid-template-columns: minmax(0, 1fr) 4.4em; } .test-barre { grid-column: 1 / -1; grid-row: 2; } }

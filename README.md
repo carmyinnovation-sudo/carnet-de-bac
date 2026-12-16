@@ -7,7 +7,7 @@ Cette branche `source` garde le code qui le produit, les tests et la façon de p
 
 `src/` est le moteur commun : séance en sprints, Coco, cartes, quiz à pièges, missions, synchronisation.
 Chaque élève a son profil dans `profils/<nom>/` ; le profil par défaut (terminale, HGGSP et philo) n’a
-aucun fichier : c’est le contenu de `src/`.
+que son test d’entrée (`profils/terminale/`) : pour le reste, c’est le contenu de `src/`.
 
 Un profil peut :
 - remplacer un fichier du moteur (`content.js`, `quiz.js`, `documents.js`…) en le mettant dans son dossier ;
@@ -109,6 +109,16 @@ matière), dans l’ordre. `epreuveSuivante(d)` donne la prochaine épreuve pas 
 jusqu’au soir : le compte à rebours de l’accueil la vise (textes `avant`, `jour`, `suite`, `jourJ` de l’épreuve dans
 `DATES_CLES`), puis affiche « Bac passé » (« BTS passé » dans le profil BTS) après la dernière. `finProgramme()` est le
 jour de la première épreuve : les missions s’arrêtent là, aucune n’est en retard pendant ni après les épreuves.
+
+## Test d’entrée (profil terminale)
+
+`src/diagnostic.js`, chargé par les profils qui le listent dans `ajouts`, avec leur banque (`BANQUE_TEST`,
+ici `profils/terminale/banque-test.js` : HLP, SVT, physique, espagnol, d’après les programmes officiels).
+Une partie par soir (une douzaine de questions), proposée après « Enregistrer ma soirée », avant l’écran de fin,
+puis sur l’accueil tant qu’elle n’est pas faite, et seulement une fois la séance validée. « Pas encore vu en cours »
+ne compte ni comme une erreur ni comme un « pas compris ? ». Chaque réponse est un document `progres/diag.<id>`
+(`rep` : `ok`, `ko` ou `pasvu`) ; la carte de Progrès montre su / raté / pas vu par chapitre. La séance, la validation
+du soir et Coco ne changent pas. Test : `test/test_entree_test.py`.
 
 ## Où est quoi
 
