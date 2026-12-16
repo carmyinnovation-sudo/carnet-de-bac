@@ -407,7 +407,7 @@ Réponds uniquement avec un objet JSON valide : {"note":12,"points_forts":["..."
   else if (doc.type === "calcul" && doc.champs) missionCalcul();
   else missionRedigee();
 //== accueil
-  const contenu = S.sync === "sans-cle" ? ecranSansCle() : besoinAccueil() ? vueAccueil() : besoinAdaptation() ? vueAdaptation() : { "ce-soir": vueCeSoir, reviser: vueReviser, progres: vueProgres, plus: vuePlus }[ong]();
+  const contenu = S.sync === "sans-cle" ? ecranSansCle() : besoinAccueil() ? vueAccueil() : besoinAdaptation() && ong === "ce-soir" ? vueAdaptation() : { "ce-soir": vueCeSoir, reviser: vueReviser, progres: vueProgres, plus: vuePlus }[ong]();
 //== route-lignes
     ...Object.keys(MATIERES).map((m) => ligne(m)),
 //== filtres-reviser

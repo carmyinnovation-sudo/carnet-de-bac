@@ -49,6 +49,13 @@ try:
         c, pg = ouvrir(docs, date(2026, 12, 16))
         t = pg.inner_text("body")
         assert "Question 1 sur 6" in t and "6 questions, une minute" in t, t[:500]
+        # le quiz n'occupe que « Ce soir » : les autres onglets restent les vrais (Thomas suit Progrès, elle peut réviser)
+        for ancre, attendu in [("#reviser", "Réviser"), ("#progres", "La progression de Louise"), ("#plus", "Mon BTS et mon rythme")]:
+            pg.evaluate(f"location.hash = '{ancre}'"); pg.wait_for_timeout(600)
+            t = pg.inner_text("main") if pg.locator("main").count() else pg.inner_text("body")
+            assert "Question 1 sur 6" not in t and attendu in t, (ancre, t[:300])
+        pg.evaluate("location.hash = '#ce-soir'"); pg.wait_for_timeout(600)
+        assert "Question 1 sur 6" in pg.inner_text("body"), "le quiz doit rester dans « Ce soir »"
         pg.get_by_role("button", name="Suivant").click(); pg.wait_for_timeout(200)
         assert "Touche une réponse, ou écris la tienne" in pg.inner_text("body"), "une question vide ne doit pas passer"
         for k, rep in enumerate(["15 minutes", "L’après-midi", "Je ne connaissais pas le cours", "Les étapes une par une", "Parfois", "Ma série de jours"], 1):
