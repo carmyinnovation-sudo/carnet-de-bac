@@ -5079,7 +5079,7 @@ function rendre() {
   nav.querySelectorAll("a").forEach((a) => { if (a.dataset.o === ong) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   const vue = document.getElementById("vue");
   const y = window.scrollY;
-  const contenu = S.sync === "sans-cle" ? ecranSansCle() : besoinAccueil() ? vueAccueil() : besoinAdaptation() ? vueAdaptation() : { "ce-soir": vueCeSoir, reviser: vueReviser, progres: vueProgres, plus: vuePlus }[ong]();
+  const contenu = S.sync === "sans-cle" ? ecranSansCle() : besoinAccueil() ? vueAccueil() : besoinAdaptation() && ong === "ce-soir" ? vueAdaptation() : { "ce-soir": vueCeSoir, reviser: vueReviser, progres: vueProgres, plus: vuePlus }[ong]();
   vider(vue).append(...bandeauxEtat(), ...[].concat(contenu));
   if (ong === "progres") requestAnimationFrame(() => dessinerGraphes());
   window.scrollTo(0, y);
