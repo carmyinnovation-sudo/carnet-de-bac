@@ -49,12 +49,18 @@ try:
         c, pg = ouvrir(docs, date(2026, 12, 16))
         t = pg.inner_text("body")
         assert "Question 1 sur 6" in t and "6 questions, une minute" in t, t[:500]
-        for k, rep in enumerate(["15 minutes", "Après manger", "Je ne connaissais pas le cours", "Les étapes une par une", "Parfois", "Ma série de jours"], 1):
-            assert f"Question {k} sur 6" in pg.inner_text("body"), (k, pg.inner_text("body")[:300])
-            pg.get_by_role("button", name=rep).click(); pg.wait_for_timeout(500)
+        pg.get_by_role("button", name="Suivant").click(); pg.wait_for_timeout(200)
+        assert "Touche une réponse, ou écris la tienne" in pg.inner_text("body"), "une question vide ne doit pas passer"
+        for k, rep in enumerate(["15 minutes", "L’après-midi", "Je ne connaissais pas le cours", "Les étapes une par une", "Parfois", "Ma série de jours"], 1):
+            t = pg.inner_text("body")
+            assert f"Question {k} sur 6" in t, (k, t[:300])
+            if k == 2: assert all(m in t for m in ["Le matin", "À midi", "L’après-midi", "Après les cours", "Tard le soir"]), t[:600]
+            pg.get_by_role("button", name=rep).click()
+            if k == 3: pg.locator("#adapt-texte").fill("Les mots du cours que je ne connais pas")
+            pg.get_by_role("button", name="C’est fini" if k == 6 else "Suivant").click(); pg.wait_for_timeout(400)
         pg.wait_for_timeout(1000)
         cfg = docs[("app", "config")]
-        assert cfg["adaptation"] == {"date": "2026-12-16", "minutes": 15, "moment": "apres-manger", "arret": "cours", "comprendre": "etapes", "cours": "parfois", "envie": "serie"}, cfg["adaptation"]
+        assert cfg["adaptation"] == {"date": "2026-12-16", "minutes": 15, "moment": "apres-midi", "arret": "cours", "comprendre": "etapes", "cours": "parfois", "envie": "serie", "textes": {"arret": "Les mots du cours que je ne connais pas"}}, cfg["adaptation"]
         assert cfg["joursTravail"] == [1, 2, 3, 4, 5] and cfg["travail"] == 15 and cfg["sprint"] == 8, cfg
         t = pg.inner_text("body")
         assert "Question" not in t.split("Ta séance")[0], "le quiz ne doit plus s’afficher"

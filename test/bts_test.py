@@ -95,7 +95,8 @@ try:
         t = pg.inner_text("body")
         assert "Question 1 sur 6" in t and "Combien de temps peux-tu travailler sans te forcer" in t, t[:600]
         for rep in ["30 minutes", "Après les cours", "Je ne connaissais pas le cours", "Un exemple avec des chiffres", "Non", "Voir que je progresse"]:
-            pg.get_by_role("button", name=rep).click(); pg.wait_for_timeout(500)
+            pg.get_by_role("button", name=rep).click()
+            pg.get_by_role("button", name="C’est fini" if rep == "Voir que je progresse" else "Suivant").click(); pg.wait_for_timeout(400)
         pg.wait_for_timeout(1200)
         cfg = docs[("app", "config")]
         A = cfg["adaptation"]
