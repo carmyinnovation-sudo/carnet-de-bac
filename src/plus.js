@@ -45,7 +45,7 @@ function vuePlus() {
 
   out.push(h("section", { class: "carte", "aria-labelledby": "t-methode" }, h("h2", { id: "t-methode", class: "h2" }, "Comment ça marche"),
     h("ol", { class: "plan" },
-      [["soir", "Un rendez-vous fixe", `Chaque soir, ${RYTHME_COURT.travail} minutes de travail en sprints de ${RYTHME_COURT.bloc} minutes, avec ${RYTHME_COURT.pause} minutes de pause entre deux : la pause n’est jamais loin. La séance commence par la mission du soir, imposée. La série compte les soirs où tous les sprints et la mission sont faits.`],
+      [["soir", "Un rendez-vous fixe", `Chaque soir, ${travailLe()} minutes de travail en sprints de ${RYTHME_COURT.bloc} minutes, avec ${RYTHME_COURT.pause} minutes de pause entre deux : la pause n’est jamais loin. La séance commence par la mission du soir, imposée.${CROCHETS.sprintTest && travailLe() > RYTHME_COURT.travail ? " Juste après vient le test du soir, imposé lui aussi, et elle finit par tes points faibles." : ""} La série compte les soirs où tous les sprints et la mission sont faits.`],
        ["calendrier", "Ta route vers le bac", "Trois phases jusqu’en juin : les bases (déc.–janv.), on rédige (févr.–mars), conditions du bac (avril–juin). Ton niveau par chapitre se calcule sur tes réponses : une question est sûre après 3 réussites d’affilée."],
        ["chrono", "Le sprint va jusqu’au bout", `Quand une activité est finie avant la fin du sprint, la suivante démarre : cartes, quiz à pièges, explique-le, révision d’un autre chapitre. Les pauses trop longues sont notées.`],
        ["coche", "Après une erreur, on comprend", "Plus de « je ne sais pas » : tu tentes toujours. Après une erreur, tu dis si tu as compris ; si oui, la question revient à la fin pour vérifier ; si non, tu dis ce qui bloque et l’appli t’explique."],
@@ -87,7 +87,7 @@ function formProfil() {
 function formRythme() {
   ouvrirFeuille({ titre: "Séance du soir", construire: (f) => {
     f.corps.append(
-      h("p", null, `Chaque soir : ${RYTHME_COURT.travail} minutes de travail, en ${pluriel(nbBlocsDuJour(), "sprint")} (${RYTHME_COURT.bloc} minutes, le dernier un peu plus court), avec ${RYTHME_COURT.pause} minutes de pause entre deux. ${fmtMin(dureeSeance(nbBlocsDuJour()))} en tout.`),
+      h("p", null, `Chaque soir : ${travailLe()} minutes de travail, en ${pluriel(nbBlocsDuJour(), "sprint")} (${RYTHME_COURT.bloc} minutes, le dernier un peu plus court), avec ${RYTHME_COURT.pause} minutes de pause entre deux. ${fmtMin(dureeSeance(nbBlocsDuJour()))} en tout.`),
       h("p", { class: "sous" }, "Des sprints courts : la pause n’est jamais loin, ce qui aide à ne pas lâcher en cours de route."),
       h("button", { class: "btn grand primaire", type: "button", onclick: () => f.fermer(true) }, "Compris"));
   } });
@@ -135,4 +135,4 @@ rendre();
 Store.init();
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
 // Accès réservé aux tests automatisés (navigateur piloté) : rien n’est exposé sur un vrai téléphone
-if (navigator.webdriver) window.__carnet = { questionsDuChap, choisirQuestions, ouvrirChapitre, ouvrirActivite, Store, S, missionDuJour, programmeSemaine, missionsAttendues, prochaineMissionN, planSeance, jourValide, questionsRatees, choisirContenu, cocoGagner, etatCoco, voyageDuSoir, grainesDuJour, cocoTriste, maitriseDe, scoreChapitre, couverture, phaseDu, classementChapitres, cartesDuChap, bilanSemaine, noterAcquis, tendanceProportion, DOCUMENTS, TEXTES_PHILO, RECRE };
+if (navigator.webdriver) window.__carnet = { questionsDuChap, choisirQuestions, ouvrirChapitre, ouvrirActivite, Store, S, missionDuJour, programmeSemaine, missionsAttendues, prochaineMissionN, planSeance, jourValide, nbBlocsDuJour, travailLe, objectifDuJour, questionsRatees, choisirContenu, cocoGagner, etatCoco, voyageDuSoir, grainesDuJour, cocoTriste, maitriseDe, scoreChapitre, couverture, phaseDu, classementChapitres, cartesDuChap, bilanSemaine, noterAcquis, tendanceProportion, DOCUMENTS, TEXTES_PHILO, RECRE };

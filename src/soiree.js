@@ -41,6 +41,10 @@ function activiteDeBloc(entree, etat) {
   if (type === "dues") return !etat.duesFait && cartesDues().length ? { type: "cartes", mode: "dues", titre: "Échauffement : cartes à revoir", dues: true } : null;
   if (type === "erreurs") return erreursNonRelues().length ? { type: "erreurs", titre: "Relire tes erreurs" } : null;
   if (type === "mission") { const M = missionDuJour(etat.date); return M && !M.faite ? { type: "mission", date: etat.date, titre: `Mission · ${titreMission(M)}` } : null; }
+  // le sprint du test (profils qui chargent le test) : la partie du soir, ou rien s’il n’y a rien à tester
+  if (type === "test") { const t = CROCHETS.sprintTest ? CROCHETS.sprintTest(etat.date) : null; return t ? { type: "test", partie: t.partie, titre: t.activite || t.titre } : null; }
+  // le sprint des points faibles : les questions ratées la dernière fois, toutes matières (le quiz a besoin d’un chapitre : celui de la première)
+  if (type === "ratees") { const r = questionsRatees(); return r.length ? { type: "quiz", chap: r[0].chap, ratees: true, direct: true, titre: "Tes questions ratées" } : null; }
   if (!CHAP[chap]) return null;
   const nom = CHAP[chap].court;
   if (type === "cartes") return paquetChapitre(chap).length ? { type: "cartes", mode: "chap", chap, titre: `Apprendre avec les cartes · ${nom}` } : null;
@@ -259,7 +263,8 @@ function lancerSoiree(opts) {
       const d = seq.length ? activiteDeBloc(seq[etat.kRempl++ % seq.length], etat) : null;
       if (d && !(etat.derniere && etat.derniere.type === d.type && etat.derniere.chap === (d.chap || null))) return d;
     }
-    return { type: "quiz", chap: b.chap, direct: true, titre: `Quiz à pièges · ${CHAP[b.chap].court}` };
+    const c = CHAP[b.chap] ? b.chap : chaps[0]; // les sprints sans chapitre (test, points faibles) : le premier de leurs révisions
+    return { type: "quiz", chap: c, direct: true, titre: `Quiz à pièges · ${CHAP[c].court}` };
   }
   function activiteSuivante(res) {
     if (res) etat.resultats.push(Object.assign({ bloc: etat.iBloc + 1 }, res));
@@ -283,7 +288,7 @@ function lancerSoiree(opts) {
     if (alerte) montrerFinBloc();
     const ctx = { chrono, libelleSuite: "Continuer", fini: (r) => { if (mon === jeton) activiteSuivante(Object.assign({ type: d.type, chap: d.chap }, r)); } };
     Object.defineProperty(ctx, "surNettoyage", { set: (fn) => { nettoyage = fn; }, get: () => nettoyage });
-    ACTIVITES[d.type](sousZone, { mode: d.mode, chap: d.chap, exo: d.exo, direct: d.direct, date: d.date }, ctx);
+    ACTIVITES[d.type](sousZone, { mode: d.mode, chap: d.chap, exo: d.exo, direct: d.direct, date: d.date, partie: d.partie, ratees: d.ratees }, ctx);
   }
   function montrerFinBloc() {
     if (!f || f.corps.querySelector(".fin-bloc")) return;
@@ -391,8 +396,6 @@ function lancerSoiree(opts) {
         ecrire({ concentration, commentaire });
         if (tiktok != null) Store.ecrire("jours", todayKey(), Object.assign({}, S.jours.get(todayKey()) || {}, { tiktok: String(tiktok) }));
         etat.phase = "fini"; oublierSeance(); nettoyer();
-        // le test d’entrée du soir (profils qui le chargent) passe avant l’écran de fin, sans rien changer à la séance
-        if (CROCHETS.avantFinale && CROCHETS.avantFinale(f.corps, finale)) return;
         finale();
       } }, "Enregistrer ma soirée"));
   }

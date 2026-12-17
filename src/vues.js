@@ -141,7 +141,6 @@ function vueCeSoir() {
 //<<seance-place
   out.push(carteSeance(fait));
 //>>
-  if (CROCHETS.carteAccueil) { const t = CROCHETS.carteAccueil(); if (t) out.push(t); } // test d’entrée (profils qui le chargent)
   out.push(carteRoute());
   const aide = aideInstallation(true);
   if (aide) out.push(aide);
@@ -255,7 +254,7 @@ function carteMission() {
 function carteSeance(fait) {
   const auj = todayKey();
   const nb = nbBlocsDuJour(auj), faits = blocsFaitsDuJour(auj), sem = semaineMontee(auj);
-  const rythme = sem ? `Semaine ${sem} sur 3 de la montée : ${libelleBlocs(nb)} chaque soir${sem < 3 ? `, puis ${nb + 1} la semaine prochaine` : ""}.` : enRythmeCourt(auj) ? `${RYTHME_COURT.travail} min de travail chaque soir, en sprints de ${RYTHME_COURT.bloc} min et ${RYTHME_COURT.pause} min de pause.` : `${libelleBlocs(nb)} chaque soir, ${DUREE_PAUSE} min de pause entre deux.`;
+  const rythme = sem ? `Semaine ${sem} sur 3 de la montée : ${libelleBlocs(nb)} chaque soir${sem < 3 ? `, puis ${nb + 1} la semaine prochaine` : ""}.` : enRythmeCourt(auj) ? `${travailLe(auj)} min de travail chaque soir, en sprints de ${RYTHME_COURT.bloc} min et ${RYTHME_COURT.pause} min de pause.` : `${libelleBlocs(nb)} chaque soir, ${DUREE_PAUSE} min de pause entre deux.`;
   const enCours = lireSeanceEnCours();
   if (enCours) {
     const motEC = motDuPlan(enCours.plan.blocs);

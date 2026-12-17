@@ -1,6 +1,6 @@
 """Test de la web app : serveur local + faux Supabase (mêmes règles que les fonctions SQL)."""
 import json, pathlib, subprocess, sys, time, uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -104,14 +104,14 @@ try:
                 for j in range(V.locator(".jugement").count()): V.locator(".jugement").nth(j).get_by_role("button", name="Juste").click()
                 V.get_by_role("button", name="Valider").click(); pg.wait_for_timeout(50)
                 if debloquer(V, pg): continue
-                for lab in ["Question suivante", "Voir le résultat"]:
+                for lab in ["Question suivante", "Voir le résultat", "Voir mon résultat"]:
                     b = V.get_by_role("button", name=lab)
                     if b.count(): b.click(); break
                 continue
             if V.locator("#rep-quiz:not([disabled])").count():
                 V.locator("#rep-quiz").fill("xyz"); V.locator("#rep-quiz").press("Enter"); pg.wait_for_timeout(50)
                 if debloquer(V, pg): continue
-                for lab in ["Question suivante", "Voir le résultat"]:
+                for lab in ["Question suivante", "Voir le résultat", "Voir mon résultat"]:
                     b = V.get_by_role("button", name=lab)
                     if b.count(): b.click(); break
                 continue
@@ -119,7 +119,7 @@ try:
             if q.count():
                 q.first.click(); pg.wait_for_timeout(50)
                 if debloquer(V, pg): continue
-                for lab in ["Question suivante", "Voir le résultat"]:
+                for lab in ["Question suivante", "Voir le résultat", "Voir mon résultat"]:
                     b = V.get_by_role("button", name=lab)
                     if b.count(): b.click(); break
                 continue
@@ -132,13 +132,12 @@ try:
                 V.get_by_role("button", name="Concentré", exact=True).click()
                 V.get_by_role("button", name="1 h – 2 h").click()
                 V.get_by_role("button", name="Enregistrer ma soirée").click(); pg.wait_for_timeout(500)
-                # le test d’entrée du soir passe avant l’écran de fin (couvert par test_entree_test.py)
-                if V.get_by_role("button", name="Pas ce soir").count(): V.get_by_role("button", name="Pas ce soir").click(); pg.wait_for_timeout(500)
                 break
             if V.get_by_role("button", name="Continuer", exact=True).count():
                 if not avance: pg.evaluate("window.__off += 9*60000"); avance = True   # au-delà d’un sprint de 8 min
                 V.get_by_role("button", name="Continuer", exact=True).click(); continue
-        assert pauses == 5, f"{pauses} pause(s) au lieu de 5 pour 6 sprints"
+        nb = 8 if date.today() >= date(2026, 12, 18) else 6  # 8 sprints depuis le 18 déc. 2026 (test du soir, points faibles)
+        assert pauses == nb - 1, f"{pauses} pause(s) au lieu de {nb - 1} pour {nb} sprints"
         pg.locator(".voile .btn.grand", has_text="Fermer").last.click(); pg.wait_for_timeout(300)
         pg.get_by_role("button", name="Ajouter une note").click()
         pg.fill("#n-val", "12,5"); pg.locator(".voile").last.get_by_role("button", name="Enregistrer").click(); pg.wait_for_timeout(600)

@@ -110,15 +110,22 @@ jusqu’au soir : le compte à rebours de l’accueil la vise (textes `avant`, `
 `DATES_CLES`), puis affiche « Bac passé » (« BTS passé » dans le profil BTS) après la dernière. `finProgramme()` est le
 jour de la première épreuve : les missions s’arrêtent là, aucune n’est en retard pendant ni après les épreuves.
 
-## Test d’entrée (profil terminale)
+## Séance de 8 sprints et test d’entrée (profil terminale)
 
-`src/diagnostic.js`, chargé par les profils qui le listent dans `ajouts`, avec leur banque (`BANQUE_TEST`,
-ici `profils/terminale/banque-test.js` : HLP, SVT, physique, espagnol, d’après les programmes officiels).
-Une partie par soir (une douzaine de questions), proposée après « Enregistrer ma soirée », avant l’écran de fin,
-puis sur l’accueil tant qu’elle n’est pas faite, et seulement une fois la séance validée. « Pas encore vu en cours »
-ne compte ni comme une erreur ni comme un « pas compris ? ». Chaque réponse est un document `progres/diag.<id>`
-(`rep` : `ok`, `ko` ou `pasvu`) ; la carte de Progrès montre su / raté / pas vu par chapitre. La séance, la validation
-du soir et Coco ne changent pas. Test : `test/test_entree_test.py`.
+Depuis le 18 décembre 2026, le soir du carnet de bac compte 61 min de travail : 8 sprints (7 de 8 min, puis un de 5)
+au lieu de 6. C’est un palier daté de `RYTHME_COURT.paliers` (région `rythme`), lu par `travailLe(d)` : les soirs
+d’avant gardent leurs 6 sprints, leur validation ne bouge pas. `planSprints` (région `plan`) garde les 6 sprints de
+base et en ajoute deux : le sprint du test, imposé, juste après la mission (en premier s’il n’y en a pas), et le sprint
+des points faibles à la fin (questions ratées, puis erreurs à relire). Le soir n’est validé qu’avec les 8.
+
+Le test d’entrée : `src/diagnostic.js`, chargé par les profils qui le listent dans `ajouts`, avec leur banque
+(`BANQUE_TEST`, ici `profils/terminale/banque-test.js` : HLP, SVT, physique, espagnol, d’après les programmes
+officiels). Une partie par soir (une douzaine de questions) dans le sprint du test, par le crochet
+`CROCHETS.sprintTest` ; une fois la partie du soir faite, ou le test fini, ce sprint redevient une révision.
+« Pas encore vu en cours » ne compte ni comme une erreur ni comme un « pas compris ? ». Chaque réponse est un
+document `progres/diag.<id>` (`rep` : `ok`, `ko` ou `pasvu`) ; la carte de Progrès (`CROCHETS.carteProgres`) montre
+su / raté / pas vu par chapitre. Tests : `test/test_entree_test.py`, `test/seance8_test.py` ; `test/seance_test.py`
+vérifie la séance de 6 sprints d’avant le 18 décembre.
 
 ## Où est quoi
 

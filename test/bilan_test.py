@@ -27,10 +27,11 @@ def controle(pg, ou):
     assert "[object" not in pg.evaluate("document.body.innerHTML") and "undefined" not in t and "NaN" not in t and not re.search(r"\bnull\b", t), ou
 
 J = lambda k: (T - timedelta(days=k)).isoformat()  # k jours avant le 20 janvier
-def seance(k, etapes, sorties=0, faits=6):
+def seance(k, etapes, sorties=0, faits=None):
     d = J(k)
+    nb = 8 if d >= "2026-12-18" else 6  # 8 sprints par soir depuis le 18 déc. 2026 (le test d’entrée et les points faibles en plus)
     return ("sessions", f"s{k}"), {"date": d, "debut": 1, "fin": 2, "minutes": 50, "format": "blocs", "origine": "soiree",
-        "blocs": {"prevus": 6, "faits": faits, "bonus": False}, "sorties": sorties, "decroches": 0, "pauses": [], "etapes": etapes}
+        "blocs": {"prevus": nb, "faits": nb if faits is None else faits, "bonus": False}, "sorties": sorties, "decroches": 0, "pauses": [], "etapes": etapes}
 q = lambda chap, ok, n: {"type": "quiz", "chap": chap, "mat": None, "resume": f"Quiz {ok}/{n}", "note": None}
 docs = {("app", "config"): {"programme": {"debut": "2099-01-01"}}}
 # 7 jours d’avant (13 à 7 jours avant) : 2 soirs complets, T2 fort, T4 faible, T6 travaillé

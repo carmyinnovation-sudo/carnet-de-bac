@@ -1,7 +1,9 @@
-"""Test d’entrée du carnet de bac (HLP, SVT, physique, espagnol) : la carte de l’accueil n’apparaît qu’une fois la
-séance validée ; une partie par soir ; « Pas encore vu en cours » ne compte pas comme une erreur ; on reprend là où on
-s’est arrêté ; chaque réponse est gardée ; la carte de Progrès montre su / raté / pas vu par chapitre ; le bloc proposé
-dans la séance, avant l’écran de fin, enregistre son temps à part ; le lendemain, la partie suivante."""
+"""Test d’entrée du carnet de bac (HLP, SVT, physique, espagnol), dans la séance depuis le 18 décembre 2026 :
+8 sprints (61 min de travail) ; le sprint du test, imposé, juste après la mission (en premier s’il n’y a pas de mission),
+et le sprint des points faibles à la fin ; plus de carte sur l’accueil ni d’étape après la séance ; les soirs d’avant
+le 18 décembre gardent leurs 6 sprints. Dans le sprint : une partie par soir, « Pas encore vu en cours » ne compte pas
+comme une erreur, chaque réponse est gardée, on reprend là où on s’est arrêté (appli fermée), Progrès montre su / raté /
+pas vu par chapitre ; le lendemain, la partie suivante ; une partie finie, le sprint redevient un sprint de révision."""
 import json, pathlib, re, subprocess, sys, time, uuid
 from datetime import date, timedelta
 from playwright.sync_api import sync_playwright
@@ -11,6 +13,8 @@ sys.path.insert(0, str(ROOT / "test"))
 from construire import construire
 SITE = construire()  # toujours la version actuelle des sources
 PORT = 8791
+JOUR = date(2026, 12, 21)  # un lundi, après le passage aux 8 sprints : le test ne dépend pas du jour où il tourne
+BASE = (JOUR - date.today()).days
 HORLOGE = """(() => { const off = %d * 86400000; const R = Date;
   class F extends R { constructor(...a) { if (a.length === 0) super(R.now() + off); else super(...a); } static now() { return R.now() + off; } }
   window.Date = F; })();"""
@@ -29,86 +33,98 @@ def controle(pg, ou):
     t = pg.evaluate("document.body.innerText")
     assert "[object" not in pg.evaluate("document.body.innerHTML") and "undefined" not in t and "NaN" not in t and not re.search(r"\bnull\b", t), ou
 
-def seance_validee(jour):
-    """Une séance du soir complète ce jour-là (6 sprints sur 6), le programme de missions pas encore commencé."""
+def seance(jour, faits, prevus):
     return {"date": jour, "debut": 0, "fin": 0, "minutes": 45, "objectif": 45, "etapes": [], "sorties": 0, "decroches": 0,
-            "concentration": None, "commentaire": "", "origine": "soiree", "blocs": {"faits": 6, "prevus": 6, "bonus": False}}
+            "concentration": None, "commentaire": "", "origine": "soiree", "format": "blocs", "blocs": {"faits": faits, "prevus": prevus, "bonus": False}}
 
 srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--directory", str(SITE)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
 try:
     with sync_playwright() as p:
         nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
-        def ouvrir(docs, jours=0, largeur=390):
-            c = nav.new_context(viewport={"width": largeur, "height": 844}, device_scale_factor=2)
-            if jours: c.add_init_script(HORLOGE % jours)
+        def ouvrir(docs, jours=0, cle=None, ancre="#ce-soir"):
+            c = nav.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2)
+            c.add_init_script(HORLOGE % (BASE + jours))
             c.route("https://sgpfwpsuqgtbpauzadxl.supabase.co/**", faux(docs))
             pg = c.new_page(); pg.on("pageerror", lambda e: erreurs_js.append(str(e)))
-            pg.goto(f"http://localhost:{PORT}/?k={uuid.uuid4()}"); pg.wait_for_timeout(1500)
+            pg.goto(f"http://localhost:{PORT}/?k={cle or uuid.uuid4()}{ancre}"); pg.wait_for_timeout(1500)
             return c, pg
-        auj = date.today().isoformat()
+        auj = JOUR.isoformat()
         config = {"programme": {"debut": "2099-01-01"}}
+        V = lambda pg: pg.locator(".voile").last
 
-        # ---------- A) séance pas encore faite : pas de carte ----------
-        docs = {("app", "config"): dict(config)}
+        # ---------- A) le plan du soir : 8 sprints, le test en premier (pas de mission), les points faibles à la fin ----------
+        docs = {("app", "config"): dict(config), ("sessions", "avant"): seance("2026-12-15", 6, 6)}
         c, pg = ouvrir(docs)
-        assert pg.locator("#carte-test").count() == 0, "la carte du test ne doit pas passer avant la séance"
+        C = "window.__carnet"
+        assert pg.evaluate(f"[{C}.nbBlocsDuJour('2026-12-17'), {C}.nbBlocsDuJour('2026-12-18'), {C}.nbBlocsDuJour()]") == [6, 8, 8]
+        assert pg.evaluate(f"[{C}.travailLe('2026-12-17'), {C}.travailLe('2026-12-18'), {C}.objectifDuJour('2026-12-17'), {C}.objectifDuJour('2026-12-18')]") == [45, 61, 45, 61]
+        assert pg.evaluate(f"{C}.jourValide('2026-12-15')") is True, "un soir d’avant le 18 déc. fait en 6 sprints reste validé"
+        plan = pg.evaluate(f"{C}.planSeance().blocs.map((b) => [b.role, b.titre, b.duree])")
+        assert len(plan) == 8 and [b[2] for b in plan] == [8] * 7 + [5], plan
+        assert plan[0][:2] == ["test", "Test d’entrée · HLP · La recherche de soi"] and plan[-1][:2] == ["faibles", "Points faibles"], plan
+        assert [b[0] for b in plan[1:7]] == ["cartes", "quiz", "explique", "entrainer2", "philo", "philo2"], plan
+        t = pg.inner_text("body")
+        assert "Ta séance de ce soir · 1 h 22" in t and "61 min de travail chaque soir" in t, t[:1500]
+        assert "1. Test d’entrée · HLP · La recherche de soi" in t and "partie 1 sur 6, 12 questions · imposé" in t and "8. Points faibles" in t and "tes questions ratées, puis tes erreurs à relire" in t, t[:1500]
+        assert pg.locator(".plan li").count() == 15 and pg.locator(".plan li.pause").count() == 7
+        assert "sur 8 sprints" in t, t[:1500]
+        assert pg.locator("#carte-test").count() == 0 and "Pas ce soir" not in t
         B = pg.evaluate("window.__testEntree.banqueTest()")
         assert [x["id"] for x in B["parties"]] == ["hlp-1", "svt", "esp-1", "hlp-2", "physique", "esp-2"], B["parties"]
-        c.close()
+        controle(pg, "plan du soir")
+        pg.screenshot(path=str(ROOT / "test" / "test-entree-plan.png"), full_page=True)
 
-        # ---------- B) séance validée : la carte, puis une partie avec juste / faux / pas vu, et reprise ----------
-        docs = {("app", "config"): dict(config), ("sessions", "s1"): seance_validee(auj)}
-        c, pg = ouvrir(docs)
-        carte = pg.locator("#carte-test")
-        assert carte.count() == 1, "la carte du test manque après une séance validée"
-        t = carte.inner_text()
-        assert "Test d’entrée du soir" in t and "Partie 1 sur 6" in t and "HLP · La recherche de soi" in t and "12 questions" in t and "Pas encore vu en cours" in t, t
-        controle(pg, "accueil avec la carte du test")
+        # ---------- B) le sprint 1 : le test, imposé ; juste / faux / pas vu ; appli fermée puis reprise ----------
         qs = B["parties"][0]["questions"]
-        carte.get_by_role("button", name="Commencer le test").click(); pg.wait_for_timeout(400)
-        feuille = pg.locator(".feuille").last
-        assert "Question 1 sur 12" in feuille.inner_text() and qs[0]["q"] in feuille.inner_text()
-        assert "HLP" in feuille.locator(".puces").inner_text() and "Éducation, transmission et émancipation" in feuille.locator(".puces").inner_text()
-        # 1 : juste
-        feuille.locator(".qcm button", has_text=qs[0]["r"]).click()
-        assert feuille.locator(".qcm button.bon").count() == 1 and feuille.locator(".qcm button.mauvais").count() == 0
-        assert "Juste." in feuille.locator(".test-retour").inner_text()
-        assert feuille.locator(".test-pasvu").is_disabled()
-        feuille.get_by_role("button", name="Question suivante").click()
-        # 2 : faux
-        feuille.locator(".qcm button", has_text=qs[1]["p"][0]).click()
-        assert feuille.locator(".qcm button.mauvais").count() == 1 and feuille.locator(".qcm button.bon").count() == 1
-        assert f"La réponse : {qs[1]['r']}." in feuille.locator(".test-retour").inner_text()
-        feuille.get_by_role("button", name="Question suivante").click()
-        # 3 : pas encore vu, sans bonne réponse dévoilée et sans « pas compris ? »
-        feuille.get_by_role("button", name="Pas encore vu en cours").click()
-        assert "Noté : pas encore vu" in feuille.locator(".test-retour").inner_text()
-        assert feuille.locator(".qcm button.bon").count() == 0 and feuille.locator(".qcm button.mauvais").count() == 0
-        assert pg.locator("text=Pas compris").count() == 0 and pg.locator(".compris").count() == 0
-        pg.wait_for_timeout(300)
+        pg.get_by_role("button", name="Commencer la séance").click(); pg.wait_for_timeout(300)
+        assert "8 sprints de 8 min, 7 pauses de 3 min" in V(pg).inner_text(), V(pg).inner_text()[:400]
+        V(pg).get_by_role("button", name="C’est parti").click(); pg.wait_for_timeout(500)
+        tete = V(pg).locator(".bloc-tete").inner_text()
+        assert "Sprint 1 sur 8 · Test d’entrée · HLP · La recherche de soi" in tete, tete
+        z = V(pg)
+        assert "Réponds sans chercher" in z.inner_text() and "Question 1 sur 12" in z.inner_text() and qs[0]["q"] in z.inner_text(), z.inner_text()[:500]
+        assert "Éducation, transmission et émancipation" in z.locator(".puces").inner_text()
+        assert z.get_by_role("button", name="Pas ce soir").count() == 0
+        z.locator(".qcm button", has_text=qs[0]["r"]).click()
+        assert z.locator(".qcm button.bon").count() == 1 and "Juste." in z.locator(".test-retour").inner_text() and z.locator(".test-pasvu").is_disabled()
+        z.get_by_role("button", name="Question suivante").click()
+        assert "Réponds sans chercher" not in z.inner_text(), "la consigne ne revient pas à chaque question"
+        z.locator(".qcm button", has_text=qs[1]["p"][0]).click()
+        assert z.locator(".qcm button.mauvais").count() == 1 and f"La réponse : {qs[1]['r']}." in z.locator(".test-retour").inner_text()
+        z.get_by_role("button", name="Question suivante").click()
+        z.get_by_role("button", name="Pas encore vu en cours").click()
+        assert "Noté : pas encore vu" in z.locator(".test-retour").inner_text() and z.locator(".qcm button.bon").count() == 0
+        assert pg.locator("text=Pas compris").count() == 0 and pg.locator("text=Tu as compris pourquoi").count() == 0
+        pg.wait_for_timeout(400)
         assert docs[("progres", "diag.hlp1-01")]["rep"] == "ok" and docs[("progres", "diag.hlp1-02")]["rep"] == "ko" and docs[("progres", "diag.hlp1-03")]["rep"] == "pasvu"
         assert docs[("progres", "diag.hlp1-02")]["choix"] == qs[1]["p"][0] and docs[("progres", "diag.hlp1-01")]["last"] == auj
         assert not any(k[0] == "erreurs" for k in docs), "le test d’entrée n’écrit pas d’erreur"
-        # on ferme la feuille au milieu : la carte propose de reprendre, il reste 9 questions
-        pg.locator(".feuille .fermer, .feuille [aria-label='Fermer']").last.click(); pg.wait_for_timeout(500)
-        t = pg.locator("#carte-test").inner_text()
-        assert "Reprendre le test" in t and "9 questions" in t, t
-        pg.locator("#carte-test").get_by_role("button", name="Reprendre le test").click(); pg.wait_for_timeout(400)
-        feuille = pg.locator(".feuille").last
-        assert "Question 4 sur 12" in feuille.inner_text()
+        # l’appli fermée au milieu du test : la séance reprend dans le test, à la question 4
+        cle = pg.evaluate("new URLSearchParams(location.search).get('k')")
+        etat = pg.evaluate("Object.keys(localStorage).filter((k) => k.startsWith('carnet.seance.')).map((k) => [k, localStorage.getItem(k)])")
+        c.close()
+        c, pg = ouvrir(docs, cle=cle)
+        for k, v in etat: pg.evaluate("([k, v]) => localStorage.setItem(k, v)", [k, v])
+        pg.reload(); pg.wait_for_timeout(1500)
+        pg.get_by_role("button", name="Reprendre la séance").click(); pg.wait_for_timeout(500)
+        if V(pg).get_by_role("button", name="Reprendre le sprint").count(): V(pg).get_by_role("button", name="Reprendre le sprint").click(); pg.wait_for_timeout(400)
+        z = V(pg)
+        assert "Question 4 sur 12" in z.inner_text(), z.inner_text()[:500]
         for k in range(3, 12):
-            feuille.locator(".qcm button", has_text=qs[k]["r"]).click()
-            feuille.get_by_role("button", name="Voir mon résultat" if k == 11 else "Question suivante").click()
-        pg.wait_for_timeout(500)
-        fin = pg.locator(".feuille").last.inner_text()
-        assert "HLP · La recherche de soi : 10 sur 11 justes, 1 pas encore vue" in fin, fin
-        ses = [v for (cl, d), v in docs.items() if cl == "sessions" and d != "s1"]
-        assert len(ses) == 1 and ses[0]["etapes"][0]["type"] == "test" and ses[0]["etapes"][0]["mat"] == "hlp", ses
+            z.locator(".qcm button", has_text=qs[k]["r"]).click()
+            z.get_by_role("button", name="Voir mon résultat" if k == 11 else "Question suivante").click()
+        pg.wait_for_timeout(600)
+        # le test fini avant la fin du sprint : la suite du sprint, ce sont des révisions
+        tete = V(pg).locator(".bloc-tete").inner_text()
+        assert "Sprint 1 sur 8" in tete and "Test d’entrée" not in V(pg).locator(".bloc-tete b").inner_text(), tete
         assert sum(1 for k in docs if k[0] == "progres" and k[1].startswith("diag.hlp1-")) == 12
-        pg.locator(".feuille").last.get_by_role("button").last.click(); pg.wait_for_timeout(500)
-        assert pg.locator("#carte-test").count() == 0, "une seule partie par soir : la carte disparaît une fois la partie finie"
-        # Progrès : su / raté / pas vu par chapitre
-        pg.goto(f"http://localhost:{PORT}/#progres"); pg.wait_for_timeout(1200)
+        pg.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); pg.wait_for_timeout(400)
+        assert pg.evaluate(f"{C}.planSeance().blocs[0].role") == "quiz", "la partie du soir finie : plus de nouvelle partie ce soir, le sprint redevient une révision"
+        controle(pg, "sprint du test")
+        c.close()
+
+        # ---------- C) Progrès : su / raté / pas vu par chapitre ----------
+        c, pg = ouvrir(docs, ancre="#progres")
         res = pg.locator("#test-entree")
         assert res.count() == 1, "la carte du test manque dans Progrès"
         t = res.inner_text()
@@ -121,43 +137,20 @@ try:
         controle(pg, "Progrès avec la carte du test")
         c.close()
 
-        # ---------- C) le lendemain : la partie suivante (SVT) ----------
-        demain = (date.today() + timedelta(days=1)).isoformat()
-        docs[("sessions", "s2")] = seance_validee(demain)
+        # ---------- D) le lendemain : la partie suivante (SVT) dans le sprint du test ----------
         c, pg = ouvrir(docs, jours=1)
-        t = pg.locator("#carte-test").inner_text()
-        assert "Partie 2 sur 6" in t and "SVT · Enseignement scientifique" in t and "13 questions" in t, t
+        plan = pg.evaluate(f"{C}.planSeance().blocs.map((b) => [b.role, b.titre, b.detail || ''])")
+        assert plan[0] == ["test", "Test d’entrée · SVT · Enseignement scientifique", "partie 2 sur 6, 13 questions · imposé"], plan[0]
         c.close()
 
-        # ---------- D) dans la séance : le bloc avant l’écran de fin, son temps enregistré à part ----------
-        docs2 = {("app", "config"): dict(config), ("sessions", "s1"): seance_validee(auj)}
+        # ---------- E) avec une mission : la mission d’abord, le test juste après ----------
+        docs2 = {("app", "config"): {"programme": {"debut": (JOUR - timedelta(days=7)).isoformat()}}}
         c, pg = ouvrir(docs2)
-        pg.evaluate("""() => { const z = document.createElement('div'); z.id = 'zone-test'; z.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#fff;overflow:auto;padding:16px'; document.body.append(z);
-          window.__suite = 0; return window.__testEntree.testAvantFinale(z, () => { window.__suite++; }); }""")
-        z = pg.locator("#zone-test")
-        t = z.inner_text()
-        assert "Encore un bloc : le test d’entrée" in t and "HLP · La recherche de soi" in t and "Pas ce soir" in t, t
-        z.get_by_role("button", name="Commencer le test").click()
-        for k in range(12):
-            z.locator(".qcm button", has_text=qs[k]["r"]).click()
-            z.get_by_role("button", name="Voir mon résultat" if k == 11 else "Question suivante").click()
-        pg.wait_for_timeout(400)
-        assert "Test du soir fini" in z.inner_text() and "12 sur 12 justes" in z.inner_text(), z.inner_text()
-        ses = [v for (cl, d), v in docs2.items() if cl == "sessions" and d != "s1"]
-        assert len(ses) == 1 and ses[0]["origine"] == "test" and ses[0]["minutes"] >= 1 and ses[0]["etapes"][0]["type"] == "test", ses
-        z.get_by_role("button", name="Voir ma soirée").click()
-        assert pg.evaluate("window.__suite") == 1
-        # « Pas ce soir » passe directement à l’écran de fin, et une partie finie ce soir ne revient pas
-        assert pg.evaluate("window.__testEntree.testAvantFinale(document.getElementById('zone-test'), () => {})") is False
-        c.close()
-        docs3 = {("app", "config"): dict(config), ("sessions", "s1"): seance_validee(auj)}
-        c, pg = ouvrir(docs3)
-        pg.evaluate("""() => { const z = document.createElement('div'); z.id = 'zone-test'; z.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#fff;overflow:auto;padding:16px'; document.body.append(z);
-          window.__suite = 0; return window.__testEntree.testAvantFinale(z, () => { window.__suite++; }); }""")
-        pg.locator("#zone-test").get_by_role("button", name="Pas ce soir").click()
-        assert pg.evaluate("window.__suite") == 1 and not any(k[0] == "progres" for k in docs3)
+        plan = pg.evaluate(f"{C}.planSeance().blocs.map((b) => b.role)")
+        nbm = plan.count("mission")
+        assert nbm >= 1 and plan[:nbm] == ["mission"] * nbm and plan[nbm] == "test" and plan[-1] == "faibles" and len(plan) == 8, plan
         c.close()
         assert not erreurs_js, erreurs_js
-    print("Test d’entrée : carte après la séance, juste / faux / pas vu, reprise, une partie par soir, Progrès par chapitre, bloc dans la séance : OK")
+    print("Test d’entrée dans la séance : 8 sprints dès le 18 déc. (6 avant), test imposé après la mission, points faibles à la fin, juste / faux / pas vu, reprise après fermeture, Progrès par chapitre, partie suivante le lendemain : OK")
 finally:
     srv.terminate()

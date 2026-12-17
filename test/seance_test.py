@@ -1,4 +1,5 @@
-"""Séance en sprints 8/3 (depuis le 1er déc. 2026) et Coco le perroquet :
+"""Séance en sprints 8/3 (depuis le 1er déc. 2026) et Coco le perroquet, un soir d’avant le 18 décembre (le 10, fixé :
+le test ne dépend pas du jour où il tourne ; la séance de 8 sprints d’après le 18 est vérifiée par seance8_test.py) :
 6 sprints jusqu’à 45 min de travail, fin de sprint, pause dépassée, appli fermée puis reprise, arrêt,
 plumes seulement pour du vrai travail ; le voyage de Coco (manger 10 graines, voler vers l’arbre, rentrer au nid),
 Coco triste et affamé après un soir raté puis nourri, nom donné à Coco, rythme affiché dans Plus."""
@@ -60,7 +61,7 @@ def faire_un_pas(pg):
     else:
         return False
     if debloquer(v, pg): return True
-    for lab in ["Question suivante", "Voir le résultat"]:
+    for lab in ["Question suivante", "Voir le résultat", "Voir mon résultat"]:
         b = v.get_by_role("button", name=lab)
         if b.count(): b.click(); pg.wait_for_timeout(40); return True
     return True
@@ -95,8 +96,8 @@ def voyage(pg): return pg.evaluate("window.__carnet.voyageDuSoir()")
 def graines(pg): return pg.evaluate("window.__carnet.grainesDuJour()")
 def pastille(pg): return V(pg).locator(".coco-mini").inner_text()
 
-auj = date.today()
-assert auj.isoformat() >= "2026-12-01", "ce test vérifie le rythme 8/3, en vigueur depuis le 1er décembre 2026"
+auj = date(2026, 12, 10)  # un jeudi du rythme 8/3 (depuis le 1er déc.), avant les 8 sprints du 18 déc.
+BASE = (auj - date.today()).days
 srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--directory", str(SITE)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
 try:
     with sync_playwright() as p:
@@ -107,7 +108,7 @@ try:
         def ouvrir(docs, cle, jours=0):
             c = nav.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2)
             c.add_init_script(CLOCK)
-            if jours: c.add_init_script(HORLOGE % jours)
+            c.add_init_script(HORLOGE % (BASE + jours))
             c.route("https://sgpfwpsuqgtbpauzadxl.supabase.co/**", faux(docs))
             pg = c.new_page(); pg.on("pageerror", lambda e: erreurs_js.append(str(e)))
             pg.goto(f"http://localhost:{PORT}/?k={cle}#ce-soir"); pg.wait_for_timeout(900)
@@ -240,9 +241,6 @@ try:
         assert "Dernier sprint fini. Deux questions, et c’est fini." in V(pg).inner_text()
         V(pg).get_by_role("button", name="À fond", exact=True).click()
         V(pg).get_by_role("button", name="Enregistrer ma soirée").click(); pg.wait_for_timeout(500)
-        # le test d’entrée du soir passe avant l’écran de fin ; « Pas ce soir » mène à l’écran de fin habituel
-        assert "Encore un bloc : le test d’entrée" in V(pg).inner_text(), V(pg).inner_text()[:300]
-        V(pg).get_by_role("button", name="Pas ce soir").click(); pg.wait_for_timeout(500)
         t = V(pg).inner_text()
         assert "VALIDÉ" in t.upper() and "6 sprints sur 6" in t and "Pauses dépassées de 4 min" in t, t[:500]
         assert "Rentré au nid, le ventre plein. Bonne nuit !" in t or "Au nid. Je suis fier de toi." in t, t[:500]
@@ -384,7 +382,7 @@ try:
         for faits_hier, attendu in [(3, "Hier : 3 sprints. Ce soir, 4 et tu fais mieux."), (6, "Hier, soirée validée. Ce soir, refais-le : ta série passe à 2.")]:
             docs = {("app", "config"): {"programme": {"debut": "2099-01-01"}},
                     ("sessions", "hier"): {"date": auj.isoformat(), "debut": 1, "fin": 2, "minutes": 30, "format": "blocs", "blocs": {"prevus": 6, "faits": faits_hier, "bonus": False}, "origine": "soiree"}}
-            cF = nav.new_context(viewport={"width": 390, "height": 844}); cF.add_init_script(HORLOGE % 1)
+            cF = nav.new_context(viewport={"width": 390, "height": 844}); cF.add_init_script(HORLOGE % (BASE + 1))
             cF.route("https://sgpfwpsuqgtbpauzadxl.supabase.co/**", faux(docs))
             pF = cF.new_page(); pF.on("pageerror", lambda e: erreurs_js.append(str(e)))
             pF.goto(f"http://localhost:{PORT}/?k={uuid.uuid4()}#ce-soir"); pF.wait_for_timeout(900)

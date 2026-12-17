@@ -1,11 +1,11 @@
 /* ============================================================
    TEST D’ENTRÉE (module du moteur, chargé par les profils qui le listent dans « ajouts »)
    Pour les matières qui arrivent dans le carnet : une partie par soir (une douzaine de
-   questions, environ 8 min), proposée juste après la séance, avant l’écran de fin, puis sur
-   l’accueil tant qu’elle n’est pas faite. « Pas encore vu en cours » ne compte ni comme une
-   erreur ni comme un « pas compris ? ». Chaque réponse est gardée dans progres (diag.<id>) :
-   le test reprend là où il s’est arrêté, et Progrès montre, chapitre par chapitre, ce qui est
-   su, raté ou pas encore vu. La séance, la validation du soir et Coco ne changent pas.
+   questions, environ 8 min), dans le sprint du test, imposé, juste après la mission
+   (à partir du 18 déc. 2026 : RYTHME_COURT.paliers et planSprints). « Pas encore vu en
+   cours » ne compte ni comme une erreur ni comme un « pas compris ? ». Chaque réponse est
+   gardée dans progres (diag.<id>) : le test reprend là où il s’est arrêté, et Progrès montre,
+   chapitre par chapitre, ce qui est su, raté ou pas encore vu.
    La banque (BANQUE_TEST) vient du profil.
    ============================================================ */
 const banqueTest = () => (typeof BANQUE_TEST !== "undefined" ? BANQUE_TEST : null);
@@ -81,6 +81,7 @@ function actTest(zone, p, ctx) {
     choix.forEach((txt, k) => liste.append(h("button", { type: "button", onclick: () => repondre(txt === x.r ? "ok" : "ko", k) }, txt)));
     pasVu.addEventListener("click", () => repondre("pasvu", null));
     vider(zone).append(
+      i === 0 ? h("p", { class: "petit test-consigne" }, "Réponds sans chercher : on veut savoir ce que tu sais déjà. « Pas encore vu en cours » ne compte pas comme une erreur.") : null,
       h("p", { class: "petit" }, `Question ${avant + i + 1} sur ${total}`),
       h("div", { class: "flash test-flash" }, h("div", { class: "puces" }, h("span", { class: "puce" }, B.matieres[partie.mat] || partie.mat), ch ? h("span", { class: "puce" }, ch.nom) : null), h("div", { class: "q" }, x.q)),
       liste, pasVu, retour, suite);
@@ -88,47 +89,14 @@ function actTest(zone, p, ctx) {
   poser();
 }
 
-const introTest = (p, e) => [
-  bulleCoco(`Ce soir : ${p.nom}. ${pluriel(e.total - e.faites, "question")}, environ 8 minutes.`, 48),
-  h("p", { class: "petit" }, "Réponds sans chercher : on veut savoir ce que tu sais déjà. « Pas encore vu en cours » ne compte pas comme une erreur.")
-];
-
-// Dans la séance : après « Enregistrer ma soirée », avant l’écran de fin. Renvoie false s’il n’y a rien à faire.
-function testAvantFinale(corps, suite) {
-  const p = partieDuSoirTest();
-  if (!p) return false;
-  const e = etatPartieTest(p);
-  vider(corps).append(
-    h("h3", { class: "h2" }, "Encore un bloc : le test d’entrée"),
-    ...introTest(p, e),
-    h("button", { class: "btn grand primaire", type: "button", onclick: () => lancerTestDansSeance(corps, p, suite) }, e.faites ? "Reprendre le test" : "Commencer le test"),
-    h("button", { class: "btn fantome", type: "button", onclick: () => suite() }, "Pas ce soir"));
-  return true;
-}
-function lancerTestDansSeance(corps, p, suite) {
-  const chrono = new Chrono();
-  chrono.surRetour = (ms) => demanderRetour(chrono, ms);
-  chrono.demarrer();
-  actTest(corps, { partie: p }, { chrono, fini: (res) => {
-    chrono.arreter();
-    enregistrerSeance({ etapes: [res], minutes: Math.max(1, chrono.minutes()), chrono, origine: "test" });
-    vider(corps).append(
-      h("h3", { class: "h2" }, "Test du soir fini"),
-      bulleCoco(res.resume, 48),
-      h("button", { class: "btn grand primaire", type: "button", onclick: () => suite() }, "Voir ma soirée"));
-  } });
-}
-
-// Sur l’accueil : seulement une fois la séance du soir validée, tant que la partie du soir n’est pas faite
-function carteTest() {
-  const auj = todayKey();
-  const p = partieDuSoirTest(auj);
-  if (!p || !jourValide(auj)) return null;
+// Le sprint du test, juste après la mission (plan du soir) : la partie du soir, ou null s’il n’y a rien à tester
+function sprintTest(d) {
+  const p = partieDuSoirTest(d);
+  if (!p) return null;
   const B = banqueTest(), e = etatPartieTest(p);
-  return h("section", { class: "carte", id: "carte-test", "aria-labelledby": "titre-test" },
-    h("div", { class: "carte-titre" }, h("h2", { id: "titre-test" }, "Test d’entrée du soir"), h("span", { class: "petit" }, `Partie ${B.parties.indexOf(p) + 1} sur ${B.parties.length}`)),
-    ...introTest(p, e),
-    h("button", { class: "btn grand primaire", type: "button", onclick: () => ouvrirActivite("test", { partie: p.id }) }, e.faites ? "Reprendre le test" : "Commencer le test"));
+  const rang = `${B.parties.indexOf(p) + 1} sur ${B.parties.length}`, reste = pluriel(e.total - e.faites, "question");
+  // titre du sprint (plan, en-tête) et titre de l’activité dans le sprint, pour ne pas répéter le même texte
+  return { partie: p.id, titre: `Test d’entrée · ${p.nom}`, detail: `partie ${rang}, ${reste} · imposé`, activite: `Partie ${rang} · ${reste}` };
 }
 
 // Dans Progrès : par matière, chapitre par chapitre, ce qui est su, raté, pas encore vu
@@ -166,5 +134,5 @@ function carteResultatsTest() {
 }
 
 ACTIVITES.test = actTest; TITRES_ACT.test = "Test d’entrée";
-Object.assign(CROCHETS, { avantFinale: testAvantFinale, carteAccueil: carteTest, carteProgres: carteResultatsTest });
-if (navigator.webdriver) window.__testEntree = { banqueTest, etatPartieTest, partieDuSoirTest, carteTest, carteResultatsTest, testAvantFinale };
+Object.assign(CROCHETS, { sprintTest, carteProgres: carteResultatsTest });
+if (navigator.webdriver) window.__testEntree = { banqueTest, etatPartieTest, partieDuSoirTest, sprintTest, carteResultatsTest };

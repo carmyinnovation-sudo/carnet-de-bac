@@ -10,6 +10,9 @@ PORT = 8773
 CLOCK = """window.__off=Number(localStorage.getItem('__off')||0);(()=>{const pn=performance.now.bind(performance);performance.now=()=>pn()+window.__off;const dn=Date.now.bind(Date);Date.now=()=>dn()+window.__off;})();"""
 AUJ = date.today()
 J = lambda k: (AUJ + timedelta(days=k)).isoformat()
+# depuis le 18 déc. 2026 : 8 sprints, le test du soir juste après la mission et les points faibles à la fin
+NOUVEAU = AUJ >= date(2026, 12, 18)
+NB = 8 if NOUVEAU else 6
 
 def debloquer(v, pg):
     """Après une erreur : 👍 « compris », ou, si l’appli l’exige, raison + phrase + « c’est clair »."""
@@ -101,7 +104,11 @@ try:
         assert not est_dimanche, "lancer ce test un autre jour que le dimanche"
         assert "Mission du soir · Étude de documents" in t and "Imposée" in t and "l’enquête en 4 indices" in t and "Elle prend tes 3 premiers sprints." in t, t[:1500]
         assert "1. Mission · Étude de documents (1/3)" in t and "3. Mission · Étude de documents (3/3)" in t, t[:2000]
-        assert "4. HGGSP · Quiz à pièges" in t and "6. Philo · Notion et repères" in t and pg.locator(".plan li:not(.pause)").count() == 6, t[:2000]
+        if NOUVEAU:
+            assert "4. Test d’entrée · HLP · La recherche de soi" in t and "5. HGGSP · Quiz à pièges" in t and "7. Philo · Notion et repères" in t and "8. Points faibles" in t, t[:2000]
+        else:
+            assert "4. HGGSP · Quiz à pièges" in t and "6. Philo · Notion et repères" in t, t[:2000]
+        assert pg.locator(".plan li:not(.pause)").count() == NB, pg.locator(".plan li:not(.pause)").count()
         pg.screenshot(path=str(ROOT / "test" / "mission-ce-soir.png"), full_page=True)
         controle(pg, "ce soir avec mission")
         pg.get_by_role("button", name="Commencer la séance").click(); pg.wait_for_timeout(200)
@@ -144,7 +151,7 @@ try:
         b = V(pg).get_by_role("button", name=re.compile("Reprendre maintenant|Reprendre : sprint 2|Commencer le sprint 2"))
         b.first.click(); pg.wait_for_timeout(500)
         v = V(pg)
-        assert "Sprint 2 sur 6" in v.inner_text() and "Ce document veut montrer que" in v.inner_text(), v.inner_text()[:600]
+        assert f"Sprint 2 sur {NB}" in v.inner_text() and "Ce document veut montrer que" in v.inner_text(), v.inner_text()[:600]
         assert "Charte" in pg.locator("#m-question").input_value(), "le brouillon doit être retrouvé"
         v.get_by_role("button", name=re.compile("Étape suivante")).click(); pg.wait_for_timeout(300)
         # indice 3 : deux preuves, chacune avec une citation et une connaissance du cours
@@ -179,14 +186,14 @@ try:
         errs = [x for (k, i), x in docs.items() if k == "erreurs" and x.get("source") == "mission"]
         assert len(errs) == 3, f"3 cases non cochées = 3 erreurs, trouvé {len(errs)}"
         assert "Quiz à pièges" in V(pg).locator(".bloc-tete b").inner_text() or "Explique" in V(pg).locator(".bloc-tete b").inner_text(), "après la mission, le sprint continue sur son chapitre"
-        assert "Sprint 2 sur 6 · Suite de la mission · " in V(pg).locator(".bloc-tete .petit").inner_text(), V(pg).locator(".bloc-tete .petit").inner_text()
+        assert f"Sprint 2 sur {NB} · Suite de la mission · " in V(pg).locator(".bloc-tete .petit").inner_text(), V(pg).locator(".bloc-tete .petit").inner_text()
         controle(pg, "séance après mission")
         # arrêt, puis Ce soir : mission accomplie
         V(pg).locator(".fermer").click(); pg.wait_for_timeout(200)
         pg.get_by_role("button", name="Arrêter").click(); pg.wait_for_timeout(400)
         t = pg.inner_text("body")
         assert "Mission accomplie" in t and "Prochaine : Quiz à pièges + erreurs" in t, t[:1500]
-        assert "Séance en cours · sprint 2 sur 6" in t and "Prochain : Suite de la mission · " in t, t[:1500]
+        assert f"Séance en cours · sprint 2 sur {NB}" in t and "Prochain : Suite de la mission · " in t, t[:1500]
         assert pg.locator(".pj.fait").count() >= 1
         c.close()
 
@@ -367,7 +374,7 @@ try:
         d0 = (AUJ - timedelta(days=9)).isoformat()
         docs = {("app", "config"): config(programme={"debut": "2099-01-01"}, rythme={"mode": 2, "debut": d0})}
         court = lambda d: d >= "2026-12-01"   # sprints de 8 min depuis le 1er décembre
-        nbp = lambda d: 6 if court(d) else 2
+        nbp = lambda d: (8 if d >= "2026-12-18" else 6) if court(d) else 2
         jours = {J(-9): (nbp(J(-9)), 50, 3), J(-8): (1, 26, 0), J(-6): (0, 4, 0)}   # complet, commencé, presque rien
         for d, (blocs, minutes, rep) in jours.items():
             docs[("sessions", "s" + d)] = {"date": d, "debut": ms(d, "20:00"), "fin": ms(d, "21:00"), "minutes": minutes, "blocs": {"prevus": nbp(d), "faits": blocs, "bonus": False},
@@ -384,7 +391,7 @@ try:
         assert "Planning depuis le" in t and "1 sur 9" in t and "soirs complets" in t, t[:400]
         pg.locator(".planning .pc").nth((AUJ - timedelta(days=9)).weekday()).click(); pg.wait_for_timeout(100)
         det = pg.locator(".plan-det").inner_text()
-        attendu = "Sprints de 8 min : 6 sur 6" if court(J(-9)) else "Blocs de 25 min : 2 sur 2"
+        attendu = f"Sprints de 8 min : {nbp(J(-9))} sur {nbp(J(-9))}" if court(J(-9)) else "Blocs de 25 min : 2 sur 2"
         assert "séance complète" in det and attendu in det and "3 quiz (8/10, 8/10, 8/10)" in det and "Le même quiz refait 3 fois" in det and "1 activité passée" in det, det
         controle(pg, "planning")
         c.close()

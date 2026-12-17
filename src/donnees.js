@@ -427,15 +427,18 @@ function chapitreDuSoir() {
    Avant : blocs de 25 min et 5 min de pause, montée de 2 à 4 blocs (gardé pour l’historique). */
 const DUREE_BLOC = 25, DUREE_PAUSE = 5;
 //<<rythme
-const RYTHME_COURT = { depuis: "2026-12-01", bloc: 8, pause: 3, travail: 45 };
+// à partir du 18 décembre 2026 : 61 min (8 sprints), le sprint du test du soir et celui des points faibles en plus
+const RYTHME_COURT = { depuis: "2026-12-01", bloc: 8, pause: 3, travail: 45, paliers: [{ depuis: "2026-12-18", travail: 61 }] };
 //>>
 const enRythmeCourt = (d) => (d || todayKey()) >= RYTHME_COURT.depuis;
-const dureeBlocK = (k, d) => (enRythmeCourt(d) ? Math.max(1, Math.min(RYTHME_COURT.bloc, RYTHME_COURT.travail - RYTHME_COURT.bloc * k)) : DUREE_BLOC);
+// le travail du soir d (minutes) : celui du rythme, ou celui du dernier palier daté déjà commencé ; les soirs d’avant gardent le leur
+const travailLe = (d) => { d = d || todayKey(); let t = RYTHME_COURT.travail; for (const p of RYTHME_COURT.paliers || []) if (d >= p.depuis) t = p.travail; return t; };
+const dureeBlocK = (k, d) => (enRythmeCourt(d) ? Math.max(1, Math.min(RYTHME_COURT.bloc, travailLe(d) - RYTHME_COURT.bloc * k)) : DUREE_BLOC);
 const dureePauseDuJour = (d) => (enRythmeCourt(d) ? RYTHME_COURT.pause : DUREE_PAUSE);
 const dureeDesBlocs = (blocs, d) => blocs.reduce((a, b) => a + (b.duree || DUREE_BLOC), 0) + Math.max(0, blocs.length - 1) * dureePauseDuJour(d);
 const debutBlocs = () => (S.config.rythme || {}).debut || todayKey();
 function nbBlocsDuJour(d) {
-  if (enRythmeCourt(d)) return Math.ceil(RYTHME_COURT.travail / RYTHME_COURT.bloc);
+  if (enRythmeCourt(d)) return Math.ceil(travailLe(d) / RYTHME_COURT.bloc);
   const mode = (S.config.rythme || {}).mode;
   if ([2, 3, 4].includes(mode)) return mode;
   const j = daysBetween(debutBlocs(), d || todayKey());
@@ -452,7 +455,7 @@ const dureeSeance = (nb, d) => {
   return Array.from({ length: nb }, (_, k) => dureeBlocK(total - nb + k, d)).reduce((a, b) => a + b, 0) + Math.max(0, nb - 1) * RYTHME_COURT.pause;
 };
 // avant le passage aux blocs, chaque jour garde l’ancien objectif en minutes
-const objectifDuJour = (d) => { d = d || todayKey(); return enRythmeCourt(d) ? RYTHME_COURT.travail : d < debutBlocs() ? S.config.objectif : nbBlocsDuJour(d) * DUREE_BLOC; };
+const objectifDuJour = (d) => { d = d || todayKey(); return enRythmeCourt(d) ? travailLe(d) : d < debutBlocs() ? S.config.objectif : nbBlocsDuJour(d) * DUREE_BLOC; };
 const libelleBlocs = (nb, d) => (enRythmeCourt(d) ? `${pluriel(nb, "sprint")} de ${RYTHME_COURT.bloc} min` : `${pluriel(nb, "bloc")} de ${DUREE_BLOC} min`);
 // « sprint » pour les séances courtes (8 min), « bloc » pour l’ancien rythme de 25 min
 const motDuJour = (d) => (enRythmeCourt(d) ? "sprint" : "bloc");
@@ -497,7 +500,9 @@ const ROLES_BLOC = {
   quiz: { nom: "Quiz à pièges", court: "Quiz", detail: "questions à pièges du chapitre" },
   explique: { nom: "Explique-le", court: "Explique", detail: "explique les notions avec tes mots" },
   entrainer2: { nom: "Erreurs et quiz", court: "Erreurs", detail: "tes erreurs, puis un quiz d’un autre chapitre" },
-  philo2: { nom: "Explique-le et repères", court: "Philo", detail: "explique une notion, puis quiz sur les repères" }
+  philo2: { nom: "Explique-le et repères", court: "Philo", detail: "explique une notion, puis quiz sur les repères" },
+  test: { nom: "Test du soir", court: "Test", detail: "imposé : il mesure ce que tu sais vraiment" },
+  faibles: { nom: "Points faibles", court: "Faibles", detail: "tes questions ratées, puis tes erreurs à relire" }
 };
 //<<plan
 // Un sprint (ou un bloc de 25 min, avant le 1er déc.) = une file d’activités, puis des révisions en boucle jusqu’à la fin du temps
@@ -526,6 +531,18 @@ function planSprints(nb, opts, { X, P, revH, revP, Y, M, avecMission, bloc }) {
   const erreurs = () => S1("entrainer2", "hggsp", Y, [["erreurs"], ["quiz", Y]], [Y, ...revH]);
   const philo = () => Object.assign(S1("philo", "philo", P.id, [["dues"], ["cartes", P.id], ["quiz", P.id]], revP), { detail: "cartes, puis quiz à pièges" });
   const philo2 = () => S1("philo2", "philo", P.id, [["explique", P.id], ["quiz", CHAP["ph-reperes"] ? "ph-reperes" : P.id]], revP);
+  // les sprints des paliers (à partir du 18 déc.) : le test du soir juste après la mission, les points faibles à la fin ;
+  // les autres sprints restent ceux de la séance de base, dans le même ordre
+  const enPlus = opts.bonus ? 0 : clamp(nb - Math.ceil(RYTHME_COURT.travail / RYTHME_COURT.bloc), 0, 2);
+  nb -= enPlus;
+  const matRev = X ? "hggsp" : "philo", revTout = [...new Set([...(X ? revH : []), ...revP])];
+  const sprintTest = () => {
+    const t = CROCHETS.sprintTest ? CROCHETS.sprintTest(todayKey()) : null;
+    if (t) return { role: "test", mat: matRev, chap: null, file: [["test"]], revisions: revTout, titre: t.titre, detail: t.detail };
+    // rien à tester ce soir : un sprint de révision d’un autre chapitre
+    return X ? S1("quiz", "hggsp", Y, [["quiz", Y]], [Y, ...revH]) : philo2();
+  };
+  const sprintFaibles = () => ({ role: "faibles", mat: matRev, chap: null, file: [["ratees"], ["erreurs"]], revisions: revTout, titre: ROLES_BLOC.faibles.nom, detail: ROLES_BLOC.faibles.detail });
   let blocs = [];
   if (opts.bonus) {
     if (avecMission) blocs = [blocMission(M, 1, true, { X, P, revH, revP })];
@@ -544,6 +561,10 @@ function planSprints(nb, opts, { X, P, revH, revP, Y, M, avecMission, bloc }) {
   } else if (X && P) blocs = [cartes, quiz, expl, erreurs, philo, philo2].slice(0, nb).map((f) => f());
   else if (X) blocs = [cartes, quiz, expl, erreurs, quiz, expl].slice(0, nb).map((f) => f());
   else if (P) blocs = [philo, philo2, philo, philo2, philo, philo2].slice(0, nb).map((f) => f());
+  if (enPlus && blocs.length) {
+    blocs.splice(blocs.filter((b) => b.role === "mission").length, 0, sprintTest());
+    if (enPlus > 1) blocs.push(sprintFaibles());
+  }
   const total = nbBlocsDuJour();
   const debut = opts.bonus ? 0 : total - blocs.length;
   blocs.forEach((b, k) => { b.duree = opts.bonus ? RYTHME_COURT.bloc : dureeBlocK(debut + k); });
