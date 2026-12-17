@@ -2493,9 +2493,18 @@ const EPREUVES_DATEES = DATES_CLES.filter((x) => x.type === "bac" && x.mat)
 const epreuveSuivante = (d) => EPREUVES_DATEES.find((e) => e.fin >= (d || todayKey())) || null;
 // le programme de missions s’arrête le jour de la première épreuve : pendant et après, plus de mission, donc jamais de retard
 const finProgramme = () => (EPREUVES_DATEES[0] || {}).date || "9999-12-31";
+// Les sprints exigés le soir d. Un soir de palier fait en entier avec une page d’avant le palier (appli restée ouverte :
+// toutes ses séances ont enregistré l’objectif de base) garde les sprints que cette page proposait : ce soir-là n’est pas raté.
+function blocsRequisLe(d) {
+  const nb = nbBlocsDuJour(d);
+  if (!enRythmeCourt(d) || !palierLe(d)) return nb;
+  let vues = 0, ancienne = true;
+  for (const s of S.sessions.values()) if (s.date === d && s.blocs && !s.blocs.bonus) { vues++; if (!(Number(s.objectif) <= RYTHME_COURT.travail)) ancienne = false; }
+  return vues && ancienne ? Math.ceil(RYTHME_COURT.travail / RYTHME_COURT.bloc) : nb;
+}
 function jourValide(d, mpj) {
   if (d < debutBlocs() && !enRythmeCourt(d)) return ((mpj || minutesParJour()).get(d) || 0) >= objectifDuJour(d);
-  if (blocsFaitsDuJour(d) < nbBlocsDuJour(d)) return false;
+  if (blocsFaitsDuJour(d) < blocsRequisLe(d)) return false;
   return d < debutProgramme() || d >= finProgramme() || estDimanche(d) || !!missionFaiteLe(d);
 }
 /* Les soirs prévus : ceux où l’élève s’est engagée à travailler. Par défaut, tous les soirs.
@@ -2668,8 +2677,18 @@ const DUREE_BLOC = 25, DUREE_PAUSE = 5;
 // à partir du 18 décembre 2026 : 61 min (8 sprints), le sprint du test du soir et celui des points faibles en plus
 const RYTHME_COURT = { depuis: "2026-12-01", bloc: 8, pause: 3, travail: 45, paliers: [{ depuis: "2026-12-18", travail: 61 }] };
 const enRythmeCourt = (d) => (d || todayKey()) >= RYTHME_COURT.depuis;
-// le travail du soir d (minutes) : celui du rythme, ou celui du dernier palier daté déjà commencé ; les soirs d’avant gardent le leur
-const travailLe = (d) => { d = d || todayKey(); let t = RYTHME_COURT.travail; for (const p of RYTHME_COURT.paliers || []) if (d >= p.depuis) t = p.travail; return t; };
+// le palier daté en cours le soir d (null avant le premier, et pour les profils sans palier)
+const palierLe = (d) => { d = d || todayKey(); let p = null; for (const x of RYTHME_COURT.paliers || []) if (d >= x.depuis) p = x; return p; };
+// le travail du soir d (minutes) : celui du dernier palier commencé, sinon celui du rythme ; les soirs d’avant gardent le leur
+const travailLe = (d) => { const p = palierLe(d); return p ? p.travail : RYTHME_COURT.travail; };
+// tant qu’aucun soir du palier en cours n’est validé, Coco annonce la séance plus longue
+function annoncePalier(d) {
+  d = d || todayKey();
+  const p = palierLe(d);
+  if (!p) return false;
+  for (let k = p.depuis; k < d; k = addDays(k, 1)) if (jourValide(k)) return false;
+  return !jourValide(d);
+}
 const dureeBlocK = (k, d) => (enRythmeCourt(d) ? Math.max(1, Math.min(RYTHME_COURT.bloc, travailLe(d) - RYTHME_COURT.bloc * k)) : DUREE_BLOC);
 const dureePauseDuJour = (d) => (enRythmeCourt(d) ? RYTHME_COURT.pause : DUREE_PAUSE);
 const dureeDesBlocs = (blocs, d) => blocs.reduce((a, b) => a + (b.duree || DUREE_BLOC), 0) + Math.max(0, blocs.length - 1) * dureePauseDuJour(d);
@@ -3028,7 +3047,7 @@ function actQuiz(zone, p, ctx) {
     return { x, ecrit: false, choix, bonne: choix.indexOf(String(x.r)) };
   };
   const lancer = () => {
-    const qs = p.ratees ? questionsRatees() : choisirQuestions(ch.id);
+    const qs = p.ratees ? questionsRatees(typeof p.ratees === "number" ? p.ratees : undefined) : choisirQuestions(ch.id);
     if (!qs.length) {
       vider(zone).append(h("div", { class: "vide" }, icone("quiz"), h("b", null, "Pas encore de questions pour ce chapitre."), h("p", { class: "sous" }, "Ajoute des cartes au chapitre : elles serviront de questions.")),
         h("button", { class: "btn grand primaire", type: "button", onclick: () => ctx.fini({ type: "quiz", chap: ch.id, n: 0, ok: 0, resume: "Quiz : aucune question" }) }, ctx.libelleSuite || "Terminer"));
@@ -3605,7 +3624,7 @@ function ouvrirActivite(type, params) {
 }
 // une activité libre compte dans les minutes, mais ne valide pas la soirée : seule la séance (sprints + mission) le fait
 function afficherFin(zone, minutes, resume, fermer) {
-  const auj = todayKey(), nb = nbBlocsDuJour(auj), faits = Math.min(blocsFaitsDuJour(auj), nb), mot = motDuJour(auj);
+  const auj = todayKey(), nb = blocsRequisLe(auj), faits = Math.min(blocsFaitsDuJour(auj), nb), mot = motDuJour(auj);
   vider(zone).append(
     h("div", { class: "tampon-zone" },
       h("div", { class: "tampon bleu" }, `+${fmtMin(minutes)}`),
@@ -4501,8 +4520,9 @@ function activiteDeBloc(entree, etat) {
   if (type === "mission") { const M = missionDuJour(etat.date); return M && !M.faite ? { type: "mission", date: etat.date, titre: `Mission · ${titreMission(M)}` } : null; }
   // le sprint du test (profils qui chargent le test) : la partie du soir, ou rien s’il n’y a rien à tester
   if (type === "test") { const t = CROCHETS.sprintTest ? CROCHETS.sprintTest(etat.date) : null; return t ? { type: "test", partie: t.partie, titre: t.activite || t.titre } : null; }
-  // le sprint des points faibles : les questions ratées la dernière fois, toutes matières (le quiz a besoin d’un chapitre : celui de la première)
-  if (type === "ratees") { const r = questionsRatees(); return r.length ? { type: "quiz", chap: r[0].chap, ratees: true, direct: true, titre: "Tes questions ratées" } : null; }
+  // le sprint des points faibles : 5 questions ratées la dernière fois, toutes matières, pour laisser du temps aux erreurs à relire
+  // (le quiz a besoin d’un chapitre : celui de la première)
+  if (type === "ratees") { const r = questionsRatees(5); return r.length ? { type: "quiz", chap: r[0].chap, ratees: 5, direct: true, titre: "Tes questions ratées" } : null; }
   if (!CHAP[chap]) return null;
   const nom = CHAP[chap].court;
   if (type === "cartes") return paquetChapitre(chap).length ? { type: "cartes", mode: "chap", chap, titre: `Apprendre avec les cartes · ${nom}` } : null;
@@ -4517,7 +4537,7 @@ function lancerSoiree(opts) {
   if (S.lectureSeule) { toast("Lecture seule : tu ne peux pas lancer de séance avec ce compte."); return; }
   let etat = opts.reprise || null;
   if (!etat) {
-    const nb = nbBlocsDuJour();
+    const nb = blocsRequisLe(todayKey());
     const faits = blocsFaitsDuJour(todayKey());
     const bonus = !!opts.bonus || faits >= nb;
     const plan = planSeance(bonus ? 1 : nb, { bonus });
@@ -4856,7 +4876,7 @@ function lancerSoiree(opts) {
       } }, "Enregistrer ma soirée"));
   }
   function finale() {
-    const auj = minutesDuJour(etat.date), prevus = nbBlocsDuJour(etat.date), faits = blocsFaitsDuJour(etat.date);
+    const auj = minutesDuJour(etat.date), prevus = blocsRequisLe(etat.date), faits = blocsFaitsDuJour(etat.date);
     const ok = jourValide(etat.date);
     const M = missionDuJour(etat.date);
     const dep = somme(etat.pauses.map((x) => x.depasse || 0));
@@ -4986,7 +5006,7 @@ function vueCeSoir() {
   const auj = todayKey();
   const fait = minutesDuJour(auj);
   // l’anneau suit ce qui valide la soirée : les sprints de la séance (et la mission), pas les minutes d’activités libres
-  const nbS = nbBlocsDuJour(auj), faitsS = Math.min(blocsFaitsDuJour(auj), nbS), valide = jourValide(auj), motS = motDuJour(auj);
+  const nbS = blocsRequisLe(auj), faitsS = Math.min(blocsFaitsDuJour(auj), nbS), valide = jourValide(auj), motS = motDuJour(auj);
   const repos = !soirPrevu(auj) && !valide;
   const ser = series();
   // le compte à rebours vise la prochaine épreuve pas encore finie (celle du jour reste visée jusqu’au soir)
@@ -5097,7 +5117,7 @@ function carteRoute() {
 function ligneMieuxQuHier() {
   const auj = todayKey(), hier = soirPrevuAvant(auj), mot = motDuJour(auj);
   const Hier = majuscule(nomSoir(hier, auj)), qu = queSoir(hier, auj);
-  const nb = nbBlocsDuJour(auj), fa = Math.min(blocsFaitsDuJour(auj), nb);
+  const nb = blocsRequisLe(auj), fa = Math.min(blocsFaitsDuJour(auj), nb);
   const okAuj = jourValide(auj), okHier = jourValide(hier), serie = series().actuelle;
   if (!soirPrevu(auj)) {
     const suivant = NOMS_JOURS[parseKey(soirPrevuApres(auj)).getDay()], M = missionDuJour(auj);
@@ -5148,7 +5168,7 @@ function carteMission() {
 
 function carteSeance(fait) {
   const auj = todayKey();
-  const nb = nbBlocsDuJour(auj), faits = blocsFaitsDuJour(auj), sem = semaineMontee(auj);
+  const nb = blocsRequisLe(auj), faits = blocsFaitsDuJour(auj), sem = semaineMontee(auj);
   const rythme = sem ? `Semaine ${sem} sur 3 de la montée : ${libelleBlocs(nb)} chaque soir${sem < 3 ? `, puis ${nb + 1} la semaine prochaine` : ""}.` : enRythmeCourt(auj) ? `${travailLe(auj)} min de travail chaque soir, en sprints de ${RYTHME_COURT.bloc} min et ${RYTHME_COURT.pause} min de pause.` : `${libelleBlocs(nb)} chaque soir, ${DUREE_PAUSE} min de pause entre deux.`;
   const enCours = lireSeanceEnCours();
   if (enCours) {
@@ -5177,8 +5197,13 @@ function carteSeance(fait) {
       h("span", { class: "lbl" }, h("b", null, `${faits + k + 1}. ${b.titre}`), h("span", null, `${CHAP[b.chap] ? CHAP[b.chap].court + " · " : ""}${b.detail || ROLES_BLOC[b.role].detail}`)),
       h("span", { class: "min tnum" }, `${b.duree || DUREE_BLOC} min`)));
   });
+  // la séance s’allonge (palier daté) : Coco l’annonce tant qu’aucun soir du palier n’est validé
+  const test = annoncePalier(auj) && CROCHETS.sprintTest ? CROCHETS.sprintTest(auj) : null;
+  const ouTest = missionDuJour(auj) ? "Juste après la mission" : "En premier"; // pas de mission le dimanche : le test ouvre la séance
+  const annonce = annoncePalier(auj) ? bulleCoco(`Nouveau : ta séance passe à ${pluriel(nb, "sprint")}.${test ? ` ${ouTest}, le test d’entrée, imposé : une partie par soir.` : ""} Et à la fin, un sprint sur tes points faibles.`, 44) : null;
   return h("section", { class: "carte", "aria-labelledby": "titre-plan" },
     h("div", { class: "carte-titre" }, h("h2", { id: "titre-plan" }, faits ? `Il te reste ${pluriel(reste.length, enRythmeCourt(auj) ? "sprint" : "bloc")}` : !soirPrevu(auj) ? `Séance bonus, si tu veux · ${fmtMin(dureeDesBlocs(reste, auj))}` : `Ta séance de ce soir · ${fmtMin(dureeDesBlocs(reste, auj))}`)),
+    annonce,
     h("p", { class: "sous" }, rythme),
     h("ol", { class: "plan" }, lignes),
     h("p", { class: "petit" }, "Le programme est fixé par l’appli : les chapitres sont choisis là où tu en as le plus besoin."),
@@ -5951,7 +5976,7 @@ function etatJourTravail(d, mpj, auj) {
   else if (!soirPrevu(d)) statut = "repos"; // jamais « raté » : ce soir-là n’était pas prévu
   else if (d === auj) statut = actif ? "encours" : "auj";
   else statut = actif ? "mi" : "ko";
-  return { d, statut, minutes, ses, reponses, blocs: blocsFaitsDuJour(d), prevus: d >= debutBlocs() || enRythmeCourt(d) ? nbBlocsDuJour(d) : 0 };
+  return { d, statut, minutes, ses, reponses, blocs: blocsFaitsDuJour(d), prevus: d >= debutBlocs() || enRythmeCourt(d) ? blocsRequisLe(d) : 0 };
 }
 function detailJourTravail(e, auj) {
   const out = [];
@@ -6231,7 +6256,8 @@ function actTest(zone, p, ctx) {
   const file = partie.questions.filter((x) => !reponseTest(x));
   const total = partie.questions.length, avant = total - file.length;
   const compte = { ok: 0, ko: 0, pasvu: 0 };
-  let i = 0;
+  // garde-fou : au 3e « pas vu » de suite, on lui propose d’essayer (une fois par série de « pas vu »)
+  let i = 0, suitePasVu = 0, pasVuConfirme = false;
   const finir = () => {
     // le résumé parle de toute la partie (même commencée un autre jour) ; n et ok, de ce passage
     const e = etatPartieTest(partie), vues = e.ok + e.ko;
@@ -6249,6 +6275,8 @@ function actTest(zone, p, ctx) {
     const retour = h("div", { class: "test-retour", role: "status" });
     const suite = h("div", { class: "rangee" });
     const repondre = (rep, k) => {
+      vider(retour);
+      if (rep === "pasvu") suitePasVu++; else { suitePasVu = 0; pasVuConfirme = false; }
       liste.querySelectorAll("button").forEach((b, j) => { b.disabled = true; if (rep !== "pasvu" && choix[j] === x.r) b.classList.add("bon"); });
       pasVu.disabled = true;
       if (rep === "ko") liste.children[k].classList.add("mauvais");
@@ -6262,7 +6290,15 @@ function actTest(zone, p, ctx) {
       btn.focus();
     };
     choix.forEach((txt, k) => liste.append(h("button", { type: "button", onclick: () => repondre(txt === x.r ? "ok" : "ko", k) }, txt)));
-    pasVu.addEventListener("click", () => repondre("pasvu", null));
+    pasVu.addEventListener("click", () => {
+      if (suitePasVu < 2 || pasVuConfirme) return repondre("pasvu", null);
+      pasVu.disabled = true;
+      vider(retour).append(
+        h("p", null, h("strong", null, "Troisième « pas vu » de suite. "), "Si tu l’as vu en classe, même un peu, essaie : une erreur ici ne compte pas."),
+        h("div", { class: "rangee test-garde" },
+          h("button", { class: "btn", type: "button", onclick: () => { vider(retour); pasVu.disabled = false; } }, "J’essaie"),
+          h("button", { class: "btn fantome", type: "button", onclick: () => { pasVuConfirme = true; repondre("pasvu", null); } }, "Vraiment pas vu")));
+    });
     vider(zone).append(
       i === 0 ? h("p", { class: "petit test-consigne" }, "Réponds sans chercher : on veut savoir ce que tu sais déjà. « Pas encore vu en cours » ne compte pas comme une erreur.") : null,
       h("p", { class: "petit" }, `Question ${avant + i + 1} sur ${total}`),
