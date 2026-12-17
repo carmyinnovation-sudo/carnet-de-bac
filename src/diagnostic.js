@@ -48,7 +48,8 @@ function actTest(zone, p, ctx) {
   const file = partie.questions.filter((x) => !reponseTest(x));
   const total = partie.questions.length, avant = total - file.length;
   const compte = { ok: 0, ko: 0, pasvu: 0 };
-  let i = 0;
+  // garde-fou : au 3e « pas vu » de suite, on lui propose d’essayer (une fois par série de « pas vu »)
+  let i = 0, suitePasVu = 0, pasVuConfirme = false;
   const finir = () => {
     // le résumé parle de toute la partie (même commencée un autre jour) ; n et ok, de ce passage
     const e = etatPartieTest(partie), vues = e.ok + e.ko;
@@ -66,6 +67,8 @@ function actTest(zone, p, ctx) {
     const retour = h("div", { class: "test-retour", role: "status" });
     const suite = h("div", { class: "rangee" });
     const repondre = (rep, k) => {
+      vider(retour);
+      if (rep === "pasvu") suitePasVu++; else { suitePasVu = 0; pasVuConfirme = false; }
       liste.querySelectorAll("button").forEach((b, j) => { b.disabled = true; if (rep !== "pasvu" && choix[j] === x.r) b.classList.add("bon"); });
       pasVu.disabled = true;
       if (rep === "ko") liste.children[k].classList.add("mauvais");
@@ -79,7 +82,15 @@ function actTest(zone, p, ctx) {
       btn.focus();
     };
     choix.forEach((txt, k) => liste.append(h("button", { type: "button", onclick: () => repondre(txt === x.r ? "ok" : "ko", k) }, txt)));
-    pasVu.addEventListener("click", () => repondre("pasvu", null));
+    pasVu.addEventListener("click", () => {
+      if (suitePasVu < 2 || pasVuConfirme) return repondre("pasvu", null);
+      pasVu.disabled = true;
+      vider(retour).append(
+        h("p", null, h("strong", null, "Troisième « pas vu » de suite. "), "Si tu l’as vu en classe, même un peu, essaie : une erreur ici ne compte pas."),
+        h("div", { class: "rangee test-garde" },
+          h("button", { class: "btn", type: "button", onclick: () => { vider(retour); pasVu.disabled = false; } }, "J’essaie"),
+          h("button", { class: "btn fantome", type: "button", onclick: () => { pasVuConfirme = true; repondre("pasvu", null); } }, "Vraiment pas vu")));
+    });
     vider(zone).append(
       i === 0 ? h("p", { class: "petit test-consigne" }, "Réponds sans chercher : on veut savoir ce que tu sais déjà. « Pas encore vu en cours » ne compte pas comme une erreur.") : null,
       h("p", { class: "petit" }, `Question ${avant + i + 1} sur ${total}`),

@@ -85,7 +85,7 @@ function vueCeSoir() {
   const auj = todayKey();
   const fait = minutesDuJour(auj);
   // l’anneau suit ce qui valide la soirée : les sprints de la séance (et la mission), pas les minutes d’activités libres
-  const nbS = nbBlocsDuJour(auj), faitsS = Math.min(blocsFaitsDuJour(auj), nbS), valide = jourValide(auj), motS = motDuJour(auj);
+  const nbS = blocsRequisLe(auj), faitsS = Math.min(blocsFaitsDuJour(auj), nbS), valide = jourValide(auj), motS = motDuJour(auj);
   const repos = !soirPrevu(auj) && !valide;
   const ser = series();
   // le compte à rebours vise la prochaine épreuve pas encore finie (celle du jour reste visée jusqu’au soir)
@@ -202,7 +202,7 @@ function carteRoute() {
 function ligneMieuxQuHier() {
   const auj = todayKey(), hier = soirPrevuAvant(auj), mot = motDuJour(auj);
   const Hier = majuscule(nomSoir(hier, auj)), qu = queSoir(hier, auj);
-  const nb = nbBlocsDuJour(auj), fa = Math.min(blocsFaitsDuJour(auj), nb);
+  const nb = blocsRequisLe(auj), fa = Math.min(blocsFaitsDuJour(auj), nb);
   const okAuj = jourValide(auj), okHier = jourValide(hier), serie = series().actuelle;
   if (!soirPrevu(auj)) {
     const suivant = NOMS_JOURS[parseKey(soirPrevuApres(auj)).getDay()], M = missionDuJour(auj);
@@ -253,7 +253,7 @@ function carteMission() {
 
 function carteSeance(fait) {
   const auj = todayKey();
-  const nb = nbBlocsDuJour(auj), faits = blocsFaitsDuJour(auj), sem = semaineMontee(auj);
+  const nb = blocsRequisLe(auj), faits = blocsFaitsDuJour(auj), sem = semaineMontee(auj);
   const rythme = sem ? `Semaine ${sem} sur 3 de la montée : ${libelleBlocs(nb)} chaque soir${sem < 3 ? `, puis ${nb + 1} la semaine prochaine` : ""}.` : enRythmeCourt(auj) ? `${travailLe(auj)} min de travail chaque soir, en sprints de ${RYTHME_COURT.bloc} min et ${RYTHME_COURT.pause} min de pause.` : `${libelleBlocs(nb)} chaque soir, ${DUREE_PAUSE} min de pause entre deux.`;
   const enCours = lireSeanceEnCours();
   if (enCours) {
@@ -283,8 +283,13 @@ function carteSeance(fait) {
       h("span", { class: "min tnum" }, `${b.duree || DUREE_BLOC} min`)));
   });
 //<<seance-carte
+  // la séance s’allonge (palier daté) : Coco l’annonce tant qu’aucun soir du palier n’est validé
+  const test = annoncePalier(auj) && CROCHETS.sprintTest ? CROCHETS.sprintTest(auj) : null;
+  const ouTest = missionDuJour(auj) ? "Juste après la mission" : "En premier"; // pas de mission le dimanche : le test ouvre la séance
+  const annonce = annoncePalier(auj) ? bulleCoco(`Nouveau : ta séance passe à ${pluriel(nb, "sprint")}.${test ? ` ${ouTest}, le test d’entrée, imposé : une partie par soir.` : ""} Et à la fin, un sprint sur tes points faibles.`, 44) : null;
   return h("section", { class: "carte", "aria-labelledby": "titre-plan" },
     h("div", { class: "carte-titre" }, h("h2", { id: "titre-plan" }, faits ? `Il te reste ${pluriel(reste.length, enRythmeCourt(auj) ? "sprint" : "bloc")}` : !soirPrevu(auj) ? `Séance bonus, si tu veux · ${fmtMin(dureeDesBlocs(reste, auj))}` : `Ta séance de ce soir · ${fmtMin(dureeDesBlocs(reste, auj))}`)),
+    annonce,
     h("p", { class: "sous" }, rythme),
     h("ol", { class: "plan" }, lignes),
     h("p", { class: "petit" }, "Le programme est fixé par l’appli : les chapitres sont choisis là où tu en as le plus besoin."),

@@ -3,7 +3,9 @@
 et le sprint des points faibles à la fin ; plus de carte sur l’accueil ni d’étape après la séance ; les soirs d’avant
 le 18 décembre gardent leurs 6 sprints. Dans le sprint : une partie par soir, « Pas encore vu en cours » ne compte pas
 comme une erreur, chaque réponse est gardée, on reprend là où on s’est arrêté (appli fermée), Progrès montre su / raté /
-pas vu par chapitre ; le lendemain, la partie suivante ; une partie finie, le sprint redevient un sprint de révision."""
+pas vu par chapitre ; le lendemain, la partie suivante ; une partie finie, le sprint redevient un sprint de révision ;
+au 3e « pas vu » de suite, il est invité à essayer ; Coco annonce la séance plus longue tant qu’aucun soir de 8 sprints
+n’est validé ; un soir fait en entier avec une page d’avant le 18 décembre restée ouverte n’est pas compté comme raté."""
 import json, pathlib, re, subprocess, sys, time, uuid
 from datetime import date, timedelta
 from playwright.sync_api import sync_playwright
@@ -69,6 +71,8 @@ try:
         assert pg.locator(".plan li").count() == 15 and pg.locator(".plan li.pause").count() == 7
         assert "sur 8 sprints" in t, t[:1500]
         assert pg.locator("#carte-test").count() == 0 and "Pas ce soir" not in t
+        annonce = "Nouveau : ta séance passe à 8 sprints. En premier, le test d’entrée, imposé : une partie par soir. Et à la fin, un sprint sur tes points faibles."
+        assert annonce in t and pg.locator("section:has(#titre-plan) .coco-bulle").count() == 1, t[:1500]
         B = pg.evaluate("window.__testEntree.banqueTest()")
         assert [x["id"] for x in B["parties"]] == ["hlp-1", "svt", "esp-1", "hlp-2", "physique", "esp-2"], B["parties"]
         controle(pg, "plan du soir")
@@ -149,8 +153,62 @@ try:
         plan = pg.evaluate(f"{C}.planSeance().blocs.map((b) => b.role)")
         nbm = plan.count("mission")
         assert nbm >= 1 and plan[:nbm] == ["mission"] * nbm and plan[nbm] == "test" and plan[-1] == "faibles" and len(plan) == 8, plan
+        assert "Juste après la mission, le test d’entrée, imposé : une partie par soir." in pg.inner_text("body"), "l’annonce de Coco suit l’ordre réel de la séance"
+        c.close()
+
+        # ---------- F) garde-fou : au 3e « pas vu » de suite, il est invité à essayer (une fois par série) ----------
+        docs3 = {("app", "config"): dict(config)}
+        c, pg = ouvrir(docs3)
+        pg.get_by_role("button", name="Commencer la séance").click(); pg.wait_for_timeout(300)
+        V(pg).get_by_role("button", name="C’est parti").click(); pg.wait_for_timeout(500)
+        z = V(pg)
+        def pas_vu():
+            z.get_by_role("button", name="Pas encore vu en cours").click(); pg.wait_for_timeout(150)
+        def suivante(): z.get_by_role("button", name="Question suivante").click(); pg.wait_for_timeout(150)
+        pas_vu(); suivante(); pas_vu(); suivante()
+        assert "Troisième" not in z.inner_text()
+        pas_vu()
+        assert "Troisième « pas vu » de suite." in z.locator(".test-retour").inner_text() and z.locator(".test-garde").count() == 1, z.inner_text()[:600]
+        assert ("progres", "diag.hlp1-03") not in docs3 and z.locator(".test-pasvu").is_disabled() and z.locator(".qcm button:not([disabled])").count() == 4
+        z.get_by_role("button", name="J’essaie").click(); pg.wait_for_timeout(150)
+        assert z.locator(".test-garde").count() == 0 and not z.locator(".test-pasvu").is_disabled()
+        pas_vu()
+        assert z.locator(".test-garde").count() == 1, "le garde-fou revient tant qu’il n’a pas choisi"
+        z.get_by_role("button", name="Vraiment pas vu").click(); pg.wait_for_timeout(300)
+        assert docs3[("progres", "diag.hlp1-03")]["rep"] == "pasvu" and "Noté : pas encore vu" in z.locator(".test-retour").inner_text()
+        suivante(); pas_vu()
+        assert z.locator(".test-garde").count() == 0 and docs3[("progres", "diag.hlp1-04")]["rep"] == "pasvu", "une fois confirmé, plus de question pour cette série"
+        suivante()
+        z.locator(".qcm button", has_text=qs[4]["r"]).click(); pg.wait_for_timeout(150); suivante()
+        pas_vu(); suivante(); pas_vu(); suivante(); pas_vu()
+        assert z.locator(".test-garde").count() == 1, "une bonne réponse remet la série à zéro"
+        controle(pg, "garde-fou pas vu")
+        pg.screenshot(path=str(ROOT / "test" / "test-entree-garde.png"))
+        c.close()
+
+        # ---------- G) une page d’avant le 18 déc. restée ouverte : son soir de 6 sprints n’est pas raté ----------
+        def soir(faits, objectif, k=""):
+            return {"date": auj, "debut": 1, "fin": 2, "minutes": 45, "objectif": objectif, "format": "blocs", "origine": "soiree", "etapes": [],
+                    "blocs": {"prevus": 6, "faits": faits, "bonus": False}}
+        cas = [({("sessions", "a"): soir(6, 45)}, True), ({("sessions", "a"): soir(6, 61)}, False),
+               ({("sessions", "a"): soir(3, 45), ("sessions", "b"): soir(3, 61)}, False), ({("sessions", "a"): soir(5, 45)}, False)]
+        for ses, attendu in cas:
+            d4 = {("app", "config"): dict(config), **ses}
+            c, pg = ouvrir(d4)
+            assert pg.evaluate(f"{C}.jourValide('{auj}')") is attendu, (ses, attendu)
+            t = pg.inner_text("body")
+            if attendu:
+                assert "Séance faite ce soir" in t and "6 sprints sur 6" in t and "Nouveau : ta séance passe" not in t, t[:1200]
+            controle(pg, f"page restée ouverte {attendu}")
+            c.close()
+
+        # ---------- H) le lendemain d’un soir de 8 sprints validé : plus d’annonce ----------
+        d5 = {("app", "config"): dict(config), ("sessions", "v"): {"date": auj, "debut": 1, "fin": 2, "minutes": 62, "objectif": 61, "format": "blocs",
+              "origine": "soiree", "etapes": [], "blocs": {"prevus": 8, "faits": 8, "bonus": False}}}
+        c, pg = ouvrir(d5, jours=1)
+        assert pg.evaluate(f"{C}.jourValide('{auj}')") is True and "Nouveau : ta séance passe" not in pg.inner_text("body")
         c.close()
         assert not erreurs_js, erreurs_js
-    print("Test d’entrée dans la séance : 8 sprints dès le 18 déc. (6 avant), test imposé après la mission, points faibles à la fin, juste / faux / pas vu, reprise après fermeture, Progrès par chapitre, partie suivante le lendemain : OK")
+    print("Test d’entrée dans la séance : 8 sprints dès le 18 déc. (6 avant), test imposé après la mission, points faibles à la fin, juste / faux / pas vu, reprise après fermeture, Progrès par chapitre, partie suivante le lendemain, garde-fou « pas vu », annonce de Coco, page restée ouverte : OK")
 finally:
     srv.terminate()

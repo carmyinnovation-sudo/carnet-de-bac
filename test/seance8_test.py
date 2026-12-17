@@ -1,7 +1,7 @@
 """La séance de 8 sprints, en vigueur depuis le 18 décembre 2026 (un lundi fixé, le 21 : le test ne dépend pas du jour
 où il tourne) : 61 min de travail (7 sprints de 8 min, puis un de 5) et 7 pauses ; le sprint du test d’entrée en premier
 (pas de mission ce soir-là), imposé ; les 6 sprints habituels ; le sprint des points faibles à la fin (questions ratées,
-puis erreurs à relire) ; le soir n’est validé qu’avec les 8 ; Coco rentre au nid ; la séance enregistrée compte 8 sur 8."""
+puis erreurs à relire) ; le soir n’est validé qu’avec les 8 ; Coco l’annonce avant la première ; Coco rentre au nid ; la séance enregistrée compte 8 sur 8."""
 import json, pathlib, re, subprocess, sys, time, uuid
 from datetime import date
 from playwright.sync_api import sync_playwright
@@ -100,6 +100,7 @@ try:
         for lab in labs: assert lab in t, lab
         assert pg.locator(".plan li:not(.pause) .min").all_inner_texts() == ["8 min"] * 7 + ["5 min"]
         assert pg.locator(".plan li.pause").count() == 7 and "sur 8 sprints" in t
+        assert "Nouveau : ta séance passe à 8 sprints." in t, "Coco annonce la séance plus longue au premier soir"
         controle(pg, "plan")
         pg.get_by_role("button", name="Commencer la séance").click(); pg.wait_for_timeout(300)
         t = V(pg).inner_text()
@@ -129,8 +130,10 @@ try:
         assert "Sprint 8/8" in barre(pg) and re.search(r"0[45]:\d\d", barre(pg)), barre(pg)
         tete = V(pg).locator(".bloc-tete").inner_text()
         assert "Sprint 8 sur 8 · Points faibles" in tete and ("Tes questions ratées" in tete or "Relire tes erreurs" in tete), tete
-        ratees = pg.evaluate("window.__carnet.questionsRatees().length")
+        ratees = pg.evaluate("window.__carnet.questionsRatees(50).length")
         assert ratees == 0 or "Tes questions ratées" in tete, (ratees, tete)
+        if ratees >= 5:
+            assert "Question 1 sur 5" in V(pg).inner_text(), "les points faibles : 5 questions ratées, pour laisser du temps aux erreurs"
         pg.screenshot(path=str(ROOT / "test" / "seance8-faibles.png"))
         controle(pg, "points faibles")
         finir_activite(pg)
@@ -149,7 +152,7 @@ try:
         V(pg).get_by_role("button").last.click(); pg.wait_for_timeout(500)
         pg.goto(f"http://localhost:{PORT}/{pg.url.split('/')[-1].split('#')[0]}#ce-soir"); pg.wait_for_timeout(1200)
         t = pg.inner_text("body")
-        assert "Séance faite ce soir" in t and "8 sprints sur 8" in t, t[:900]
+        assert "Séance faite ce soir" in t and "8 sprints sur 8" in t and "Nouveau : ta séance passe" not in t, t[:900]
         controle(pg, "accueil après la séance")
         pg.goto(f"http://localhost:{PORT}/{pg.url.split('/')[-1].split('#')[0]}#progres"); pg.wait_for_timeout(1200)
         controle(pg, "progrès après la séance")

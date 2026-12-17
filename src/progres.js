@@ -332,7 +332,7 @@ function etatJourTravail(d, mpj, auj) {
   else if (!soirPrevu(d)) statut = "repos"; // jamais « raté » : ce soir-là n’était pas prévu
   else if (d === auj) statut = actif ? "encours" : "auj";
   else statut = actif ? "mi" : "ko";
-  return { d, statut, minutes, ses, reponses, blocs: blocsFaitsDuJour(d), prevus: d >= debutBlocs() || enRythmeCourt(d) ? nbBlocsDuJour(d) : 0 };
+  return { d, statut, minutes, ses, reponses, blocs: blocsFaitsDuJour(d), prevus: d >= debutBlocs() || enRythmeCourt(d) ? blocsRequisLe(d) : 0 };
 }
 function detailJourTravail(e, auj) {
   const out = [];

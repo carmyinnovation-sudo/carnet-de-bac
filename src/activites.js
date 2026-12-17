@@ -66,7 +66,7 @@ function actQuiz(zone, p, ctx) {
     return { x, ecrit: false, choix, bonne: choix.indexOf(String(x.r)) };
   };
   const lancer = () => {
-    const qs = p.ratees ? questionsRatees() : choisirQuestions(ch.id);
+    const qs = p.ratees ? questionsRatees(typeof p.ratees === "number" ? p.ratees : undefined) : choisirQuestions(ch.id);
     if (!qs.length) {
       vider(zone).append(h("div", { class: "vide" }, icone("quiz"), h("b", null, "Pas encore de questions pour ce chapitre."), h("p", { class: "sous" }, "Ajoute des cartes au chapitre : elles serviront de questions.")),
         h("button", { class: "btn grand primaire", type: "button", onclick: () => ctx.fini({ type: "quiz", chap: ch.id, n: 0, ok: 0, resume: "Quiz : aucune question" }) }, ctx.libelleSuite || "Terminer"));
@@ -645,7 +645,7 @@ function ouvrirActivite(type, params) {
 }
 // une activité libre compte dans les minutes, mais ne valide pas la soirée : seule la séance (sprints + mission) le fait
 function afficherFin(zone, minutes, resume, fermer) {
-  const auj = todayKey(), nb = nbBlocsDuJour(auj), faits = Math.min(blocsFaitsDuJour(auj), nb), mot = motDuJour(auj);
+  const auj = todayKey(), nb = blocsRequisLe(auj), faits = Math.min(blocsFaitsDuJour(auj), nb), mot = motDuJour(auj);
   vider(zone).append(
     h("div", { class: "tampon-zone" },
       h("div", { class: "tampon bleu" }, `+${fmtMin(minutes)}`),

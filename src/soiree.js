@@ -43,8 +43,9 @@ function activiteDeBloc(entree, etat) {
   if (type === "mission") { const M = missionDuJour(etat.date); return M && !M.faite ? { type: "mission", date: etat.date, titre: `Mission · ${titreMission(M)}` } : null; }
   // le sprint du test (profils qui chargent le test) : la partie du soir, ou rien s’il n’y a rien à tester
   if (type === "test") { const t = CROCHETS.sprintTest ? CROCHETS.sprintTest(etat.date) : null; return t ? { type: "test", partie: t.partie, titre: t.activite || t.titre } : null; }
-  // le sprint des points faibles : les questions ratées la dernière fois, toutes matières (le quiz a besoin d’un chapitre : celui de la première)
-  if (type === "ratees") { const r = questionsRatees(); return r.length ? { type: "quiz", chap: r[0].chap, ratees: true, direct: true, titre: "Tes questions ratées" } : null; }
+  // le sprint des points faibles : 5 questions ratées la dernière fois, toutes matières, pour laisser du temps aux erreurs à relire
+  // (le quiz a besoin d’un chapitre : celui de la première)
+  if (type === "ratees") { const r = questionsRatees(5); return r.length ? { type: "quiz", chap: r[0].chap, ratees: 5, direct: true, titre: "Tes questions ratées" } : null; }
   if (!CHAP[chap]) return null;
   const nom = CHAP[chap].court;
   if (type === "cartes") return paquetChapitre(chap).length ? { type: "cartes", mode: "chap", chap, titre: `Apprendre avec les cartes · ${nom}` } : null;
@@ -59,7 +60,7 @@ function lancerSoiree(opts) {
   if (S.lectureSeule) { toast("Lecture seule : tu ne peux pas lancer de séance avec ce compte."); return; }
   let etat = opts.reprise || null;
   if (!etat) {
-    const nb = nbBlocsDuJour();
+    const nb = blocsRequisLe(todayKey());
     const faits = blocsFaitsDuJour(todayKey());
     const bonus = !!opts.bonus || faits >= nb;
     const plan = planSeance(bonus ? 1 : nb, { bonus });
@@ -400,7 +401,7 @@ function lancerSoiree(opts) {
       } }, "Enregistrer ma soirée"));
   }
   function finale() {
-    const auj = minutesDuJour(etat.date), prevus = nbBlocsDuJour(etat.date), faits = blocsFaitsDuJour(etat.date);
+    const auj = minutesDuJour(etat.date), prevus = blocsRequisLe(etat.date), faits = blocsFaitsDuJour(etat.date);
     const ok = jourValide(etat.date);
     const M = missionDuJour(etat.date);
     const dep = somme(etat.pauses.map((x) => x.depasse || 0));

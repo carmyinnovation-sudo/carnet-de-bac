@@ -242,9 +242,18 @@ const EPREUVES_DATEES = DATES_CLES.filter((x) => x.type === "bac" && x.mat)
 const epreuveSuivante = (d) => EPREUVES_DATEES.find((e) => e.fin >= (d || todayKey())) || null;
 // le programme de missions s’arrête le jour de la première épreuve : pendant et après, plus de mission, donc jamais de retard
 const finProgramme = () => (EPREUVES_DATEES[0] || {}).date || "9999-12-31";
+// Les sprints exigés le soir d. Un soir de palier fait en entier avec une page d’avant le palier (appli restée ouverte :
+// toutes ses séances ont enregistré l’objectif de base) garde les sprints que cette page proposait : ce soir-là n’est pas raté.
+function blocsRequisLe(d) {
+  const nb = nbBlocsDuJour(d);
+  if (!enRythmeCourt(d) || !palierLe(d)) return nb;
+  let vues = 0, ancienne = true;
+  for (const s of S.sessions.values()) if (s.date === d && s.blocs && !s.blocs.bonus) { vues++; if (!(Number(s.objectif) <= RYTHME_COURT.travail)) ancienne = false; }
+  return vues && ancienne ? Math.ceil(RYTHME_COURT.travail / RYTHME_COURT.bloc) : nb;
+}
 function jourValide(d, mpj) {
   if (d < debutBlocs() && !enRythmeCourt(d)) return ((mpj || minutesParJour()).get(d) || 0) >= objectifDuJour(d);
-  if (blocsFaitsDuJour(d) < nbBlocsDuJour(d)) return false;
+  if (blocsFaitsDuJour(d) < blocsRequisLe(d)) return false;
   return d < debutProgramme() || d >= finProgramme() || estDimanche(d) || !!missionFaiteLe(d);
 }
 /* Les soirs prévus : ceux où l’élève s’est engagée à travailler. Par défaut, tous les soirs.
@@ -431,8 +440,18 @@ const DUREE_BLOC = 25, DUREE_PAUSE = 5;
 const RYTHME_COURT = { depuis: "2026-12-01", bloc: 8, pause: 3, travail: 45, paliers: [{ depuis: "2026-12-18", travail: 61 }] };
 //>>
 const enRythmeCourt = (d) => (d || todayKey()) >= RYTHME_COURT.depuis;
-// le travail du soir d (minutes) : celui du rythme, ou celui du dernier palier daté déjà commencé ; les soirs d’avant gardent le leur
-const travailLe = (d) => { d = d || todayKey(); let t = RYTHME_COURT.travail; for (const p of RYTHME_COURT.paliers || []) if (d >= p.depuis) t = p.travail; return t; };
+// le palier daté en cours le soir d (null avant le premier, et pour les profils sans palier)
+const palierLe = (d) => { d = d || todayKey(); let p = null; for (const x of RYTHME_COURT.paliers || []) if (d >= x.depuis) p = x; return p; };
+// le travail du soir d (minutes) : celui du dernier palier commencé, sinon celui du rythme ; les soirs d’avant gardent le leur
+const travailLe = (d) => { const p = palierLe(d); return p ? p.travail : RYTHME_COURT.travail; };
+// tant qu’aucun soir du palier en cours n’est validé, Coco annonce la séance plus longue
+function annoncePalier(d) {
+  d = d || todayKey();
+  const p = palierLe(d);
+  if (!p) return false;
+  for (let k = p.depuis; k < d; k = addDays(k, 1)) if (jourValide(k)) return false;
+  return !jourValide(d);
+}
 const dureeBlocK = (k, d) => (enRythmeCourt(d) ? Math.max(1, Math.min(RYTHME_COURT.bloc, travailLe(d) - RYTHME_COURT.bloc * k)) : DUREE_BLOC);
 const dureePauseDuJour = (d) => (enRythmeCourt(d) ? RYTHME_COURT.pause : DUREE_PAUSE);
 const dureeDesBlocs = (blocs, d) => blocs.reduce((a, b) => a + (b.duree || DUREE_BLOC), 0) + Math.max(0, blocs.length - 1) * dureePauseDuJour(d);
