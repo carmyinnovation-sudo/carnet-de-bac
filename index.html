@@ -651,6 +651,20 @@ table.tab td.n { text-align: right; font-variant-numeric: tabular-nums; }
 .pause-zone .coco-bulle { text-align: left; }
 .coco-gain { margin: 0; font-size: 14px; font-weight: 700; color: var(--vert); text-align: center; }
 
+/* ---------- Test d’entrée (profils qui chargent diagnostic.js) ---------- */
+.flash.test-flash { min-height: 0; }
+.test-pasvu { width: 100%; margin-top: 8px; }
+.test-retour p { margin: 10px 0 0; }
+.test-mat h3 { font-size: var(--t-s); font-weight: 700; margin: 14px 0 4px; }
+.test-ligne { display: grid; grid-template-columns: minmax(0, 1fr) minmax(70px, 36%) 4.4em; gap: 10px; align-items: center; padding: 5px 0; font-size: var(--t-s); }
+.test-barre { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--ligne); }
+.test-barre i { display: block; height: 100%; }
+.test-barre .su { background: var(--vert); }
+.test-barre .rate { background: var(--rouge); }
+.test-barre .pasvu { background: var(--encre-3); opacity: .45; }
+.test-chiffre { text-align: right; font-variant-numeric: tabular-nums; color: var(--encre-2); font-size: var(--t-xs); }
+@media (max-width: 420px) { .test-ligne { grid-template-columns: minmax(0, 1fr) 4.4em; } .test-barre { grid-column: 1 / -1; grid-row: 2; } }
+
 </style>
 </head>
 <body>
@@ -1886,6 +1900,8 @@ const DEFAUTS = {
   mot: { texte: "", date: null },
   echeances: []
 };
+// points d’accroche des modules qu’un profil ajoute (test d’entrée…) : vides par défaut, rien ne change sans eux
+const CROCHETS = {};
 const COLLECTIONS = ["sessions", "jours", "notes", "erreurs", "cartes", "progres", "chapitres", "exercices"];
 const S = {
   config: structuredClone(DEFAUTS),
@@ -2649,14 +2665,17 @@ function chapitreDuSoir() {
    de travail (5 sprints de 8 min, puis un dernier de 5 min) : la pause n’est jamais loin.
    Avant : blocs de 25 min et 5 min de pause, montée de 2 à 4 blocs (gardé pour l’historique). */
 const DUREE_BLOC = 25, DUREE_PAUSE = 5;
-const RYTHME_COURT = { depuis: "2026-12-01", bloc: 8, pause: 3, travail: 45 };
+// à partir du 18 décembre 2026 : 61 min (8 sprints), le sprint du test du soir et celui des points faibles en plus
+const RYTHME_COURT = { depuis: "2026-12-01", bloc: 8, pause: 3, travail: 45, paliers: [{ depuis: "2026-12-18", travail: 61 }] };
 const enRythmeCourt = (d) => (d || todayKey()) >= RYTHME_COURT.depuis;
-const dureeBlocK = (k, d) => (enRythmeCourt(d) ? Math.max(1, Math.min(RYTHME_COURT.bloc, RYTHME_COURT.travail - RYTHME_COURT.bloc * k)) : DUREE_BLOC);
+// le travail du soir d (minutes) : celui du rythme, ou celui du dernier palier daté déjà commencé ; les soirs d’avant gardent le leur
+const travailLe = (d) => { d = d || todayKey(); let t = RYTHME_COURT.travail; for (const p of RYTHME_COURT.paliers || []) if (d >= p.depuis) t = p.travail; return t; };
+const dureeBlocK = (k, d) => (enRythmeCourt(d) ? Math.max(1, Math.min(RYTHME_COURT.bloc, travailLe(d) - RYTHME_COURT.bloc * k)) : DUREE_BLOC);
 const dureePauseDuJour = (d) => (enRythmeCourt(d) ? RYTHME_COURT.pause : DUREE_PAUSE);
 const dureeDesBlocs = (blocs, d) => blocs.reduce((a, b) => a + (b.duree || DUREE_BLOC), 0) + Math.max(0, blocs.length - 1) * dureePauseDuJour(d);
 const debutBlocs = () => (S.config.rythme || {}).debut || todayKey();
 function nbBlocsDuJour(d) {
-  if (enRythmeCourt(d)) return Math.ceil(RYTHME_COURT.travail / RYTHME_COURT.bloc);
+  if (enRythmeCourt(d)) return Math.ceil(travailLe(d) / RYTHME_COURT.bloc);
   const mode = (S.config.rythme || {}).mode;
   if ([2, 3, 4].includes(mode)) return mode;
   const j = daysBetween(debutBlocs(), d || todayKey());
@@ -2673,7 +2692,7 @@ const dureeSeance = (nb, d) => {
   return Array.from({ length: nb }, (_, k) => dureeBlocK(total - nb + k, d)).reduce((a, b) => a + b, 0) + Math.max(0, nb - 1) * RYTHME_COURT.pause;
 };
 // avant le passage aux blocs, chaque jour garde l’ancien objectif en minutes
-const objectifDuJour = (d) => { d = d || todayKey(); return enRythmeCourt(d) ? RYTHME_COURT.travail : d < debutBlocs() ? S.config.objectif : nbBlocsDuJour(d) * DUREE_BLOC; };
+const objectifDuJour = (d) => { d = d || todayKey(); return enRythmeCourt(d) ? travailLe(d) : d < debutBlocs() ? S.config.objectif : nbBlocsDuJour(d) * DUREE_BLOC; };
 const libelleBlocs = (nb, d) => (enRythmeCourt(d) ? `${pluriel(nb, "sprint")} de ${RYTHME_COURT.bloc} min` : `${pluriel(nb, "bloc")} de ${DUREE_BLOC} min`);
 // « sprint » pour les séances courtes (8 min), « bloc » pour l’ancien rythme de 25 min
 const motDuJour = (d) => (enRythmeCourt(d) ? "sprint" : "bloc");
@@ -2718,7 +2737,9 @@ const ROLES_BLOC = {
   quiz: { nom: "Quiz à pièges", court: "Quiz", detail: "questions à pièges du chapitre" },
   explique: { nom: "Explique-le", court: "Explique", detail: "explique les notions avec tes mots" },
   entrainer2: { nom: "Erreurs et quiz", court: "Erreurs", detail: "tes erreurs, puis un quiz d’un autre chapitre" },
-  philo2: { nom: "Explique-le et repères", court: "Philo", detail: "explique une notion, puis quiz sur les repères" }
+  philo2: { nom: "Explique-le et repères", court: "Philo", detail: "explique une notion, puis quiz sur les repères" },
+  test: { nom: "Test du soir", court: "Test", detail: "imposé : il mesure ce que tu sais vraiment" },
+  faibles: { nom: "Points faibles", court: "Faibles", detail: "tes questions ratées, puis tes erreurs à relire" }
 };
 // Un sprint (ou un bloc de 25 min, avant le 1er déc.) = une file d’activités, puis des révisions en boucle jusqu’à la fin du temps
 function planSeance(nb, opts) {
@@ -2746,6 +2767,18 @@ function planSprints(nb, opts, { X, P, revH, revP, Y, M, avecMission, bloc }) {
   const erreurs = () => S1("entrainer2", "hggsp", Y, [["erreurs"], ["quiz", Y]], [Y, ...revH]);
   const philo = () => Object.assign(S1("philo", "philo", P.id, [["dues"], ["cartes", P.id], ["quiz", P.id]], revP), { detail: "cartes, puis quiz à pièges" });
   const philo2 = () => S1("philo2", "philo", P.id, [["explique", P.id], ["quiz", CHAP["ph-reperes"] ? "ph-reperes" : P.id]], revP);
+  // les sprints des paliers (à partir du 18 déc.) : le test du soir juste après la mission, les points faibles à la fin ;
+  // les autres sprints restent ceux de la séance de base, dans le même ordre
+  const enPlus = opts.bonus ? 0 : clamp(nb - Math.ceil(RYTHME_COURT.travail / RYTHME_COURT.bloc), 0, 2);
+  nb -= enPlus;
+  const matRev = X ? "hggsp" : "philo", revTout = [...new Set([...(X ? revH : []), ...revP])];
+  const sprintTest = () => {
+    const t = CROCHETS.sprintTest ? CROCHETS.sprintTest(todayKey()) : null;
+    if (t) return { role: "test", mat: matRev, chap: null, file: [["test"]], revisions: revTout, titre: t.titre, detail: t.detail };
+    // rien à tester ce soir : un sprint de révision d’un autre chapitre
+    return X ? S1("quiz", "hggsp", Y, [["quiz", Y]], [Y, ...revH]) : philo2();
+  };
+  const sprintFaibles = () => ({ role: "faibles", mat: matRev, chap: null, file: [["ratees"], ["erreurs"]], revisions: revTout, titre: ROLES_BLOC.faibles.nom, detail: ROLES_BLOC.faibles.detail });
   let blocs = [];
   if (opts.bonus) {
     if (avecMission) blocs = [blocMission(M, 1, true, { X, P, revH, revP })];
@@ -2764,6 +2797,10 @@ function planSprints(nb, opts, { X, P, revH, revP, Y, M, avecMission, bloc }) {
   } else if (X && P) blocs = [cartes, quiz, expl, erreurs, philo, philo2].slice(0, nb).map((f) => f());
   else if (X) blocs = [cartes, quiz, expl, erreurs, quiz, expl].slice(0, nb).map((f) => f());
   else if (P) blocs = [philo, philo2, philo, philo2, philo, philo2].slice(0, nb).map((f) => f());
+  if (enPlus && blocs.length) {
+    blocs.splice(blocs.filter((b) => b.role === "mission").length, 0, sprintTest());
+    if (enPlus > 1) blocs.push(sprintFaibles());
+  }
   const total = nbBlocsDuJour();
   const debut = opts.bonus ? 0 : total - blocs.length;
   blocs.forEach((b, k) => { b.duree = opts.bonus ? RYTHME_COURT.bloc : dureeBlocK(debut + k); });
@@ -4462,6 +4499,10 @@ function activiteDeBloc(entree, etat) {
   if (type === "dues") return !etat.duesFait && cartesDues().length ? { type: "cartes", mode: "dues", titre: "Échauffement : cartes à revoir", dues: true } : null;
   if (type === "erreurs") return erreursNonRelues().length ? { type: "erreurs", titre: "Relire tes erreurs" } : null;
   if (type === "mission") { const M = missionDuJour(etat.date); return M && !M.faite ? { type: "mission", date: etat.date, titre: `Mission · ${titreMission(M)}` } : null; }
+  // le sprint du test (profils qui chargent le test) : la partie du soir, ou rien s’il n’y a rien à tester
+  if (type === "test") { const t = CROCHETS.sprintTest ? CROCHETS.sprintTest(etat.date) : null; return t ? { type: "test", partie: t.partie, titre: t.activite || t.titre } : null; }
+  // le sprint des points faibles : les questions ratées la dernière fois, toutes matières (le quiz a besoin d’un chapitre : celui de la première)
+  if (type === "ratees") { const r = questionsRatees(); return r.length ? { type: "quiz", chap: r[0].chap, ratees: true, direct: true, titre: "Tes questions ratées" } : null; }
   if (!CHAP[chap]) return null;
   const nom = CHAP[chap].court;
   if (type === "cartes") return paquetChapitre(chap).length ? { type: "cartes", mode: "chap", chap, titre: `Apprendre avec les cartes · ${nom}` } : null;
@@ -4678,7 +4719,8 @@ function lancerSoiree(opts) {
       const d = seq.length ? activiteDeBloc(seq[etat.kRempl++ % seq.length], etat) : null;
       if (d && !(etat.derniere && etat.derniere.type === d.type && etat.derniere.chap === (d.chap || null))) return d;
     }
-    return { type: "quiz", chap: b.chap, direct: true, titre: `Quiz à pièges · ${CHAP[b.chap].court}` };
+    const c = CHAP[b.chap] ? b.chap : chaps[0]; // les sprints sans chapitre (test, points faibles) : le premier de leurs révisions
+    return { type: "quiz", chap: c, direct: true, titre: `Quiz à pièges · ${CHAP[c].court}` };
   }
   function activiteSuivante(res) {
     if (res) etat.resultats.push(Object.assign({ bloc: etat.iBloc + 1 }, res));
@@ -4702,7 +4744,7 @@ function lancerSoiree(opts) {
     if (alerte) montrerFinBloc();
     const ctx = { chrono, libelleSuite: "Continuer", fini: (r) => { if (mon === jeton) activiteSuivante(Object.assign({ type: d.type, chap: d.chap }, r)); } };
     Object.defineProperty(ctx, "surNettoyage", { set: (fn) => { nettoyage = fn; }, get: () => nettoyage });
-    ACTIVITES[d.type](sousZone, { mode: d.mode, chap: d.chap, exo: d.exo, direct: d.direct, date: d.date }, ctx);
+    ACTIVITES[d.type](sousZone, { mode: d.mode, chap: d.chap, exo: d.exo, direct: d.direct, date: d.date, partie: d.partie, ratees: d.ratees }, ctx);
   }
   function montrerFinBloc() {
     if (!f || f.corps.querySelector(".fin-bloc")) return;
@@ -5107,7 +5149,7 @@ function carteMission() {
 function carteSeance(fait) {
   const auj = todayKey();
   const nb = nbBlocsDuJour(auj), faits = blocsFaitsDuJour(auj), sem = semaineMontee(auj);
-  const rythme = sem ? `Semaine ${sem} sur 3 de la montée : ${libelleBlocs(nb)} chaque soir${sem < 3 ? `, puis ${nb + 1} la semaine prochaine` : ""}.` : enRythmeCourt(auj) ? `${RYTHME_COURT.travail} min de travail chaque soir, en sprints de ${RYTHME_COURT.bloc} min et ${RYTHME_COURT.pause} min de pause.` : `${libelleBlocs(nb)} chaque soir, ${DUREE_PAUSE} min de pause entre deux.`;
+  const rythme = sem ? `Semaine ${sem} sur 3 de la montée : ${libelleBlocs(nb)} chaque soir${sem < 3 ? `, puis ${nb + 1} la semaine prochaine` : ""}.` : enRythmeCourt(auj) ? `${travailLe(auj)} min de travail chaque soir, en sprints de ${RYTHME_COURT.bloc} min et ${RYTHME_COURT.pause} min de pause.` : `${libelleBlocs(nb)} chaque soir, ${DUREE_PAUSE} min de pause entre deux.`;
   const enCours = lireSeanceEnCours();
   if (enCours) {
     const motEC = motDuPlan(enCours.plan.blocs);
@@ -5604,6 +5646,7 @@ function vueProgres() {
 
   /* Le bilan par domaine : 7 derniers jours contre les 7 d’avant */
   out.push(carteBilan());
+  if (CROCHETS.carteProgres) { const t = CROCHETS.carteProgres(); if (t) out.push(t); } // test d’entrée (profils qui le chargent)
 
   const tuile = (lab, v, d, cls) => h("div", { class: "tuile" }, h("span", { class: "lab" }, lab), h("span", { class: "v" }, v), d ? h("span", { class: "d " + (cls || "") }, d) : null);
   let dMoy = prev ? `L’an dernier : ${fmtNote(prev)}` : moy != null ? `Sur ${pluriel(S.notes.size, "note")}` : "Ajoute des notes";
@@ -6013,6 +6056,271 @@ function carteIncompris() {
 }
 
 /* ============================================================
+   TEST D’ENTRÉE — banque du carnet de bac (profil terminale)
+   Les matières qui comptent au bac mais n’avaient pas encore de place dans le carnet :
+   HLP (spécialité, écrit de juin, coef. 16), l’enseignement scientifique (partie SVT et
+   partie physique) et l’espagnol (notés au bulletin).
+   Questions tirées des programmes officiels en vigueur en 2026-2027 :
+   HLP terminale (La recherche de soi ; L’Humanité en question), enseignement scientifique
+   terminale (programme modifié en 2023), espagnol cycle terminal (axes de la rentrée 2026).
+   Une partie par soir, dans cet ordre ; r = la bonne réponse, p = les pièges, e = l’explication.
+   ============================================================ */
+const BANQUE_TEST = {
+  matieres: { hlp: "HLP", svt: "SVT", physique: "Physique", espagnol: "Espagnol" },
+  chapitres: {
+    "hlp-educ": { mat: "hlp", nom: "Éducation, transmission et émancipation" },
+    "hlp-sensib": { mat: "hlp", nom: "Les expressions de la sensibilité" },
+    "hlp-meta": { mat: "hlp", nom: "Les métamorphoses du moi" },
+    "hlp-crea": { mat: "hlp", nom: "Création, continuités et ruptures" },
+    "hlp-violence": { mat: "hlp", nom: "Histoire et violence" },
+    "hlp-limites": { mat: "hlp", nom: "L’humain et ses limites" },
+    "es-atmo": { mat: "svt", nom: "L’atmosphère terrestre et la vie" },
+    "es-climat": { mat: "svt", nom: "La complexité du système climatique" },
+    "es-biodiv": { mat: "svt", nom: "La biodiversité et son évolution" },
+    "es-evol": { mat: "svt", nom: "L’évolution comme grille de lecture du monde" },
+    "es-humain": { mat: "svt", nom: "L’évolution humaine" },
+    "es-futur": { mat: "physique", nom: "Le climat du futur" },
+    "es-elec": { mat: "physique", nom: "Deux siècles d’énergie électrique" },
+    "es-conv": { mat: "physique", nom: "Conversion et transport de l’électricité" },
+    "es-choix": { mat: "physique", nom: "Énergie, choix de développement et climat" },
+    "es-demo": { mat: "physique", nom: "Les modèles démographiques" },
+    "es-ia": { mat: "physique", nom: "De la machine de Turing à l’intelligence artificielle" },
+    "esp-gram": { mat: "espagnol", nom: "Grammaire et conjugaison" },
+    "esp-memoire": { mat: "espagnol", nom: "Territoire et mémoire" },
+    "esp-metissage": { mat: "espagnol", nom: "La richesse des métissages" },
+    "esp-fictions": { mat: "espagnol", nom: "Fictions et réalités" },
+    "esp-societe": { mat: "espagnol", nom: "Espace public, communication, citoyenneté" }
+  },
+  parties: [
+    { id: "hlp-1", mat: "hlp", nom: "HLP · La recherche de soi", questions: [
+      { id: "hlp1-01", chap: "hlp-educ", q: "« Sapere aude ! Aie le courage de te servir de ton propre entendement. » Qui définit ainsi les Lumières ?", r: "Kant", p: ["Rousseau", "Voltaire", "Descartes"], e: "Kant, « Qu’est-ce que les Lumières ? » (1784) : sortir de la minorité, c’est oser penser par soi-même." },
+      { id: "hlp1-02", chap: "hlp-educ", q: "Dans « Émile ou De l’éducation » (1762), Rousseau défend une éducation…", r: "qui suit la nature de l’enfant et le fait apprendre par l’expérience", p: ["fondée sur la mémorisation des livres dès le plus jeune âge", "confiée entièrement à l’Église", "qui prépare d’abord l’enfant au métier de ses parents"], e: "Rousseau veut protéger l’enfant des préjugés de la société : il apprend par ce qu’il vit, pas par cœur." },
+      { id: "hlp1-03", chap: "hlp-educ", q: "Un « roman d’apprentissage » (ou de formation) raconte…", r: "comment un jeune héros se forme au contact du monde", p: ["la vie d’un saint", "une enquête policière", "l’histoire d’une famille sur plusieurs générations"], e: "Par exemple « L’Éducation sentimentale » de Flaubert (1869) : Frédéric Moreau entre dans la vie et perd ses illusions." },
+      { id: "hlp1-04", chap: "hlp-educ", q: "« On ne naît pas femme : on le devient. » Qui l’écrit ?", r: "Simone de Beauvoir", p: ["George Sand", "Colette", "Marguerite Yourcenar"], e: "« Le Deuxième Sexe » (1949) : ce qu’on appelle « être une femme » est appris, pas donné par la nature. Un texte clé de l’émancipation." },
+      { id: "hlp1-05", chap: "hlp-sensib", q: "Le romantisme, au début du XIXe siècle, met au premier plan…", r: "les sentiments et l’expression du moi", p: ["la raison et les règles classiques", "l’observation scientifique de la société", "le refus de toute émotion dans l’art"], e: "Après les Lumières, les romantiques (Chateaubriand, Lamartine, Hugo, Musset) font de la sensibilité et du moi le cœur de l’œuvre." },
+      { id: "hlp1-06", chap: "hlp-sensib", q: "Le « mal du siècle », chez Chateaubriand ou Musset, c’est…", r: "la mélancolie d’une jeunesse qui ne trouve pas sa place", p: ["une épidémie de choléra", "la misère ouvrière décrite par Zola", "la nostalgie de la monarchie absolue"], e: "Chateaubriand, « René » (1802) ; Musset, « La Confession d’un enfant du siècle » (1836)." },
+      { id: "hlp1-07", chap: "hlp-sensib", q: "Dans « Les Fleurs du mal » (1857), Baudelaire veut…", r: "tirer de la beauté même de ce qui est laid ou mauvais", p: ["décrire la nature de façon exacte et réaliste", "défendre la morale de son époque", "raconter sa vie dans l’ordre chronologique"], e: "« Tu m’as donné ta boue et j’en ai fait de l’or » : la poésie transforme le mal et la laideur en beauté." },
+      { id: "hlp1-08", chap: "hlp-sensib", q: "Dans « Les Rêveries du promeneur solitaire », au bord du lac de Bienne, Rousseau éprouve…", r: "le simple « sentiment de l’existence », un bonheur sans projet", p: ["le désir de gloire", "la peur de la mort", "la colère contre ses ennemis"], e: "Cinquième promenade : bercé par l’eau, il ne désire plus rien et se sent simplement exister." },
+      { id: "hlp1-09", chap: "hlp-meta", q: "« Je est un autre. » Qui l’écrit ?", r: "Rimbaud", p: ["Baudelaire", "Verlaine", "Apollinaire"], e: "Lettre dite « du Voyant » (1871) : le poète découvre en lui un autre que celui qu’il croyait être." },
+      { id: "hlp1-10", chap: "hlp-meta", q: "Pour Freud, le moi…", r: "n’est « pas maître dans sa propre maison » : l’inconscient lui échappe", p: ["est entièrement transparent à la conscience", "se réduit au corps", "est le même chez tous les êtres humains"], e: "La psychanalyse montre qu’une part de notre vie psychique agit sans que nous le sachions." },
+      { id: "hlp1-11", chap: "hlp-meta", q: "Dans « À la recherche du temps perdu », la madeleine trempée dans le thé fait revivre au narrateur…", r: "son enfance à Combray, par la mémoire involontaire", p: ["un rêve prémonitoire", "la mort de sa grand-mère", "un voyage à Venise"], e: "Proust, « Du côté de chez Swann » (1913) : une sensation fait remonter tout un passé qu’on croyait perdu." },
+      { id: "hlp1-12", chap: "hlp-meta", q: "Pour Sartre, « l’existence précède l’essence » signifie que…", r: "l’homme n’a pas de nature fixée d’avance : il se définit par ses actes", p: ["l’homme est entièrement déterminé par sa nature", "Dieu fixe le destin de chacun", "seule la raison définit l’homme"], e: "« L’existentialisme est un humanisme » (1946) : l’homme se fait, il est responsable de ce qu’il devient." }
+    ] },
+    { id: "svt", mat: "svt", nom: "SVT · Enseignement scientifique", questions: [
+      { id: "svt-01", chap: "es-atmo", q: "Aujourd’hui, l’air contient environ…", r: "78 % de diazote et 21 % de dioxygène", p: ["78 % de dioxygène et 21 % de diazote", "50 % de CO₂ et 50 % de dioxygène", "21 % de CO₂ et 78 % de vapeur d’eau"], e: "Le diazote (N₂) domine ; le dioxygène (O₂) fait environ un cinquième de l’air." },
+      { id: "svt-02", chap: "es-atmo", q: "Qui a enrichi l’atmosphère en dioxygène, il y a environ 2,4 milliards d’années ?", r: "Des bactéries photosynthétiques (cyanobactéries)", p: ["Les volcans", "Les premiers animaux", "Les forêts de fougères"], e: "Par la photosynthèse, ces bactéries libèrent du dioxygène depuis au moins 3,5 milliards d’années." },
+      { id: "svt-03", chap: "es-atmo", q: "La couche d’ozone, dans la stratosphère…", r: "absorbe une grande partie des UV du Soleil", p: ["produit le dioxygène de l’air", "retient la chaleur comme une serre", "est formée par les combustions"], e: "L’ozone (O₃) se forme sous l’effet des UV et protège les êtres vivants de ces rayonnements." },
+      { id: "svt-04", chap: "es-climat", q: "Quelle est la différence entre la météo et le climat ?", r: "La météo prévoit le temps des jours à venir ; le climat décrit des moyennes sur au moins 30 ans", p: ["Aucune : ce sont deux mots pour la même chose", "Le climat ne concerne que la température", "La météo étudie le passé, le climat le futur"], e: "Climatologie : tendances à moyen et long terme ; météorologie : prévisions à court terme." },
+      { id: "svt-05", chap: "es-climat", q: "Depuis environ 150 ans, la température moyenne de la Terre a augmenté d’environ…", r: "1 °C", p: ["0,1 °C", "5 °C", "10 °C"], e: "Ce réchauffement vient du forçage radiatif des gaz à effet de serre (CO₂, méthane…) émis par les activités humaines." },
+      { id: "svt-06", chap: "es-climat", q: "Où est stockée la plus grande partie de l’énergie en excès due à l’effet de serre ?", r: "Dans les océans", p: ["Dans l’atmosphère", "Dans les glaciers", "Dans les sols"], e: "Les océans se réchauffent et se dilatent : le niveau de la mer monte." },
+      { id: "svt-07", chap: "es-climat", q: "Pourquoi la fonte des glaces accélère-t-elle le réchauffement ?", r: "Les surfaces sombres qui apparaissent renvoient moins le rayonnement solaire (l’albédo baisse)", p: ["La glace qui fond libère du CO₂", "L’eau douce bloque tous les courants marins", "La glace produisait du froid"], e: "C’est une rétroaction positive : le réchauffement entretient le réchauffement." },
+      { id: "svt-08", chap: "es-biodiv", q: "La méthode capture-marquage-recapture sert à…", r: "estimer l’effectif d’une population", p: ["mesurer la vitesse d’évolution d’une espèce", "dater un fossile", "compter les gènes d’un individu"], e: "On marque des individus, on les relâche, puis on regarde la part d’individus marqués dans une seconde capture." },
+      { id: "svt-09", chap: "es-biodiv", q: "Selon le modèle de Hardy-Weinberg, les fréquences des allèles d’une population restent stables…", r: "si aucune force n’agit (mutation, sélection, migration, dérive) dans une très grande population", p: ["toujours, quelles que soient les conditions", "seulement chez les espèces menacées", "si les individus se reproduisent entre proches"], e: "Dans la réalité, ces forces font varier les fréquences : c’est l’évolution." },
+      { id: "svt-10", chap: "es-biodiv", q: "Dans une petite population isolée, la diversité génétique…", r: "diminue plus vite, à cause de la dérive génétique", p: ["augmente toujours", "ne change jamais", "dépend seulement du climat"], e: "Le hasard des reproductions pèse plus dans un petit effectif : des allèles disparaissent. D’où l’importance de relier les milieux fragmentés." },
+      { id: "svt-11", chap: "es-evol", q: "Pourquoi faut-il changer chaque année le vaccin contre la grippe ?", r: "Le virus évolue vite : le vaccin doit suivre les nouvelles formes", p: ["Le corps détruit le vaccin au bout d’un an", "Le virus devient une bactérie", "Pour éviter que la grippe résiste aux antibiotiques"], e: "Les microbes évoluent rapidement : vaccins et antibiotiques doivent s’adapter." },
+      { id: "svt-12", chap: "es-humain", q: "Quel est le plus proche parent actuel de l’espèce humaine ?", r: "Le chimpanzé", p: ["Le gorille", "L’orang-outan", "Le macaque"], e: "Homo sapiens et le chimpanzé partagent l’ancêtre commun le plus récent parmi les primates actuels." },
+      { id: "svt-13", chap: "es-humain", q: "Néandertal et Homo sapiens…", r: "ont vécu en même temps et se sont parfois métissés", p: ["ne se sont jamais rencontrés", "Néandertal est notre ancêtre direct", "Néandertal n’est pas une espèce humaine"], e: "Beaucoup d’humains actuels portent un peu d’ADN néandertalien : plusieurs espèces humaines ont coexisté." }
+    ] },
+    { id: "esp-1", mat: "espagnol", nom: "Espagnol · Grammaire", questions: [
+      { id: "esp1-01", chap: "esp-gram", q: "Ayer ___ al cine con mis amigos.", r: "fui", p: ["voy", "iré", "fuera"], e: "« Ayer » : action terminée dans le passé → passé simple (pretérito indefinido) : fui." },
+      { id: "esp1-02", chap: "esp-gram", q: "Cuando era pequeño, ___ en Sevilla.", r: "vivía", p: ["vivo", "viviré", "vive"], e: "Description, habitude dans le passé → imparfait : vivía." },
+      { id: "esp1-03", chap: "esp-gram", q: "Ojalá ___ buen tiempo mañana.", r: "haga", p: ["hace", "hará", "hacía"], e: "Après « ojalá » (souhait) → subjonctif présent : haga." },
+      { id: "esp1-04", chap: "esp-gram", q: "Es importante que tú ___ la verdad.", r: "digas", p: ["dices", "decir", "dirás"], e: "« Es importante que » + subjonctif : digas (decir)." },
+      { id: "esp1-05", chap: "esp-gram", q: "Mi hermano ___ médico.", r: "es", p: ["está", "hay", "tiene"], e: "Métier, identité → ser : es médico." },
+      { id: "esp1-06", chap: "esp-gram", q: "La puerta ___ abierta.", r: "está", p: ["es", "hay", "tiene"], e: "État (le résultat d’une action) → estar : está abierta." },
+      { id: "esp1-07", chap: "esp-gram", q: "Este regalo es ___ ti.", r: "para", p: ["por", "a", "de"], e: "Destination, destinataire → para." },
+      { id: "esp1-08", chap: "esp-gram", q: "Gracias ___ tu ayuda.", r: "por", p: ["para", "a", "de"], e: "Cause (merci pour…) → por." },
+      { id: "esp1-09", chap: "esp-gram", q: "A mí me ___ los deportes.", r: "gustan", p: ["gusta", "gusto", "gustas"], e: "Le verbe s’accorde avec ce qui plaît : los deportes → gustan." },
+      { id: "esp1-10", chap: "esp-gram", q: "Si tuviera dinero, ___ un coche.", r: "compraría", p: ["compraré", "compro", "compre"], e: "Si + subjonctif imparfait (tuviera) → conditionnel : compraría." },
+      { id: "esp1-11", chap: "esp-gram", q: "___ dos horas que estudio español.", r: "Hace", p: ["Desde", "Hay", "Durante"], e: "« Cela fait deux heures que » → Hace dos horas que…" },
+      { id: "esp1-12", chap: "esp-gram", q: "Llevo tres años ___ en Madrid.", r: "viviendo", p: ["vivir", "vivido", "vivo"], e: "Llevar + durée + gérondif : « cela fait trois ans que je vis à Madrid »." }
+    ] },
+    { id: "hlp-2", mat: "hlp", nom: "HLP · L’Humanité en question", questions: [
+      { id: "hlp2-01", chap: "hlp-crea", q: "Le surréalisme (André Breton, 1924) veut libérer…", r: "l’imagination et l’inconscient, par exemple par l’écriture automatique", p: ["la raison des règles classiques", "la description objective du réel", "le vers alexandrin"], e: "« Manifeste du surréalisme » (1924) : écrire sans le contrôle de la raison, laisser parler le rêve." },
+      { id: "hlp2-02", chap: "hlp-crea", q: "En exposant un urinoir signé « R. Mutt » (« Fontaine », 1917), Marcel Duchamp pose la question…", r: "de ce qui fait qu’un objet devient une œuvre d’art", p: ["de la beauté du corps humain", "du prix des matériaux", "de la perspective en peinture"], e: "Le « ready-made » : c’est le choix de l’artiste et le lieu d’exposition qui font l’œuvre, pas le travail de la main." },
+      { id: "hlp2-03", chap: "hlp-crea", q: "Pour Walter Benjamin, l’œuvre d’art perd son « aura » à cause…", r: "de sa reproduction technique (photographie, cinéma)", p: ["de la censure", "de la disparition des musées", "de l’art abstrait"], e: "« L’Œuvre d’art à l’époque de sa reproductibilité technique » (1935) : l’original unique perd son caractère sacré." },
+      { id: "hlp2-04", chap: "hlp-crea", q: "Dans « Calligrammes » (1918), Apollinaire…", r: "dispose les mots du poème pour dessiner une image", p: ["revient strictement aux formes de la poésie classique", "écrit des romans en vers", "renonce aux images pour ne garder que des idées"], e: "Une rupture avec la mise en page traditionnelle : le poème devient aussi un dessin." },
+      { id: "hlp2-05", chap: "hlp-violence", q: "Dans « Si c’est un homme » (1947), Primo Levi témoigne…", r: "de sa déportation à Auschwitz et de la déshumanisation du camp", p: ["de la guerre d’Algérie", "des tranchées de la Première Guerre mondiale", "de la révolution russe"], e: "Le témoignage d’un survivant : comment le camp détruit l’humanité de ceux qu’il enferme." },
+      { id: "hlp2-06", chap: "hlp-violence", q: "Hannah Arendt parle de « banalité du mal » à propos d’Eichmann pour dire que…", r: "des crimes immenses peuvent être commis par des hommes ordinaires qui obéissent sans penser", p: ["le mal est rare et toujours monstrueux", "la violence est naturelle chez tous les hommes", "les crimes de guerre sont sans importance"], e: "« Eichmann à Jérusalem » (1963) : Eichmann n’était pas un monstre, mais un fonctionnaire qui ne pensait pas ce qu’il faisait." },
+      { id: "hlp2-07", chap: "hlp-violence", q: "« À l’Ouest, rien de nouveau » (Remarque, 1929) raconte…", r: "la Première Guerre mondiale vue par un jeune soldat allemand", p: ["la Seconde Guerre mondiale vue par un résistant", "la guerre du Vietnam", "la guerre d’Espagne"], e: "Le roman montre une génération broyée par la violence de masse des tranchées." },
+      { id: "hlp2-08", chap: "hlp-violence", q: "Picasso peint « Guernica » (1937) en réaction…", r: "au bombardement d’une ville basque pendant la guerre d’Espagne", p: ["à la Première Guerre mondiale", "à la bombe d’Hiroshima", "à la guerre d’Algérie"], e: "Guernica est bombardée en avril 1937 par l’aviation allemande alliée de Franco : la toile dit l’horreur de la guerre moderne." },
+      { id: "hlp2-09", chap: "hlp-limites", q: "Le transhumanisme veut…", r: "dépasser les limites biologiques de l’être humain grâce aux techniques", p: ["revenir à une vie sans techniques", "protéger les espèces animales", "limiter la croissance de la population"], e: "Allonger la vie, augmenter le corps et l’esprit : un projet qui pose la question de ce qu’est un être humain." },
+      { id: "hlp2-10", chap: "hlp-limites", q: "Pour Hans Jonas (« Le Principe responsabilité », 1979), face au pouvoir de la technique, nous devons…", r: "agir de façon à préserver la possibilité d’une vie humaine future", p: ["faire tout ce qui est techniquement possible", "considérer la technique comme neutre", "ne penser qu’à la liberté des gens d’aujourd’hui"], e: "Notre puissance technique crée une responsabilité nouvelle envers les générations futures." },
+      { id: "hlp2-11", chap: "hlp-limites", q: "« Il faut imaginer Sisyphe heureux » : pour Camus…", r: "l’homme peut trouver un sens dans la révolte lucide face à l’absurde", p: ["le bonheur vient de l’oubli de la mort", "Sisyphe est puni à tort et doit se venger", "il faut obéir aux dieux"], e: "« Le Mythe de Sisyphe » (1942) : la vie n’a pas de sens donné, mais l’homme peut lui en donner un en vivant pleinement." },
+      { id: "hlp2-12", chap: "hlp-limites", q: "Selon Freud, l’humanité a subi trois « blessures narcissiques » : Copernic, Darwin et…", r: "la psychanalyse (l’inconscient)", p: ["Newton", "Pasteur", "Einstein"], e: "La Terre n’est pas le centre de l’univers, l’homme descend d’autres espèces, et il n’est pas maître de son esprit." }
+    ] },
+    { id: "physique", mat: "physique", nom: "Physique · Enseignement scientifique", questions: [
+      { id: "phy-01", chap: "es-futur", q: "Les modèles climatiques reposent sur…", r: "des équations des mécanismes physiques, chimiques et biologiques, calculées par ordinateur", p: ["une seule observation récente", "des sondages d’opinion", "l’étude des marées seulement"], e: "Ils sont testés en les comparant aux observations et aux climats du passé." },
+      { id: "phy-02", chap: "es-futur", q: "D’ici 2100, selon les scénarios, la température moyenne pourrait encore monter de…", r: "1,5 à 5 °C environ", p: ["0 à 0,5 °C", "10 à 15 °C", "20 à 30 °C"], e: "La fourchette dépend surtout de nos émissions futures de gaz à effet de serre." },
+      { id: "phy-03", chap: "es-elec", q: "Un alternateur convertit…", r: "de l’énergie mécanique en énergie électrique", p: ["de l’énergie électrique en lumière", "de l’énergie chimique en chaleur", "de l’énergie lumineuse en énergie électrique"], e: "Il utilise l’induction électromagnétique (Faraday) : un aimant qui tourne près d’une bobine crée un courant." },
+      { id: "phy-04", chap: "es-elec", q: "Une cellule photovoltaïque est faite surtout de…", r: "silicium, un semi-conducteur", p: ["cuivre", "plomb", "uranium"], e: "Le semi-conducteur absorbe la lumière et libère des électrons : c’est un courant." },
+      { id: "phy-05", chap: "es-conv", q: "Pourquoi transporte-t-on l’électricité sous très haute tension ?", r: "Pour réduire les pertes par effet Joule", p: ["Pour qu’elle aille plus vite", "Pour qu’elle soit moins dangereuse", "Parce que les centrales ne savent pas produire de basse tension"], e: "À puissance égale, une tension plus haute fait passer moins de courant : les câbles chauffent moins." },
+      { id: "phy-06", chap: "es-conv", q: "Le rendement d’un convertisseur, c’est…", r: "l’énergie utile obtenue divisée par l’énergie reçue", p: ["l’énergie reçue moins l’énergie utile", "la puissance multipliée par le temps", "le prix de l’électricité produite"], e: "Le rendement est toujours inférieur à 1 : une partie de l’énergie est perdue, souvent en chaleur." },
+      { id: "phy-07", chap: "es-conv", q: "Deux convertisseurs à la suite ont des rendements de 0,9 et 0,5. Le rendement global vaut…", r: "0,45", p: ["1,4", "0,7", "0,4"], e: "On multiplie les rendements : 0,9 × 0,5 = 0,45." },
+      { id: "phy-08", chap: "es-choix", q: "Le charbon, le pétrole et le gaz ne sont pas renouvelables car…", r: "ils se forment en millions d’années, bien plus lentement qu’on ne les consomme", p: ["ils ne contiennent pas de carbone", "ils sont fabriqués dans les centrales", "ils sont interdits en Europe"], e: "Ce sont des stocks, alors que le Soleil, le vent ou les marées sont des flux." },
+      { id: "phy-09", chap: "es-choix", q: "L’empreinte carbone d’une personne mesure…", r: "les gaz à effet de serre émis par ses activités, en équivalent CO₂", p: ["la quantité de charbon qu’elle achète", "le carbone contenu dans son corps", "l’énergie qu’elle produit"], e: "Transports, logement, alimentation, achats : tout compte, converti en équivalent CO₂." },
+      { id: "phy-10", chap: "es-demo", q: "Dans le modèle de Malthus, une population…", r: "croît de façon exponentielle : elle est multipliée par le même nombre chaque année", p: ["augmente du même nombre chaque année", "reste toujours constante", "diminue toujours"], e: "Variation relative constante → modèle exponentiel (suite géométrique). Réaliste à court terme seulement." },
+      { id: "phy-11", chap: "es-demo", q: "Une population qui augmente de 7 % par an double en environ…", r: "10 ans", p: ["7 ans", "50 ans", "100 ans"], e: "Règle pratique : temps de doublement ≈ 70 ÷ taux en % = 70 ÷ 7 = 10 ans." },
+      { id: "phy-12", chap: "es-ia", q: "L’apprentissage automatique (machine learning), c’est…", r: "un programme qui s’améliore à partir d’exemples, sans qu’on écrive toutes les règles", p: ["apprendre à un humain à programmer", "copier un cerveau humain neurone par neurone", "écrire à la main toutes les règles du programme"], e: "L’IA est passée de règles écrites à la main (approche symbolique) à l’apprentissage sur des données." },
+      { id: "phy-13", chap: "es-ia", q: "Quel est un vrai risque de l’intelligence artificielle ?", r: "Reproduire les biais présents dans ses données d’apprentissage", p: ["Elle ne fait jamais d’erreur", "Elle comprend le sens des mots comme un humain", "Elle ne peut fonctionner qu’avec des règles écrites à la main"], e: "Des données biaisées donnent des décisions biaisées ; une corrélation n’est pas une cause." }
+    ] },
+    { id: "esp-2", mat: "espagnol", nom: "Espagnol · Vocabulaire et culture", questions: [
+      { id: "esp2-01", chap: "esp-memoire", q: "La Guerra Civil española tuvo lugar…", r: "de 1936 a 1939", p: ["de 1914 a 1918", "de 1939 a 1945", "de 1975 a 1982"], e: "Elle se termine par la victoire de Franco, au pouvoir jusqu’à sa mort en 1975." },
+      { id: "esp2-02", chap: "esp-memoire", q: "Después de la muerte de Franco (1975), España vive…", r: "la Transición hacia la democracia", p: ["una nueva guerra civil", "la independencia de Cataluña", "el regreso de la monarquía absoluta"], e: "La Constitution de 1978 fait de l’Espagne une monarchie parlementaire démocratique." },
+      { id: "esp2-03", chap: "esp-metissage", q: "El « mestizaje » es…", r: "la mezcla de pueblos y culturas (indígenas, europeos, africanos) en América", p: ["la conquista de Granada", "la lengua de los gitanos", "un baile tradicional de Andalucía"], e: "C’est l’axe « La richesse des métissages dans le monde hispanique », obligatoire en terminale." },
+      { id: "esp2-04", chap: "esp-metissage", q: "En México, el Día de Muertos se celebra…", r: "a principios de noviembre", p: ["el 25 de diciembre", "en Semana Santa", "el 12 de octubre"], e: "Les 1er et 2 novembre : une fête qui mêle traditions indigènes et catholiques." },
+      { id: "esp2-05", chap: "esp-metissage", q: "Frida Kahlo era una pintora…", r: "mexicana", p: ["española", "argentina", "cubana"], e: "Ses autoportraits mêlent culture populaire mexicaine et souffrance personnelle." },
+      { id: "esp2-06", chap: "esp-fictions", q: "El « realismo mágico » de Gabriel García Márquez (« Cien años de soledad »)…", r: "mezcla lo real y lo maravilloso como si fuera normal", p: ["describe solo hechos históricos exactos", "es poesía en verso", "cuenta historias de ciencia ficción en el espacio"], e: "À Macondo, le surnaturel est raconté comme un fait ordinaire." },
+      { id: "esp2-07", chap: "esp-fictions", q: "« Don Quijote de la Mancha » lo escribió…", r: "Miguel de Cervantes", p: ["Federico García Lorca", "Pablo Neruda", "Gabriel García Márquez"], e: "Publié en 1605 et 1615 : un hidalgo qui confond les romans de chevalerie et la réalité." },
+      { id: "esp2-08", chap: "esp-societe", q: "« La vivienda » veut dire…", r: "le logement", p: ["la vie", "la ville", "le vivant"], e: "Vocabulaire de l’espace privé : la vivienda, el piso, el alquiler (le loyer)." },
+      { id: "esp2-09", chap: "esp-societe", q: "« El paro » veut dire…", r: "le chômage", p: ["le travail", "la retraite", "la grève"], e: "Estar en paro : être au chômage. La grève se dit « la huelga »." },
+      { id: "esp2-10", chap: "esp-societe", q: "« Un bulo » veut dire…", r: "une fausse information", p: ["un bulletin de vote", "un buzz positif", "un blog"], e: "Vocabulaire des mondes virtuels : un bulo, las noticias falsas, las redes sociales." },
+      { id: "esp2-11", chap: "esp-societe", q: "« Una manifestación » veut dire…", r: "une manifestation dans la rue", p: ["un spectacle", "une exposition", "une fête de village"], e: "Citoyenneté : manifestarse, votar, las elecciones, el ciudadano." },
+      { id: "esp2-12", chap: "esp-societe", q: "¿En cuántos países es el español lengua oficial?", r: "En unos veinte", p: ["En cinco", "En cincuenta", "En cien"], e: "Une vingtaine de pays, de l’Espagne à l’Amérique latine et à la Guinée équatoriale." }
+    ] }
+  ]
+};
+
+/* ============================================================
+   TEST D’ENTRÉE (module du moteur, chargé par les profils qui le listent dans « ajouts »)
+   Pour les matières qui arrivent dans le carnet : une partie par soir (une douzaine de
+   questions, environ 8 min), dans le sprint du test, imposé, juste après la mission
+   (à partir du 18 déc. 2026 : RYTHME_COURT.paliers et planSprints). « Pas encore vu en
+   cours » ne compte ni comme une erreur ni comme un « pas compris ? ». Chaque réponse est
+   gardée dans progres (diag.<id>) : le test reprend là où il s’est arrêté, et Progrès montre,
+   chapitre par chapitre, ce qui est su, raté ou pas encore vu.
+   La banque (BANQUE_TEST) vient du profil.
+   ============================================================ */
+const banqueTest = () => (typeof BANQUE_TEST !== "undefined" ? BANQUE_TEST : null);
+const reponseTest = (x) => S.progres.get("diag." + x.id) || null;
+const casTest = (r) => (r.rep === "ok" ? "ok" : r.rep === "ko" ? "ko" : "pasvu");
+
+function etatPartieTest(p) {
+  const e = { total: p.questions.length, faites: 0, ok: 0, ko: 0, pasvu: 0, finieLe: null };
+  for (const x of p.questions) {
+    const r = reponseTest(x);
+    if (!r) continue;
+    e.faites++; e[casTest(r)]++;
+    if (typeof r.last === "string" && (!e.finieLe || r.last > e.finieLe)) e.finieLe = r.last;
+  }
+  e.finie = e.faites >= e.total;
+  if (!e.finie) e.finieLe = null; // une partie finie l’est le jour de sa dernière réponse
+  return e;
+}
+// la partie du soir : celle qui est commencée, sinon la suivante ; une seule partie nouvelle par soir
+function partieDuSoirTest(d) {
+  d = d || todayKey();
+  const B = banqueTest();
+  if (!B) return null;
+  const etats = B.parties.map((p) => [p, etatPartieTest(p)]);
+  const enCours = etats.find(([, e]) => e.faites && !e.finie);
+  if (enCours) return enCours[0];
+  if (etats.some(([, e]) => e.finieLe === d)) return null;
+  const suivante = etats.find(([, e]) => !e.finie);
+  return suivante ? suivante[0] : null;
+}
+function repondreTest(x, partie, rep, choix) {
+  Store.ecrire("progres", "diag." + x.id, { diag: true, partie: partie.id, chap: x.chap, mat: partie.mat, rep, choix: choix == null ? null : String(choix).slice(0, 200), last: todayKey() });
+}
+
+// L’activité : les questions pas encore répondues de la partie, une à une ; à la fin, ctx.fini(résultat)
+function actTest(zone, p, ctx) {
+  const B = banqueTest();
+  const partie = B && (typeof p.partie === "string" ? B.parties.find((x) => x.id === p.partie) : p.partie);
+  if (!partie) { vider(zone).append(h("p", null, "Le test d’entrée est fini.")); return; }
+  const file = partie.questions.filter((x) => !reponseTest(x));
+  const total = partie.questions.length, avant = total - file.length;
+  const compte = { ok: 0, ko: 0, pasvu: 0 };
+  let i = 0;
+  const finir = () => {
+    // le résumé parle de toute la partie (même commencée un autre jour) ; n et ok, de ce passage
+    const e = etatPartieTest(partie), vues = e.ok + e.ko;
+    const pasVues = e.pasvu ? `, ${pluriel(e.pasvu, "pas encore vue", "pas encore vues")}` : "";
+    // une partie finie compte au moins une minute, même faite très vite : son passage reste dans l’historique
+    const minutes = Math.max(1, ctx.chrono ? ctx.chrono.minutes() : 1);
+    ctx.fini({ type: "test", mat: partie.mat, n: compte.ok + compte.ko, ok: compte.ok, minutes, resume: `Test d’entrée · ${partie.nom} : ${e.ok} sur ${vues} juste${e.ok > 1 ? "s" : ""}${pasVues}` });
+  };
+  const poser = () => {
+    if (i >= file.length) return finir();
+    const x = file[i], ch = B.chapitres[x.chap];
+    const choix = melanger([x.r, ...x.p]);
+    const liste = h("div", { class: "qcm", role: "group", "aria-label": "Propositions" });
+    const pasVu = h("button", { class: "btn fantome test-pasvu", type: "button" }, "Pas encore vu en cours");
+    const retour = h("div", { class: "test-retour", role: "status" });
+    const suite = h("div", { class: "rangee" });
+    const repondre = (rep, k) => {
+      liste.querySelectorAll("button").forEach((b, j) => { b.disabled = true; if (rep !== "pasvu" && choix[j] === x.r) b.classList.add("bon"); });
+      pasVu.disabled = true;
+      if (rep === "ko") liste.children[k].classList.add("mauvais");
+      compte[rep]++;
+      repondreTest(x, partie, rep, k == null ? null : choix[k]);
+      retour.append(rep === "ok" ? h("p", null, h("strong", null, "Juste. "), x.e)
+        : rep === "ko" ? h("p", null, h("strong", null, `La réponse : ${x.r}. `), x.e)
+          : h("p", null, h("strong", null, "Noté : pas encore vu. "), "Ça ne compte pas comme une erreur."));
+      const btn = h("button", { class: "btn grand primaire", type: "button", onclick: () => { i++; poser(); } }, i + 1 >= file.length ? "Voir mon résultat" : "Question suivante");
+      suite.append(btn);
+      btn.focus();
+    };
+    choix.forEach((txt, k) => liste.append(h("button", { type: "button", onclick: () => repondre(txt === x.r ? "ok" : "ko", k) }, txt)));
+    pasVu.addEventListener("click", () => repondre("pasvu", null));
+    vider(zone).append(
+      i === 0 ? h("p", { class: "petit test-consigne" }, "Réponds sans chercher : on veut savoir ce que tu sais déjà. « Pas encore vu en cours » ne compte pas comme une erreur.") : null,
+      h("p", { class: "petit" }, `Question ${avant + i + 1} sur ${total}`),
+      h("div", { class: "flash test-flash" }, h("div", { class: "puces" }, h("span", { class: "puce" }, B.matieres[partie.mat] || partie.mat), ch ? h("span", { class: "puce" }, ch.nom) : null), h("div", { class: "q" }, x.q)),
+      liste, pasVu, retour, suite);
+  };
+  poser();
+}
+
+// Le sprint du test, juste après la mission (plan du soir) : la partie du soir, ou null s’il n’y a rien à tester
+function sprintTest(d) {
+  const p = partieDuSoirTest(d);
+  if (!p) return null;
+  const B = banqueTest(), e = etatPartieTest(p);
+  const rang = `${B.parties.indexOf(p) + 1} sur ${B.parties.length}`, reste = pluriel(e.total - e.faites, "question");
+  // titre du sprint (plan, en-tête) et titre de l’activité dans le sprint, pour ne pas répéter le même texte
+  return { partie: p.id, titre: `Test d’entrée · ${p.nom}`, detail: `partie ${rang}, ${reste} · imposé`, activite: `Partie ${rang} · ${reste}` };
+}
+
+// Dans Progrès : par matière, chapitre par chapitre, ce qui est su, raté, pas encore vu
+function carteResultatsTest() {
+  const B = banqueTest();
+  if (!B) return null;
+  const parChap = new Map();
+  let reponses = 0;
+  for (const p of B.parties) for (const x of p.questions) {
+    const c = parChap.get(x.chap) || { ok: 0, ko: 0, pasvu: 0 };
+    const r = reponseTest(x);
+    if (r) { c[casTest(r)]++; reponses++; }
+    parChap.set(x.chap, c);
+  }
+  if (!reponses) return null;
+  const finies = B.parties.filter((p) => etatPartieTest(p).finie).length;
+  const ligne = (nom, v) => {
+    const n = v.ok + v.ko + v.pasvu, w = (k) => `width:${(100 * k) / n}%`;
+    const details = `${v.ok} su${v.ok > 1 ? "s" : ""}, ${v.ko} raté${v.ko > 1 ? "s" : ""}, ${v.pasvu} pas encore vu${v.pasvu > 1 ? "s" : ""}`;
+    return h("div", { class: "test-ligne" },
+      h("span", { class: "test-nom" }, nom),
+      h("span", { class: "test-barre", role: "img", "aria-label": details, title: details },
+        v.ok ? h("i", { class: "su", style: w(v.ok) }) : null, v.ko ? h("i", { class: "rate", style: w(v.ko) }) : null, v.pasvu ? h("i", { class: "pasvu", style: w(v.pasvu) }) : null),
+      h("span", { class: "test-chiffre" }, v.ok + v.ko ? `${v.ok}/${v.ok + v.ko}` : "pas vu"));
+  };
+  const blocs = Object.entries(B.matieres).map(([mat, nom]) => {
+    const lignes = Object.entries(B.chapitres).filter(([, c]) => c.mat === mat)
+      .map(([id, c]) => { const v = parChap.get(id); return v && v.ok + v.ko + v.pasvu ? ligne(c.nom, v) : null; }).filter(Boolean);
+    return lignes.length ? h("div", { class: "test-mat" }, h("h3", null, nom), ...lignes) : null;
+  }).filter(Boolean);
+  return h("section", { class: "carte", id: "test-entree", "aria-labelledby": "titre-test-res" },
+    h("div", { class: "carte-titre" }, h("h2", { id: "titre-test-res" }, "Test d’entrée : où il en est"), h("span", { class: "petit" }, `${finies} partie${finies > 1 ? "s" : ""} sur ${B.parties.length}`)),
+    h("p", { class: "sous" }, "Vert : su. Rouge : raté. Gris : pas encore vu en cours. À droite : bonnes réponses sur les questions déjà vues."),
+    ...blocs);
+}
+
+ACTIVITES.test = actTest; TITRES_ACT.test = "Test d’entrée";
+Object.assign(CROCHETS, { sprintTest, carteProgres: carteResultatsTest });
+if (navigator.webdriver) window.__testEntree = { banqueTest, etatPartieTest, partieDuSoirTest, sprintTest, carteResultatsTest };
+
+/* ============================================================
    PLUS : réglages, épreuves, grand oral, dates, à propos
    ============================================================ */
 function vuePlus() {
@@ -6053,7 +6361,7 @@ function vuePlus() {
 
   out.push(h("section", { class: "carte", "aria-labelledby": "t-methode" }, h("h2", { id: "t-methode", class: "h2" }, "Comment ça marche"),
     h("ol", { class: "plan" },
-      [["soir", "Un rendez-vous fixe", `Chaque soir, ${RYTHME_COURT.travail} minutes de travail en sprints de ${RYTHME_COURT.bloc} minutes, avec ${RYTHME_COURT.pause} minutes de pause entre deux : la pause n’est jamais loin. La séance commence par la mission du soir, imposée. La série compte les soirs où tous les sprints et la mission sont faits.`],
+      [["soir", "Un rendez-vous fixe", `Chaque soir, ${travailLe()} minutes de travail en sprints de ${RYTHME_COURT.bloc} minutes, avec ${RYTHME_COURT.pause} minutes de pause entre deux : la pause n’est jamais loin. La séance commence par la mission du soir, imposée.${CROCHETS.sprintTest && travailLe() > RYTHME_COURT.travail ? " Juste après vient le test du soir, imposé lui aussi, et elle finit par tes points faibles." : ""} La série compte les soirs où tous les sprints et la mission sont faits.`],
        ["calendrier", "Ta route vers le bac", "Trois phases jusqu’en juin : les bases (déc.–janv.), on rédige (févr.–mars), conditions du bac (avril–juin). Ton niveau par chapitre se calcule sur tes réponses : une question est sûre après 3 réussites d’affilée."],
        ["chrono", "Le sprint va jusqu’au bout", `Quand une activité est finie avant la fin du sprint, la suivante démarre : cartes, quiz à pièges, explique-le, révision d’un autre chapitre. Les pauses trop longues sont notées.`],
        ["coche", "Après une erreur, on comprend", "Plus de « je ne sais pas » : tu tentes toujours. Après une erreur, tu dis si tu as compris ; si oui, la question revient à la fin pour vérifier ; si non, tu dis ce qui bloque et l’appli t’explique."],
@@ -6095,7 +6403,7 @@ function formProfil() {
 function formRythme() {
   ouvrirFeuille({ titre: "Séance du soir", construire: (f) => {
     f.corps.append(
-      h("p", null, `Chaque soir : ${RYTHME_COURT.travail} minutes de travail, en ${pluriel(nbBlocsDuJour(), "sprint")} (${RYTHME_COURT.bloc} minutes, le dernier un peu plus court), avec ${RYTHME_COURT.pause} minutes de pause entre deux. ${fmtMin(dureeSeance(nbBlocsDuJour()))} en tout.`),
+      h("p", null, `Chaque soir : ${travailLe()} minutes de travail, en ${pluriel(nbBlocsDuJour(), "sprint")} (${RYTHME_COURT.bloc} minutes, le dernier un peu plus court), avec ${RYTHME_COURT.pause} minutes de pause entre deux. ${fmtMin(dureeSeance(nbBlocsDuJour()))} en tout.`),
       h("p", { class: "sous" }, "Des sprints courts : la pause n’est jamais loin, ce qui aide à ne pas lâcher en cours de route."),
       h("button", { class: "btn grand primaire", type: "button", onclick: () => f.fermer(true) }, "Compris"));
   } });
@@ -6141,7 +6449,7 @@ rendre();
 Store.init();
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
 // Accès réservé aux tests automatisés (navigateur piloté) : rien n’est exposé sur un vrai téléphone
-if (navigator.webdriver) window.__carnet = { questionsDuChap, choisirQuestions, ouvrirChapitre, ouvrirActivite, Store, S, missionDuJour, programmeSemaine, missionsAttendues, prochaineMissionN, planSeance, jourValide, questionsRatees, choisirContenu, cocoGagner, etatCoco, voyageDuSoir, grainesDuJour, cocoTriste, maitriseDe, scoreChapitre, couverture, phaseDu, classementChapitres, cartesDuChap, bilanSemaine, noterAcquis, tendanceProportion, DOCUMENTS, TEXTES_PHILO, RECRE };
+if (navigator.webdriver) window.__carnet = { questionsDuChap, choisirQuestions, ouvrirChapitre, ouvrirActivite, Store, S, missionDuJour, programmeSemaine, missionsAttendues, prochaineMissionN, planSeance, jourValide, nbBlocsDuJour, travailLe, objectifDuJour, questionsRatees, choisirContenu, cocoGagner, etatCoco, voyageDuSoir, grainesDuJour, cocoTriste, maitriseDe, scoreChapitre, couverture, phaseDu, classementChapitres, cartesDuChap, bilanSemaine, noterAcquis, tendanceProportion, DOCUMENTS, TEXTES_PHILO, RECRE };
 
 })();
 </script>
