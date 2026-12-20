@@ -651,6 +651,20 @@ table.tab td.n { text-align: right; font-variant-numeric: tabular-nums; }
 .pause-zone .coco-bulle { text-align: left; }
 .coco-gain { margin: 0; font-size: 14px; font-weight: 700; color: var(--vert); text-align: center; }
 
+/* ---------- Test d’entrée (profils qui chargent diagnostic.js) ---------- */
+.flash.test-flash { min-height: 0; }
+.test-pasvu { width: 100%; margin-top: 8px; }
+.test-retour p { margin: 10px 0 0; }
+.test-mat h3 { font-size: var(--t-s); font-weight: 700; margin: 14px 0 4px; }
+.test-ligne { display: grid; grid-template-columns: minmax(0, 1fr) minmax(70px, 36%) 4.4em; gap: 10px; align-items: center; padding: 5px 0; font-size: var(--t-s); }
+.test-barre { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--ligne); }
+.test-barre i { display: block; height: 100%; }
+.test-barre .su { background: var(--vert); }
+.test-barre .rate { background: var(--rouge); }
+.test-barre .pasvu { background: var(--encre-3); opacity: .45; }
+.test-chiffre { text-align: right; font-variant-numeric: tabular-nums; color: var(--encre-2); font-size: var(--t-xs); }
+@media (max-width: 420px) { .test-ligne { grid-template-columns: minmax(0, 1fr) 4.4em; } .test-barre { grid-column: 1 / -1; grid-row: 2; } }
+
 /* Profil BTS : couleurs des matières et écrans propres au profil */
 :root { --s-sfd: #eb6834; --s-cejm: #2a78d6; --s-anglais: #1baf7a; --s-cge: #8a5cd0; }
 @media (prefers-color-scheme: dark) {
@@ -1984,6 +1998,8 @@ const DEFAUTS = {
   cible: null,             // moyenne visée au BTS
   accueil: null            // réponses du premier lancement
 };
+// points d’accroche des modules qu’un profil ajoute (test d’entrée…) : vides par défaut, rien ne change sans eux
+const CROCHETS = {};
 const COLLECTIONS = ["sessions", "jours", "notes", "erreurs", "cartes", "progres", "chapitres", "exercices"];
 const S = {
   config: structuredClone(DEFAUTS),
@@ -2576,9 +2592,18 @@ const EPREUVES_DATEES = DATES_CLES.filter((x) => x.type === "bac" && x.mat)
 const epreuveSuivante = (d) => EPREUVES_DATEES.find((e) => e.fin >= (d || todayKey())) || null;
 // le programme de missions s’arrête le jour de la première épreuve : pendant et après, plus de mission, donc jamais de retard
 const finProgramme = () => (EPREUVES_DATEES[0] || {}).date || "9999-12-31";
+// Les sprints exigés le soir d. Un soir de palier fait en entier avec une page d’avant le palier (appli restée ouverte :
+// toutes ses séances ont enregistré l’objectif de base) garde les sprints que cette page proposait : ce soir-là n’est pas raté.
+function blocsRequisLe(d) {
+  const nb = nbBlocsDuJour(d);
+  if (!enRythmeCourt(d) || !palierLe(d)) return nb;
+  let vues = 0, ancienne = true;
+  for (const s of S.sessions.values()) if (s.date === d && s.blocs && !s.blocs.bonus) { vues++; if (!(Number(s.objectif) <= RYTHME_COURT.travail)) ancienne = false; }
+  return vues && ancienne ? Math.ceil(RYTHME_COURT.travail / RYTHME_COURT.bloc) : nb;
+}
 function jourValide(d, mpj) {
   if (d < debutBlocs() && !enRythmeCourt(d)) return ((mpj || minutesParJour()).get(d) || 0) >= objectifDuJour(d);
-  if (blocsFaitsDuJour(d) < nbBlocsDuJour(d)) return false;
+  if (blocsFaitsDuJour(d) < blocsRequisLe(d)) return false;
   return d < debutProgramme() || d >= finProgramme() || estDimanche(d) || !!missionFaiteLe(d);
 }
 /* Les soirs prévus : ceux où l’élève s’est engagée à travailler. Par défaut, tous les soirs.
@@ -2771,12 +2796,24 @@ const DUREE_BLOC = 25, DUREE_PAUSE = 5;
 const RYTHME_COURT = { depuis: "2026-12-01", get bloc() { return clamp(Number(S.config.sprint) || 10, 8, 15); }, pause: 3, get travail() { return clamp(dureeAdaptee() ?? (Number(S.config.travail) || 45), 10, 90); } };
 // après le quiz d’adaptation : la durée choisie, +5 min par semaine complète (src/adaptation.js)
 const enRythmeCourt = (d) => (d || todayKey()) >= RYTHME_COURT.depuis;
-const dureeBlocK = (k, d) => (enRythmeCourt(d) ? Math.max(1, Math.min(RYTHME_COURT.bloc, RYTHME_COURT.travail - RYTHME_COURT.bloc * k)) : DUREE_BLOC);
+// le palier daté en cours le soir d (null avant le premier, et pour les profils sans palier)
+const palierLe = (d) => { d = d || todayKey(); let p = null; for (const x of RYTHME_COURT.paliers || []) if (d >= x.depuis) p = x; return p; };
+// le travail du soir d (minutes) : celui du dernier palier commencé, sinon celui du rythme ; les soirs d’avant gardent le leur
+const travailLe = (d) => { const p = palierLe(d); return p ? p.travail : RYTHME_COURT.travail; };
+// tant qu’aucun soir du palier en cours n’est validé, Coco annonce la séance plus longue
+function annoncePalier(d) {
+  d = d || todayKey();
+  const p = palierLe(d);
+  if (!p) return false;
+  for (let k = p.depuis; k < d; k = addDays(k, 1)) if (jourValide(k)) return false;
+  return !jourValide(d);
+}
+const dureeBlocK = (k, d) => (enRythmeCourt(d) ? Math.max(1, Math.min(RYTHME_COURT.bloc, travailLe(d) - RYTHME_COURT.bloc * k)) : DUREE_BLOC);
 const dureePauseDuJour = (d) => (enRythmeCourt(d) ? RYTHME_COURT.pause : DUREE_PAUSE);
 const dureeDesBlocs = (blocs, d) => blocs.reduce((a, b) => a + (b.duree || DUREE_BLOC), 0) + Math.max(0, blocs.length - 1) * dureePauseDuJour(d);
 const debutBlocs = () => (S.config.rythme || {}).debut || todayKey();
 function nbBlocsDuJour(d) {
-  if (enRythmeCourt(d)) return Math.ceil(RYTHME_COURT.travail / RYTHME_COURT.bloc);
+  if (enRythmeCourt(d)) return Math.ceil(travailLe(d) / RYTHME_COURT.bloc);
   const mode = (S.config.rythme || {}).mode;
   if ([2, 3, 4].includes(mode)) return mode;
   const j = daysBetween(debutBlocs(), d || todayKey());
@@ -2793,7 +2830,7 @@ const dureeSeance = (nb, d) => {
   return Array.from({ length: nb }, (_, k) => dureeBlocK(total - nb + k, d)).reduce((a, b) => a + b, 0) + Math.max(0, nb - 1) * RYTHME_COURT.pause;
 };
 // avant le passage aux blocs, chaque jour garde l’ancien objectif en minutes
-const objectifDuJour = (d) => { d = d || todayKey(); return enRythmeCourt(d) ? RYTHME_COURT.travail : d < debutBlocs() ? S.config.objectif : nbBlocsDuJour(d) * DUREE_BLOC; };
+const objectifDuJour = (d) => { d = d || todayKey(); return enRythmeCourt(d) ? travailLe(d) : d < debutBlocs() ? S.config.objectif : nbBlocsDuJour(d) * DUREE_BLOC; };
 const libelleBlocs = (nb, d) => (enRythmeCourt(d) ? `${pluriel(nb, "sprint")} de ${RYTHME_COURT.bloc} min` : `${pluriel(nb, "bloc")} de ${DUREE_BLOC} min`);
 // « sprint » pour les séances courtes (8 min), « bloc » pour l’ancien rythme de 25 min
 const motDuJour = (d) => (enRythmeCourt(d) ? "sprint" : "bloc");
@@ -2838,7 +2875,9 @@ const ROLES_BLOC = {
   quiz: { nom: "Quiz à pièges", court: "Quiz", detail: "questions à pièges du chapitre" },
   explique: { nom: "Explique-le", court: "Explique", detail: "explique les notions avec tes mots" },
   entrainer2: { nom: "Erreurs et quiz", court: "Erreurs", detail: "tes erreurs, puis un quiz d’un autre chapitre" },
-  philo2: { nom: "Explique-le et repères", court: "Philo", detail: "explique une notion, puis quiz sur les repères" }
+  philo2: { nom: "Explique-le et repères", court: "Philo", detail: "explique une notion, puis quiz sur les repères" },
+  test: { nom: "Test du soir", court: "Test", detail: "imposé : il mesure ce que tu sais vraiment" },
+  faibles: { nom: "Points faibles", court: "Faibles", detail: "tes questions ratées, puis tes erreurs à relire" }
 };
 /* Le plan du soir : la mission imposée d’abord, puis le chapitre le plus prioritaire (points faibles,
    prochain DS, matières à gros coefficient), un deuxième chapitre d’une autre matière, et les erreurs.
@@ -2977,6 +3016,8 @@ function expliquerSelon(x, raison, texte, donnee) {
     if (deSesMots.length) out.push(blocCartes("Dans ce que tu as écrit, je reconnais", deSesMots));
     out.push(donnee ? contrasteReponses(x, donnee) : etapesExplication(x), h("p", { class: "petit" }, "Ta question est gardée dans ton carnet d’erreurs : tu la reliras dans une prochaine séance."));
   }
+  // carnet de BTS : après un « pas compris », la mini-leçon de la notion, sur place (src/lecons.js)
+  { const L = leconPour(x.chap, x.q, [x.q, x.e, x.r].join(" ")); if (L) out.push(boutonLeconSurPlace(L)); }
   return out;
 }
 
@@ -3097,7 +3138,7 @@ function actQuiz(zone, p, ctx) {
     return { x, ecrit: false, choix, bonne: choix.indexOf(String(x.r)) };
   };
   const lancer = () => {
-    const qs = p.ratees ? questionsRatees() : choisirQuestions(ch.id);
+    const qs = p.ratees ? questionsRatees(typeof p.ratees === "number" ? p.ratees : undefined) : choisirQuestions(ch.id);
     if (!qs.length) {
       vider(zone).append(h("div", { class: "vide" }, icone("quiz"), h("b", null, "Pas encore de questions pour ce chapitre."), h("p", { class: "sous" }, "Ajoute des cartes au chapitre : elles serviront de questions.")),
         h("button", { class: "btn grand primaire", type: "button", onclick: () => ctx.fini({ type: "quiz", chap: ch.id, n: 0, ok: 0, resume: "Quiz : aucune question" }) }, ctx.libelleSuite || "Terminer"));
@@ -3674,7 +3715,7 @@ function ouvrirActivite(type, params) {
 }
 // une activité libre compte dans les minutes, mais ne valide pas la soirée : seule la séance (sprints + mission) le fait
 function afficherFin(zone, minutes, resume, fermer) {
-  const auj = todayKey(), nb = nbBlocsDuJour(auj), faits = Math.min(blocsFaitsDuJour(auj), nb), mot = motDuJour(auj);
+  const auj = todayKey(), nb = blocsRequisLe(auj), faits = Math.min(blocsFaitsDuJour(auj), nb), mot = motDuJour(auj);
   vider(zone).append(
     h("div", { class: "tampon-zone" },
       h("div", { class: "tampon bleu" }, `+${fmtMin(minutes)}`),
@@ -4182,7 +4223,8 @@ Réponds uniquement avec un objet JSON valide : {"note":12,"points_forts":["..."
     };
     const champs = doc.champs.map((c) => {
       const inp = h("input", { type: "text", inputmode: "decimal", autocomplete: "off", id: "c-" + c.id, value: R[c.id] || "", oninput: (e) => { R[c.id] = e.target.value; noterJourChamp(c.id); sauver(); } });
-      return { c, inp, el: h("label", { class: "champ", for: "c-" + c.id }, h("b", null, c.label), inp) };
+      // le bouton +/− : le clavier numérique de l’iPhone n’a pas de signe moins (FRNG, BFR négatifs)
+      return { c, inp, el: h("label", { class: "champ", for: "c-" + c.id }, h("b", null, c.label), avecSigne(inp)) };
     });
     const verifier = h("button", { class: "btn grand primaire", type: "button", onclick: () => {
       const vide = champs.find((x) => lireNombre(R[x.c.id]) == null);
@@ -4653,6 +4695,11 @@ function activiteDeBloc(entree, etat) {
   if (type === "dues") return !etat.duesFait && cartesDues().length ? { type: "cartes", mode: "dues", titre: "Échauffement : cartes à revoir", dues: true } : null;
   if (type === "erreurs") return erreursNonRelues().length ? { type: "erreurs", titre: "Relire tes erreurs" } : null;
   if (type === "mission") { const M = missionDuJour(etat.date); return M && !M.faite ? { type: "mission", date: etat.date, titre: `Mission · ${titreMission(M)}` } : null; }
+  // le sprint du test (profils qui chargent le test) : la partie du soir, ou rien s’il n’y a rien à tester
+  if (type === "test") { const t = CROCHETS.sprintTest ? CROCHETS.sprintTest(etat.date) : null; return t ? { type: "test", partie: t.partie, titre: t.activite || t.titre } : null; }
+  // le sprint des points faibles : 5 questions ratées la dernière fois, toutes matières, pour laisser du temps aux erreurs à relire
+  // (le quiz a besoin d’un chapitre : celui de la première)
+  if (type === "ratees") { const r = questionsRatees(5); return r.length ? { type: "quiz", chap: r[0].chap, ratees: 5, direct: true, titre: "Tes questions ratées" } : null; }
   if (!CHAP[chap]) return null;
   const nom = CHAP[chap].court;
   if (type === "cartes") return paquetChapitre(chap).length ? { type: "cartes", mode: "chap", chap, titre: `Apprendre avec les cartes · ${nom}` } : null;
@@ -4667,7 +4714,7 @@ function lancerSoiree(opts) {
   if (S.lectureSeule) { toast("Lecture seule : tu ne peux pas lancer de séance avec ce compte."); return; }
   let etat = opts.reprise || null;
   if (!etat) {
-    const nb = nbBlocsDuJour();
+    const nb = blocsRequisLe(todayKey());
     const faits = blocsFaitsDuJour(todayKey());
     const bonus = !!opts.bonus || faits >= nb;
     const plan = planSeance(bonus ? 1 : nb, { bonus });
@@ -4869,7 +4916,8 @@ function lancerSoiree(opts) {
       const d = seq.length ? activiteDeBloc(seq[etat.kRempl++ % seq.length], etat) : null;
       if (d && !(etat.derniere && etat.derniere.type === d.type && etat.derniere.chap === (d.chap || null))) return d;
     }
-    return { type: "quiz", chap: b.chap, direct: true, titre: `Quiz à pièges · ${CHAP[b.chap].court}` };
+    const c = CHAP[b.chap] ? b.chap : chaps[0]; // les sprints sans chapitre (test, points faibles) : le premier de leurs révisions
+    return { type: "quiz", chap: c, direct: true, titre: `Quiz à pièges · ${CHAP[c].court}` };
   }
   function activiteSuivante(res) {
     if (res) etat.resultats.push(Object.assign({ bloc: etat.iBloc + 1 }, res));
@@ -4893,7 +4941,7 @@ function lancerSoiree(opts) {
     if (alerte) montrerFinBloc();
     const ctx = { chrono, libelleSuite: "Continuer", fini: (r) => { if (mon === jeton) activiteSuivante(Object.assign({ type: d.type, chap: d.chap }, r)); } };
     Object.defineProperty(ctx, "surNettoyage", { set: (fn) => { nettoyage = fn; }, get: () => nettoyage });
-    ACTIVITES[d.type](sousZone, { mode: d.mode, chap: d.chap, exo: d.exo, direct: d.direct, date: d.date }, ctx);
+    ACTIVITES[d.type](sousZone, { mode: d.mode, chap: d.chap, exo: d.exo, direct: d.direct, date: d.date, partie: d.partie, ratees: d.ratees }, ctx);
   }
   function montrerFinBloc() {
     if (!f || f.corps.querySelector(".fin-bloc")) return;
@@ -5005,7 +5053,7 @@ function lancerSoiree(opts) {
       } }, "Enregistrer ma soirée"));
   }
   function finale() {
-    const auj = minutesDuJour(etat.date), prevus = nbBlocsDuJour(etat.date), faits = blocsFaitsDuJour(etat.date);
+    const auj = minutesDuJour(etat.date), prevus = blocsRequisLe(etat.date), faits = blocsFaitsDuJour(etat.date);
     const ok = jourValide(etat.date);
     const M = missionDuJour(etat.date);
     const dep = somme(etat.pauses.map((x) => x.depasse || 0));
@@ -5135,7 +5183,7 @@ function vueCeSoir() {
   const auj = todayKey();
   const fait = minutesDuJour(auj);
   // l’anneau suit ce qui valide la soirée : les sprints de la séance (et la mission), pas les minutes d’activités libres
-  const nbS = nbBlocsDuJour(auj), faitsS = Math.min(blocsFaitsDuJour(auj), nbS), valide = jourValide(auj), motS = motDuJour(auj);
+  const nbS = blocsRequisLe(auj), faitsS = Math.min(blocsFaitsDuJour(auj), nbS), valide = jourValide(auj), motS = motDuJour(auj);
   const repos = !soirPrevu(auj) && !valide;
   const ser = series();
   // le compte à rebours vise la prochaine épreuve pas encore finie (celle du jour reste visée jusqu’au soir)
@@ -5247,7 +5295,7 @@ function carteRoute() {
 function ligneMieuxQuHier() {
   const auj = todayKey(), hier = soirPrevuAvant(auj), mot = motDuJour(auj);
   const Hier = majuscule(nomSoir(hier, auj)), qu = queSoir(hier, auj);
-  const nb = nbBlocsDuJour(auj), fa = Math.min(blocsFaitsDuJour(auj), nb);
+  const nb = blocsRequisLe(auj), fa = Math.min(blocsFaitsDuJour(auj), nb);
   const okAuj = jourValide(auj), okHier = jourValide(hier), serie = series().actuelle;
   if (!soirPrevu(auj)) {
     const suivant = NOMS_JOURS[parseKey(soirPrevuApres(auj)).getDay()], M = missionDuJour(auj);
@@ -5298,8 +5346,8 @@ function carteMission() {
 
 function carteSeance(fait) {
   const auj = todayKey();
-  const nb = nbBlocsDuJour(auj), faits = blocsFaitsDuJour(auj), sem = semaineMontee(auj);
-  const rythme = sem ? `Semaine ${sem} sur 3 de la montée : ${libelleBlocs(nb)} chaque soir${sem < 3 ? `, puis ${nb + 1} la semaine prochaine` : ""}.` : enRythmeCourt(auj) ? `${RYTHME_COURT.travail} min de travail chaque soir, en sprints de ${RYTHME_COURT.bloc} min et ${RYTHME_COURT.pause} min de pause.` : `${libelleBlocs(nb)} chaque soir, ${DUREE_PAUSE} min de pause entre deux.`;
+  const nb = blocsRequisLe(auj), faits = blocsFaitsDuJour(auj), sem = semaineMontee(auj);
+  const rythme = sem ? `Semaine ${sem} sur 3 de la montée : ${libelleBlocs(nb)} chaque soir${sem < 3 ? `, puis ${nb + 1} la semaine prochaine` : ""}.` : enRythmeCourt(auj) ? `${travailLe(auj)} min de travail chaque soir, en sprints de ${RYTHME_COURT.bloc} min et ${RYTHME_COURT.pause} min de pause.` : `${libelleBlocs(nb)} chaque soir, ${DUREE_PAUSE} min de pause entre deux.`;
   const enCours = lireSeanceEnCours();
   if (enCours) {
     const motEC = motDuPlan(enCours.plan.blocs);
@@ -5340,6 +5388,8 @@ function vueReviser() {
   const dues = cartesDues().length;
   const out = [];
   out.push(h("div", { class: "page-titre" }, h("h1", null, "Réviser"), h("p", null, "Six façons d’apprendre. Change de méthode quand tu sens que tu décroches.")));
+  // carnet de BTS : comprendre avant de réviser (src/lecons.js)
+  { const c = carteLecons(); if (c) out.push(c); }
   const tuile = (ico, nom, pourquoi, meta, action) => h("button", { class: "methode", type: "button", onclick: action },
     h("span", { class: "ico" }, icone(ico)), h("b", null, nom), h("span", null, pourquoi), meta ? h("span", { class: "meta" }, meta) : null);
   out.push(h("section", { class: "methodes", "aria-label": "Méthodes" },
@@ -5793,6 +5843,7 @@ function vueProgres() {
 
   /* Le bilan par domaine : 7 derniers jours contre les 7 d’avant */
   out.push(carteBilan());
+  if (CROCHETS.carteProgres) { const t = CROCHETS.carteProgres(); if (t) out.push(t); } // test d’entrée (profils qui le chargent)
 
   const tuile = (lab, v, d, cls) => h("div", { class: "tuile" }, h("span", { class: "lab" }, lab), h("span", { class: "v" }, v), d ? h("span", { class: "d " + (cls || "") }, d) : null);
   let dMoy = prev ? `L’an dernier : ${fmtNote(prev)}` : moy != null ? `Sur ${pluriel(S.notes.size, "note")}` : "Ajoute des notes";
@@ -6097,7 +6148,7 @@ function etatJourTravail(d, mpj, auj) {
   else if (!soirPrevu(d)) statut = "repos"; // jamais « raté » : ce soir-là n’était pas prévu
   else if (d === auj) statut = actif ? "encours" : "auj";
   else statut = actif ? "mi" : "ko";
-  return { d, statut, minutes, ses, reponses, blocs: blocsFaitsDuJour(d), prevus: d >= debutBlocs() || enRythmeCourt(d) ? nbBlocsDuJour(d) : 0 };
+  return { d, statut, minutes, ses, reponses, blocs: blocsFaitsDuJour(d), prevus: d >= debutBlocs() || enRythmeCourt(d) ? blocsRequisLe(d) : 0 };
 }
 function detailJourTravail(e, auj) {
   const out = [];
@@ -6512,6 +6563,373 @@ function resumeAdaptation() {
 if (navigator.webdriver) window.__adaptation = { dureeAdaptee, besoinAdaptation, QUESTIONS_ADAPTATION };
 
 /* ============================================================
+   SAISIE D'UN NOMBRE (module du moteur, chargé par les profils qui le listent dans « ajouts »)
+   Le clavier numérique de l'iPhone (inputmode="decimal") n'a pas de signe moins : à côté d'une
+   case de nombre, un bouton « +/− » le met ou l'enlève, comme sur une calculatrice.
+   Utilisé par les mini-leçons (src/lecons.js) et par les missions de calcul du carnet de BTS.
+   ============================================================ */
+function boutonSigne(champ) {
+  return h("button", { class: "btn signe", type: "button", "aria-label": "Mettre ou enlever le signe moins", onclick: () => {
+    const v = champ.value.trim();
+    champ.value = /^[-−–]/.test(v) ? v.replace(/^[-−–]\s*/, "") : "−" + v;
+    champ.dispatchEvent(new Event("input", { bubbles: true })); // comme si elle l'avait tapé : le brouillon est gardé
+    champ.focus();
+  } }, "+/−");
+}
+const avecSigne = (champ) => h("div", { class: "champ-signe" }, champ, boutonSigne(champ));
+(() => {
+  const st = document.createElement("style");
+  st.textContent = `.champ-signe{display:flex;gap:8px;align-items:center}.champ-signe input{flex:1;min-width:0}
+.btn.signe{flex:none;min-width:64px;font-weight:700;font-variant-numeric:tabular-nums}`;
+  document.head.append(st);
+})();
+
+/* ============================================================
+   MINI-LEÇONS DU CARNET DE BTS (contenu ; le mécanisme est src/lecons.js)
+   Écrites pour une élève qui ne connaît pas encore le cours : mots de tous les jours, chaque mot
+   technique expliqué dans la même phrase, un exemple chiffré (la boutique de Sam, inventée),
+   un calcul à faire soi-même avec le pas à pas, le piège, puis « à retenir ».
+   Choisies d'après ses « pas compris » des 10, 13 et 20 décembre 2026 (trésorerie et signe moins,
+   EBE, valeur ajoutée, CAF, ratio d'indépendance financière).
+   Écran : { titre, texte: [...], lignes: [[libellé, montant]...], question, reponse, etapes, choix, bonne }
+   ============================================================ */
+const LECONS = [
+  {
+    id: "tresorerie", chap: "sfd-bilan", court: "FRNG, BFR, trésorerie", duree: 4,
+    titre: "FRNG, BFR, trésorerie : l’argent de l’entreprise en 3 tiroirs",
+    mots: ["FRNG", "BFR", "trésorerie", "fonds de roulement", "besoin en fonds"],
+    ecrans: [
+      { titre: "L’idée", texte: [
+        "Imagine l’argent d’une entreprise rangé dans 3 tiroirs.",
+        "Tiroir 1, le FRNG (fonds de roulement) : l’argent stable, celui des propriétaires et des emprunts longs, qui reste une fois payé ce que l’entreprise garde longtemps : son local, ses machines, ses véhicules.",
+        "Tiroir 2, le BFR (besoin en fonds de roulement) : l’argent bloqué par l’activité de tous les jours : le stock pas encore vendu, les clients qui n’ont pas encore payé. Les fournisseurs pas encore payés en débloquent une partie.",
+        "Tiroir 3, la trésorerie nette : ce qui reste vraiment sur le compte en banque. C’est le tiroir 1 moins le tiroir 2."] },
+      { titre: "Tiroir 1 : le FRNG", texte: ["Sam a ouvert une boutique. Son argent stable : son apport et un emprunt sur 5 ans. Avec, il a payé son local et son matériel."],
+        lignes: [["Ressources stables (apport + emprunt sur 5 ans)", "100 000 €"], ["− Emplois stables (local, four, caisse)", "70 000 €"], ["= FRNG", "30 000 €"]],
+        apres: ["Il reste 30 000 € d’argent stable pour faire tourner la boutique."] },
+      { titre: "Tiroir 2 : le BFR", texte: ["Chaque jour, de l’argent reste bloqué dans l’activité de Sam."],
+        lignes: [["Stock pas encore vendu", "8 000 €"], ["+ Clients qui n’ont pas encore payé", "12 000 €"], ["− Fournisseurs que Sam n’a pas encore payés", "5 000 €"], ["= BFR", "15 000 €"]],
+        apres: ["15 000 € sont bloqués par l’activité (en simplifiant : on ne garde que ces trois lignes)."] },
+      { titre: "Tiroir 3 : la trésorerie nette", lignes: [["FRNG", "30 000 €"], ["− BFR", "15 000 €"], ["= Trésorerie nette", "15 000 €"]],
+        apres: [
+          "Positive : Sam a 15 000 € d’avance sur son compte.",
+          "Si son BFR avait été de 40 000 € : 30 000 − 40 000 = −10 000 €. Négative : il lui manque 10 000 €, et c’est la banque qui les avance (un découvert).",
+          "C’est ce que veut dire « l’entreprise dépend de crédits bancaires à court terme » : elle vit à découvert."] },
+      { titre: "Le piège du signe moins", texte: [
+        "Parfois le BFR est négatif : les clients paient tout de suite et l’entreprise paie ses fournisseurs plus tard. L’activité ne bloque pas d’argent, elle en apporte.",
+        "Trésorerie nette = FRNG − BFR. Avec un FRNG de 30 000 € et un BFR de −5 000 € : 30 000 − (−5 000).",
+        "Enlever un nombre négatif, c’est ajouter. Si on t’enlève une dette de 5 €, tu as 5 € de plus.",
+        "Donc 30 000 − (−5 000) = 30 000 + 5 000 = 35 000 €."] },
+      { titre: "À toi (1/2)", question: "FRNG = 50 000 € ; BFR = −8 000 €. Quelle est la trésorerie nette ?", reponse: 58000, unite: "€",
+        etapes: ["Trésorerie nette = FRNG − BFR.", "Le BFR est négatif : moins un nombre négatif, c’est plus.", "50 000 + 8 000 = 58 000 €."] },
+      { titre: "À toi (2/2)", question: "FRNG = 20 000 € ; BFR = 26 000 €. Quelle est la trésorerie nette ?", reponse: -6000, unite: "€",
+        etapes: ["Trésorerie nette = FRNG − BFR.", "20 000 − 26 000 : on enlève plus qu’on n’a, le résultat est négatif.", "26 000 − 20 000 = 6 000, donc la trésorerie nette vaut −6 000 € : l’entreprise vit à découvert."] }
+    ],
+    retenir: ["FRNG = ressources stables − emplois stables", "BFR = stocks + créances clients − dettes fournisseurs (en simplifiant)", "Trésorerie nette = FRNG − BFR",
+      "Trésorerie nette négative : l’entreprise vit à découvert, elle dépend de la banque à court terme", "Moins un nombre négatif = plus : 30 000 − (−5 000) = 35 000"]
+  },
+  {
+    id: "sig", chap: "sfd-sig", court: "Les soldes de gestion", duree: 4,
+    titre: "Les soldes de gestion : un escalier qui descend",
+    mots: ["EBE", "valeur ajoutée", "marge commerciale", "résultat d’exploitation", "richesse créée", "intérêts"],
+    ecrans: [
+      { titre: "L’idée", texte: [
+        "On part de ce que l’entreprise vend, puis on enlève ses dépenses une par une, comme on descend un escalier. Chaque marche a un nom : c’est un « solde ».",
+        "Une charge, c’est de l’argent qui sort : on l’enlève (signe moins). On n’additionne jamais une charge au solde."] },
+      { titre: "Marche 1 : la marge commerciale", texte: ["Sam achète des produits et les revend plus cher."],
+        lignes: [["Ventes de marchandises", "50 000 €"], ["− Coût d’achat des marchandises vendues", "30 000 €"], ["= Marge commerciale", "20 000 €"]] },
+      { titre: "Marche 2 : la valeur ajoutée", lignes: [["Marge commerciale", "20 000 €"], ["− Consommations venant de l’extérieur (loyer, électricité, téléphone)", "6 000 €"], ["= Valeur ajoutée", "14 000 €"]],
+        apres: [
+          "La valeur ajoutée, c’est la richesse que l’entreprise a créée elle-même, une fois payé ce qu’elle achète aux autres. Si elle fabrique, on ajoute aussi sa production.",
+          "« Quel solde mesure la richesse créée par l’entreprise ? » La valeur ajoutée."] },
+      { titre: "Marche 3 : l’EBE", lignes: [["Valeur ajoutée", "14 000 €"], ["+ Subventions d’exploitation (une aide reçue)", "0 €"], ["− Impôts et taxes", "1 000 €"], ["− Charges de personnel (salaires et cotisations)", "9 000 €"], ["= EBE (excédent brut d’exploitation)", "4 000 €"]],
+        apres: ["L’EBE, c’est ce que rapporte l’activité une fois payés l’État (impôts et taxes) et les salariés.", "La subvention est la seule ligne avec un plus : c’est une aide reçue, pas une dépense."] },
+      { titre: "Marche 4 : le résultat d’exploitation", lignes: [["EBE", "4 000 €"], ["− Dotations aux amortissements (l’usure du matériel)", "1 500 €"], ["= Résultat d’exploitation", "2 500 €"]],
+        apres: ["Les intérêts des emprunts ne sont pas encore là : ils sont retirés juste après, dans le résultat financier. L’impôt sur les bénéfices vient tout à la fin."] },
+      { titre: "À toi", question: "Valeur ajoutée 100 000 € ; impôts et taxes 5 000 € ; charges de personnel 60 000 €. Quel est l’EBE ?", reponse: 35000, unite: "€",
+        etapes: ["EBE = valeur ajoutée − impôts et taxes − charges de personnel.", "100 000 − 5 000 = 95 000.", "95 000 − 60 000 = 35 000 €. Les deux charges s’enlèvent : on ne les additionne jamais à la valeur ajoutée."] }
+    ],
+    retenir: ["Marge commerciale = ventes de marchandises − coût d’achat des marchandises vendues", "Valeur ajoutée = marge commerciale + production − consommations venant de l’extérieur : la richesse créée",
+      "EBE = valeur ajoutée + subventions d’exploitation − impôts et taxes − charges de personnel", "Résultat d’exploitation = EBE − dotations aux amortissements (et les autres produits et charges d’exploitation)",
+      "Une charge = un moins ; les intérêts d’emprunt sont dans le résultat financier"]
+  },
+  {
+    id: "caf", chap: "sfd-sig", court: "La CAF", duree: 3,
+    titre: "La CAF : l’argent que l’entreprise garde pour elle",
+    mots: ["CAF", "autofinancement", "dotations"],
+    ecrans: [
+      { titre: "L’idée", texte: [
+        "La CAF (capacité d’autofinancement), c’est l’argent que l’entreprise a vraiment gagné dans l’année et qu’elle peut garder pour elle.",
+        "Elle sert à payer ses projets sans demander à la banque : rembourser ses emprunts, acheter une nouvelle machine, verser des dividendes à ses propriétaires.",
+        "« À quoi sert la CAF ? » À financer l’entreprise elle-même."] },
+      { titre: "Pourquoi on rajoute les amortissements", texte: [
+        "Sam a payé son four 10 000 € il y a deux ans. Chaque année, le comptable compte une partie de ce prix comme une charge : la dotation aux amortissements, l’usure du four.",
+        "Mais cette année, Sam n’a sorti aucun euro pour son four : il est payé depuis longtemps.",
+        "Le résultat a donc été diminué par une charge qui n’a rien coûté cette année. Pour retrouver l’argent vraiment gagné, on la rajoute."] },
+      { titre: "Un exemple", lignes: [["Résultat de l’exercice", "10 000 €"], ["+ Dotations aux amortissements", "4 000 €"], ["= CAF", "14 000 €"]],
+        apres: ["Sam a vraiment gagné 14 000 € cette année, même si son résultat n’est que de 10 000 €."] },
+      { titre: "À toi", question: "Résultat de l’exercice 25 000 € ; dotations aux amortissements 8 000 € ; aucune cession, aucune reprise. Quelle est la CAF ?", reponse: 33000, unite: "€",
+        etapes: ["On part du résultat : 25 000 €.", "On rajoute les dotations, qui n’ont rien coûté cette année : + 8 000 €.", "25 000 + 8 000 = 33 000 €."] },
+      { titre: "Le piège", texte: [
+        "Le résultat n’est pas la CAF : il est plus petit, parce qu’il a été diminué par l’amortissement.",
+        "Si l’énoncé parle d’une machine vendue (une cession) ou de reprises, il y a des lignes en plus. La méthode reste la même : on garde seulement l’argent vraiment gagné par l’activité."] }
+    ],
+    retenir: ["CAF = résultat de l’exercice + dotations aux amortissements (et provisions) − reprises", "Sans cession ni reprise : CAF = résultat + dotations", "La CAF sert à financer l’entreprise elle-même : remboursements, investissements"]
+  },
+  {
+    id: "independance", chap: "sfd-ratios", court: "L’indépendance financière", duree: 3,
+    titre: "Le ratio d’indépendance financière : qui finance l’entreprise ?",
+    mots: ["indépendance", "indépendante", "dépendante", "capitaux propres"],
+    ecrans: [
+      { titre: "L’idée", texte: [
+        "Être indépendante, pour une entreprise, c’est ne pas trop dépendre de la banque.",
+        "Son argent stable vient de deux endroits : de ses propriétaires (les capitaux propres) et des emprunts. Plus la part des propriétaires est grande, plus elle est indépendante."] },
+      { titre: "Le calcul", lignes: [["Capitaux propres", "370 000 €"], ["÷ Ressources stables", "500 000 €"], ["= Ratio d’indépendance financière", "0,74"]],
+        apres: ["370 000 ÷ 500 000 = 0,74. Un ratio n’a pas d’unité : on écrit 0,74, ni « 0,74 % » ni « 0,74 € ».", "0,74, c’est presque trois quarts : les propriétaires apportent les trois quarts de l’argent stable, les emprunts seulement un quart."] },
+      { titre: "Que conclure ?", texte: [
+        "La règle de ton carnet : au-dessus de 0,5, l’entreprise est indépendante, car ses propriétaires apportent plus de la moitié. En dessous de 0,5, elle dépend surtout de ses emprunts.",
+        "0,74 est au-dessus de 0,5 : l’entreprise est indépendante, elle peut encore emprunter.",
+        "Un nouvel emprunt fait baisser le ratio : les ressources stables grossissent, les capitaux propres non.",
+        "Si l’énoncé donne une autre formule, c’est elle qui compte."] },
+      { titre: "À toi (1/2)", question: "Capitaux propres 120 000 € ; ressources stables 300 000 €. Quel est le ratio d’indépendance financière ?", reponse: 0.4, unite: "",
+        etapes: ["Ratio = capitaux propres ÷ ressources stables.", "120 000 ÷ 300 000 = 0,4.", "Sans unité : 0,4."] },
+      { titre: "À toi (2/2)", question: "Le ratio vaut 0,4. Que conclure ?", choix: ["L’entreprise est indépendante", "L’entreprise dépend surtout de ses emprunts"], bonne: 1,
+        etapes: ["La limite est 0,5.", "0,4 est en dessous de 0,5 : ses propriétaires apportent moins de la moitié de l’argent stable.", "Elle dépend surtout de ses emprunts."] }
+    ],
+    retenir: ["Ratio d’indépendance financière = capitaux propres ÷ ressources stables (sans unité)", "Au-dessus de 0,5 : indépendante ; en dessous : dépend surtout de ses emprunts",
+      "Un emprunt fait baisser le ratio", "Si l’énoncé donne une autre formule, c’est elle qui compte"]
+  }
+];
+
+/* ============================================================
+   MINI-LEÇONS (module du moteur, chargé par les profils qui le listent dans « ajouts » ;
+   le contenu, LECONS, vient du profil)
+   Apprendre avant d'être interrogé : l'idée en mots simples, un exemple chiffré, un calcul
+   à faire soi-même avec le pas à pas, le piège, puis « à retenir ».
+   - avant les premières cartes ou le premier quiz d'un chapitre, sa leçon pas encore vue passe
+     d'abord (séance, mission ou activité seule : toutes passent par ACTIVITES) ;
+   - avant la mission du soir, la leçon de son chapitre si elle n'a pas encore été vue ;
+   - après un « pas compris », un bouton ouvre la leçon de la notion, sur place ;
+   - dans Réviser : les leçons, et la fiche de formules (tous les « à retenir »).
+   Les leçons vues sont notées dans S.config.lecons (id → date).
+   Demande aussi src/saisie.js (le bouton +/− des cases de nombre).
+   ============================================================ */
+const LECON = Object.fromEntries(LECONS.map((l) => [l.id, l]));
+const leconVue = (id) => !!(S.config.lecons || {})[id];
+const leconsDuChap = (chap) => LECONS.filter((l) => l.chap === chap);
+// la leçon qui parle de ces textes (ses mots-clés), essayés dans l'ordre (la question d'abord), sinon la première du chapitre
+function leconPour(chap, ...textes) {
+  const ls = leconsDuChap(chap);
+  if (!ls.length) return null;
+  for (const texte of textes) {
+    const t = " " + normaliserReponse(texte || "") + " ";
+    const L = ls.find((l) => (l.mots || []).some((m) => t.includes(" " + normaliserReponse(m))));
+    if (L) return L;
+  }
+  return ls[0];
+}
+function noterLeconVue(id) {
+  if (leconVue(id)) return;
+  majConfig({ lecons: Object.assign({}, S.config.lecons || {}, { [id]: todayKey() }) });
+}
+// « 59 000 », « 59000 € », « −6 000 », « 0,4 » → nombre
+const lireNombreLecon = (s) => {
+  const t = String(s == null ? "" : s).replace(/[\s\u00a0\u202f€]/g, "").replace(/[−–]/g, "-").replace(",", ".");
+  return t === "" || isNaN(Number(t)) ? null : Number(t);
+};
+const fmtNombreLecon = (n) => n.toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ").replace(/^-/, "−");
+
+// styles du module, ajoutés une fois (rien à changer dans les feuilles de style des carnets)
+(() => {
+  const st = document.createElement("style");
+  st.textContent = `.lecon h3{margin:4px 0 10px;font-size:1.15rem}.lecon p{margin:0 0 10px}
+.lecon-calcul{border:1px solid var(--ligne);border-radius:12px;margin:8px 0 12px;overflow:hidden}
+.lecon-calcul div{display:flex;justify-content:space-between;gap:12px;padding:8px 12px;border-top:1px solid var(--ligne)}
+.lecon-calcul div:first-child{border-top:0}.lecon-calcul b{white-space:nowrap}.lecon-calcul .total{background:var(--fond-2,rgba(127,127,127,.12));font-weight:700}
+.lecon-exo{border:2px solid var(--bleu,#5b7cfa);border-radius:12px;padding:12px;margin:8px 0 12px}
+.lecon-exo input{font-size:1.1rem;width:100%;max-width:260px;margin:6px 0}.lecon-exo .ok{color:var(--vert)}
+.lecon .retenir li{margin:6px 0;font-weight:600}.lecon-liste .btn{justify-content:space-between;text-align:left}`;
+  document.head.append(st);
+})();
+
+const tableauLignes = (lignes) => h("div", { class: "lecon-calcul" },
+  lignes.map(([lab, val]) => h("div", { class: /^=/.test(lab) ? "total" : "" }, h("span", null, lab), h("b", null, val))));
+
+// un calcul (ou un choix) à faire soi-même : juste → bravo ; faux → le pas à pas, et on peut continuer
+function exerciceLecon(E, suivant) {
+  const fb = h("div", { "aria-live": "polite" });
+  const montrerEtapes = (titre) => fb.append(h("p", null, h("b", null, titre)), h("ol", null, (E.etapes || []).map((t) => h("li", null, t))));
+  const conclure = (juste, valeur) => {
+    vider(fb);
+    if (juste) fb.append(h("p", { class: "ok" }, h("b", null, "Juste !"), " ", E.choix ? E.choix[E.bonne] : `${fmtNombreLecon(E.reponse)}${E.unite ? " " + E.unite : ""}`));
+    else { fb.append(h("p", null, valeur != null ? `Pas encore : tu as répondu ${valeur}.` : "Pas encore.")); montrerEtapes("Voici comment faire, pas à pas :"); fb.append(h("p", { class: "petit" }, "Tu peux réessayer, ou passer à la suite.")); }
+    fb.append(suivant);
+  };
+  if (E.choix) {
+    return h("div", { class: "lecon-exo" }, h("p", null, h("b", null, E.question)),
+      h("div", { class: "pile" }, E.choix.map((c, i) => h("button", { class: "btn", type: "button", onclick: () => conclure(i === E.bonne, `« ${c} »`) }, c))), fb);
+  }
+  const champ = h("input", { type: "text", inputmode: "decimal", autocomplete: "off", "aria-label": "Ta réponse", placeholder: E.unite ? `En ${E.unite}` : "Ta réponse" });
+  const verifier = () => {
+    const n = lireNombreLecon(champ.value);
+    if (n == null) { vider(fb).append(h("p", null, "Écris un nombre, par exemple 12 000 ou −3 500.")); return; }
+    conclure(Math.abs(n - E.reponse) < 0.005, champ.value.trim());
+  };
+  champ.addEventListener("keydown", (e) => { if (e.key === "Enter") verifier(); });
+  return h("div", { class: "lecon-exo" }, h("label", null, h("b", null, E.question), avecSigne(champ)),
+    h("button", { class: "btn primaire", type: "button", onclick: verifier }, "Vérifier"), fb);
+}
+
+// la leçon, écran par écran, dans une zone ; opts : { fin, libelleFin, avant }
+function montrerLecon(zone, L, opts) {
+  const ecrans = [...L.ecrans, { titre: "À retenir", retenir: L.retenir }];
+  let k = 0;
+  const rendre = () => {
+    const E = ecrans[k], dernier = k === ecrans.length - 1;
+    const suivant = h("button", { class: "btn grand primaire", type: "button", onclick: () => {
+      if (dernier) { noterLeconVue(L.id); opts.fin(); return; }
+      k++; rendre(); if (zone.scrollIntoView) zone.scrollIntoView({ block: "start" });
+    } }, dernier ? (opts.libelleFin || "Terminer") : "Suivant");
+    vider(zone).append(h("div", { class: "lecon" },
+      opts.avant && k === 0 ? bandeau("info", opts.avant) : null,
+      h("p", { class: "petit" }, `${L.titre} · `, h("span", { style: "white-space:nowrap" }, `étape ${k + 1} sur ${ecrans.length}`)),
+      h("h3", null, E.titre),
+      ...(E.texte || []).map((t) => h("p", null, t)),
+      E.lignes ? tableauLignes(E.lignes) : null,
+      ...(E.apres || []).map((t) => h("p", null, t)),
+      E.retenir ? h("ul", { class: "retenir" }, E.retenir.map((r) => h("li", null, r))) : null,
+      E.question ? exerciceLecon(E, suivant) : suivant,
+      k > 0 ? h("button", { class: "btn fantome", type: "button", onclick: () => { k--; rendre(); } }, "Revenir") : null));
+  };
+  rendre();
+}
+
+// activité « Comprendre » (depuis Réviser)
+ACTIVITES.lecon = (zone, p, ctx) => {
+  const L = LECON[p.lecon];
+  montrerLecon(zone, L, { libelleFin: "Terminer", fin: () => ctx.fini({ type: "lecon", chap: L.chap, resume: `Leçon : ${L.court}` }) });
+};
+TITRES_ACT.lecon = "Comprendre";
+ICONES_ACT.lecon = "bulle";
+
+// avant les premières cartes ou le premier quiz d'un chapitre : sa leçon pas encore vue
+for (const type of ["cartes", "quiz"]) {
+  const avant = ACTIVITES[type];
+  ACTIVITES[type] = (zone, p, ctx) => {
+    const L = p && p.chap ? leconsDuChap(p.chap).find((l) => !leconVue(l.id)) : null;
+    if (!L) return avant(zone, p, ctx);
+    montrerLecon(zone, L, {
+      avant: `Avant ${type === "quiz" ? "le quiz" : "les cartes"} : la leçon, en ${L.duree} minutes. Elle explique ce que les questions demandent.`,
+      libelleFin: type === "quiz" ? "Passer au quiz" : "Passer aux cartes",
+      fin: () => avant(zone, p, ctx)
+    });
+  };
+}
+
+// avant la mission du soir : la leçon de son chapitre (les calculs du bilan, des SIG…), si elle n'a pas encore été vue
+if (ACTIVITES.mission) {
+  const avantMission = ACTIVITES.mission;
+  ACTIVITES.mission = (zone, p, ctx) => {
+    const M = missionDuJour((p && p.date) || todayKey());
+    let L = null;
+    if (M && !M.faite) {
+      // le chapitre que la mission va prendre (le même calcul qu'à son ouverture)
+      const etat = Object.assign({ type: M.type, n: M.n }, docMission(M.n) || {});
+      etat.contenu = etat.contenu || M.contenu;
+      L = leconsDuChap(chapitreMission(etat)).find((l) => !leconVue(l.id)) || null;
+    }
+    if (!L) return avantMission(zone, p, ctx);
+    montrerLecon(zone, L, {
+      avant: `${M.commencee ? "Avant de reprendre ta mission" : "Avant ta mission"} : la leçon, en ${L.duree} minutes. Elle explique ce que la mission va te demander.`,
+      libelleFin: M.commencee ? "Reprendre ma mission" : "Passer à la mission",
+      fin: () => avantMission(zone, p, ctx)
+    });
+  };
+}
+
+// après un « pas compris » : la leçon de la notion, sur place
+function boutonLeconSurPlace(L) {
+  const z = h("div", { class: "carte-expl" });
+  const ouvrir = () => {
+    const zl = h("div");
+    vider(z).append(zl);
+    montrerLecon(zl, L, { libelleFin: "J’ai fini la leçon", fin: () => vider(z).append(h("p", null, h("b", null, "Leçon revue : "), L.court, ". Tu peux la retrouver dans Réviser.")) });
+  };
+  z.append(h("p", null, h("b", null, "Une leçon explique cette notion pas à pas")),
+    h("button", { class: "btn primaire", type: "button", onclick: ouvrir }, `Voir la leçon « ${L.court} » (${L.duree} min)`));
+  return z;
+}
+
+// Réviser : les leçons et la fiche de formules
+function carteLecons() {
+  const lecons = LECONS.filter((l) => epreuveActive((CHAP[l.chap] || {}).mat));
+  if (!lecons.length) return null;
+  return h("section", { class: "carte lecon-liste", "aria-labelledby": "t-lecons" },
+    h("div", { class: "carte-titre" }, h("h2", { id: "t-lecons" }, "Comprendre d’abord")),
+    h("p", { class: "sous" }, "Des leçons courtes, avec un exemple et un calcul à faire toi-même. Commence par là si un quiz te bloque."),
+    h("div", { class: "pile" }, lecons.map((l) => h("button", { class: "btn", type: "button", onclick: () => ouvrirActivite("lecon", { lecon: l.id, chap: l.chap }) },
+      h("span", null, h("b", null, l.court), h("span", { class: "petit", style: "display:block" }, `${MATIERES[CHAP[l.chap].mat].nom} · ${l.duree} min · ${leconVue(l.id) ? "déjà vue" : "pas encore vue"}`)), icone("fleche")))),
+    h("button", { class: "btn grand primaire", type: "button", onclick: ouvrirFiche }, "Ma fiche de formules"));
+}
+function ouvrirFiche() {
+  ouvrirFeuille({ titre: "Ma fiche de formules", construire: (f) => f.corps.append(
+    h("p", { class: "sous" }, "Tout ce qu’il faut retenir des leçons, au même endroit."),
+    ...LECONS.filter((l) => epreuveActive((CHAP[l.chap] || {}).mat)).map((l) => h("section", { class: "lecon" },
+      h("h3", null, l.court), h("ul", { class: "retenir" }, l.retenir.map((r) => h("li", null, r))))),
+    h("button", { class: "btn grand primaire", type: "button", onclick: () => f.fermer(true) }, "Fermer")) });
+}
+
+if (navigator.webdriver) window.__lecons = { LECONS, leconPour, leconVue, lireNombre: lireNombreLecon, expliquer: (x) => expliquerSelon(x, "explication", "je ne comprends pas la réponse", ""), carteLecons };
+
+/* ============================================================
+   MISE À JOUR AUTOMATIQUE (module du moteur, chargé par les profils qui le listent dans « ajouts »)
+   Un onglet resté ouvert des jours ne charge jamais la nouvelle version publiée. Ici, quand on
+   revient sur le carnet (onglet de nouveau visible), il compare la page en ligne à celle qu'il a
+   chargée ; si elle a changé, il se recharge, mais seulement si rien n'est commencé (aucune
+   activité, aucune séance, aucune réponse en cours de saisie) et si tout est déjà enregistré.
+   Au plus une fois toutes les 10 minutes.
+   ============================================================ */
+const MAJ = { base: null, verifiee: 0, ECART: 10 * 60000 };
+const empreinte = (t) => { let s = 0; for (let i = 0; i < t.length; i++) s = (s * 31 + t.charCodeAt(i)) | 0; return t.length + ":" + s; };
+async function empreinteDe(url, options) {
+  const r = await fetch(url, options);
+  return r.ok ? empreinte(await r.text()) : null;
+}
+// la page que cet onglet a chargée : le service worker la garde en cache à chaque ouverture (sans lui : le cache du navigateur)
+const empreinteChargee = () => empreinteDe("./index.html");
+// la page publiée : le paramètre écarte les caches, le service worker passe par le réseau
+const empreinteEnLigne = () => empreinteDe("./index.html?maj=" + Date.now(), { cache: "no-store" });
+// une réponse commencée (quiz d'adaptation, texte tapé) : un rechargement l'effacerait
+const saisieEnCours = () =>
+  (typeof ADAPT === "object" && (ADAPT.etape > 0 || Object.keys(ADAPT.rep).length > 0)) ||
+  [...document.querySelectorAll("textarea, input")].some((el) => !["hidden", "checkbox", "radio", "button", "submit"].includes(el.type) && String(el.value || "").trim() !== "");
+const rienDOuvert = () => !Feuilles.length && !Store.attente.length && !saisieEnCours();
+async function verifierVersion(force) {
+  if (!force && Date.now() - MAJ.verifiee < MAJ.ECART) return "trop-tot";
+  MAJ.verifiee = Date.now();
+  if (!MAJ.base) {
+    try { MAJ.base = await empreinteChargee(); } catch (err) { /* hors ligne : on réessaiera */ }
+    return MAJ.base ? "reference" : "hors-ligne";
+  }
+  let e = null;
+  try { e = await empreinteEnLigne(); } catch (err) { return "hors-ligne"; }
+  if (!e) return "hors-ligne";
+  if (e === MAJ.base) return "a-jour";
+  if (!rienDOuvert()) return "occupe";
+  let dernier = 0;
+  try { dernier = Number(sessionStorage.getItem("carnet-bts.maj") || 0); } catch (err) { /* stockage indisponible */ }
+  if (Date.now() - dernier < MAJ.ECART) return "deja-recharge";
+  try { sessionStorage.setItem("carnet-bts.maj", String(Date.now())); } catch (err) { /* stockage indisponible */ }
+  location.reload();
+  return "recharge";
+}
+// la page de référence : celle qui vient d'être chargée
+setTimeout(() => verifierVersion(true), 3000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) verifierVersion(false); });
+
+if (navigator.webdriver) window.__miseajour = { verifierVersion, MAJ };
+
+/* ============================================================
    PLUS : réglages, épreuves, grand oral, dates, à propos
    ============================================================ */
 function vuePlus() {
@@ -6540,7 +6958,7 @@ function vuePlus() {
 
   out.push(h("section", { class: "carte", "aria-labelledby": "t-methode" }, h("h2", { id: "t-methode", class: "h2" }, "Comment ça marche"),
     h("ol", { class: "plan" },
-      [["soir", "Un rendez-vous fixe", `Chaque soir, ${RYTHME_COURT.travail} minutes de travail en sprints de ${RYTHME_COURT.bloc} minutes, avec ${RYTHME_COURT.pause} minutes de pause entre deux : la pause n’est jamais loin. La séance commence par la mission du soir, imposée. La série compte les soirs où tous les sprints et la mission sont faits.`],
+      [["soir", "Un rendez-vous fixe", `Chaque soir, ${travailLe()} minutes de travail en sprints de ${RYTHME_COURT.bloc} minutes, avec ${RYTHME_COURT.pause} minutes de pause entre deux : la pause n’est jamais loin. La séance commence par la mission du soir, imposée.${CROCHETS.sprintTest && travailLe() > RYTHME_COURT.travail ? " Juste après vient le test du soir, imposé lui aussi, et elle finit par tes points faibles." : ""} La série compte les soirs où tous les sprints et la mission sont faits.`],
        ["calendrier", "Ta route vers le BTS", "Trois phases jusqu’en mai : les bases (déc.–janv.), on rédige (févr.–mars), conditions du BTS (avril–mai). Ton niveau par chapitre se calcule sur tes réponses : une question est sûre après 3 réussites d’affilée."],
        ["chrono", "Le sprint va jusqu’au bout", `Quand une activité est finie avant la fin du sprint, la suivante démarre : cartes, quiz à pièges, explique-le, révision d’un autre chapitre. Les pauses trop longues sont notées.`],
        ["coche", "Après une erreur, on comprend", "Plus de « je ne sais pas » : tu tentes toujours. Après une erreur, tu dis si tu as compris ; si oui, la question revient à la fin pour vérifier ; si non, tu dis ce qui bloque et l’appli t’explique."],
@@ -6582,7 +7000,7 @@ function formProfil() {
 function formRythme() {
   ouvrirFeuille({ titre: "Séance du soir", construire: (f) => {
     f.corps.append(
-      h("p", null, `Chaque soir : ${RYTHME_COURT.travail} minutes de travail, en ${pluriel(nbBlocsDuJour(), "sprint")} (${RYTHME_COURT.bloc} minutes, le dernier un peu plus court), avec ${RYTHME_COURT.pause} minutes de pause entre deux. ${fmtMin(dureeSeance(nbBlocsDuJour()))} en tout.`),
+      h("p", null, `Chaque soir : ${travailLe()} minutes de travail, en ${pluriel(nbBlocsDuJour(), "sprint")} (${RYTHME_COURT.bloc} minutes, le dernier un peu plus court), avec ${RYTHME_COURT.pause} minutes de pause entre deux. ${fmtMin(dureeSeance(nbBlocsDuJour()))} en tout.`),
       h("p", { class: "sous" }, "Des sprints courts : la pause n’est jamais loin, ce qui aide à ne pas lâcher en cours de route."),
       h("button", { class: "btn grand primaire", type: "button", onclick: () => f.fermer(true) }, "Compris"));
   } });
@@ -6629,7 +7047,7 @@ rendre();
 Store.init();
 if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
 // Accès réservé aux tests automatisés (navigateur piloté) : rien n’est exposé sur un vrai téléphone
-if (navigator.webdriver) window.__carnet = { questionsDuChap, choisirQuestions, ouvrirChapitre, ouvrirActivite, Store, S, missionDuJour, programmeSemaine, missionsAttendues, prochaineMissionN, planSeance, jourValide, questionsRatees, choisirContenu, cocoGagner, etatCoco, voyageDuSoir, grainesDuJour, cocoTriste, maitriseDe, scoreChapitre, couverture, phaseDu, classementChapitres, cartesDuChap, bilanSemaine, noterAcquis, tendanceProportion, DOCUMENTS, TEXTES_PHILO, RECRE };
+if (navigator.webdriver) window.__carnet = { questionsDuChap, choisirQuestions, ouvrirChapitre, ouvrirActivite, Store, S, missionDuJour, programmeSemaine, missionsAttendues, prochaineMissionN, planSeance, jourValide, nbBlocsDuJour, travailLe, objectifDuJour, questionsRatees, choisirContenu, cocoGagner, etatCoco, voyageDuSoir, grainesDuJour, cocoTriste, maitriseDe, scoreChapitre, couverture, phaseDu, classementChapitres, cartesDuChap, bilanSemaine, noterAcquis, tendanceProportion, DOCUMENTS, TEXTES_PHILO, RECRE };
 
 })();
 </script>
