@@ -216,11 +216,13 @@ function ligneMieuxQuHier() {
   if (okAuj) return okHier ? `${serie} soirs validés d’affilée : c’est ça, faire mieux ${qu}.` : premierSoir ? "Premier soir validé : ta série commence." : `Soirée validée : tu as fait mieux ${qu}.`;
   if (okHier) return `${Hier}, soirée validée. Ce soir, refais-le : ta série passe à ${serie + 1}.`;
   if (premierSoir) return fa ? `Ce soir : déjà ${pluriel(fa, mot)}. Continue.` : `Ce soir, commence par un ${mot} : c’est le plus dur.`;
+//<<mieux-qu-hier
   if (!fh) return fa ? `${Hier} : rien. Ce soir : déjà ${pluriel(fa, mot)}. C’est mieux ${qu}.` : `${Hier} : rien. Ce soir, un seul ${mot} suffit pour faire mieux.`;
   if (!memeRythme) return fa ? `Ce soir : déjà ${pluriel(fa, mot)}. Continue.` : `Ce soir, commence par un ${mot} : c’est le plus dur.`;
   if (fh >= nb) return `${Hier} : tous les ${mot}s, mais pas la mission. Ce soir, finis-la et tu fais mieux.`;
   const cible = fh + 1;
   return fa >= cible ? `${Hier} : ${pluriel(fh, mot)}. Ce soir : déjà ${fa}. Tu fais mieux ${qu}.` : `${Hier} : ${pluriel(fh, mot)}. Ce soir, ${cible} et tu fais mieux.`;
+//>>
 }
 
 function carteMission() {
@@ -271,6 +273,7 @@ function carteSeance(fait) {
       h("p", { class: "sous" }, enCours.phase === "bilan" ? `Tous les ${motEC}s sont faits : remplis le bilan pour finir.` : `${pluriel(enCours.msBlocs.length, motEC)} fait${enCours.msBlocs.length > 1 ? "s" : ""}. Prochain : ${titreDuBloc(b, enCours.date)}${CHAP[b.chap] && b.role !== "mission" ? ` (${CHAP[b.chap].court})` : ""}.`),
       h("button", { class: "btn grand primaire", type: "button", onclick: () => lancerSoiree({ reprise: lireSeanceEnCours() || enCours }) }, icone("lecture"), "Reprendre la séance"));
   }
+//<<seance-faite
   if (faits >= nb) {
     const M = missionDuJour(auj), aFinir = M && !M.faite;
     return h("section", { class: "carte", "aria-labelledby": "titre-plan" },
@@ -278,6 +281,7 @@ function carteSeance(fait) {
       h("p", { class: "sous" }, `${pluriel(faits, motDuJour(auj))} sur ${nb} · ${fmtMin(fait)} de travail. ${aFinir ? "Ta mission n’est pas terminée : le soir n’est pas validé tant qu’elle ne l’est pas." : rythme}`),
       h("button", { class: "btn grand" + (aFinir ? " primaire" : ""), type: "button", onclick: () => lancerSoiree({ bonus: true }) }, icone("lecture"), aFinir ? `Finir la mission (${enRythmeCourt(auj) ? `sprint de ${RYTHME_COURT.bloc}` : `bloc de ${DUREE_BLOC}`} min)` : `Un ${enRythmeCourt(auj) ? `sprint bonus de ${RYTHME_COURT.bloc}` : `bloc bonus de ${DUREE_BLOC}`} min`));
   }
+//>>
   const plan = planSeance(nb);
   const reste = plan.blocs.slice(Math.min(faits, plan.blocs.length - 1));
   const lignes = [];

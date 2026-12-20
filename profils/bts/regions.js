@@ -69,17 +69,26 @@ function poidsMatiere(mat) {
 // 20 déc. 2026 : 6 de ses 10 « pas compris » étaient dans ce format, imposé dès la première bonne réponse.
 const QUIZ_A_JUGER = 2;
 //== rythme
-// Le rythme se règle au premier lancement : la durée d’un sprint suit sa concentration réelle
-const RYTHME_COURT = { depuis: "2026-12-01", get bloc() { return clamp(Number(S.config.sprint) || 10, 8, 15); }, pause: 3, get travail() { return clamp(dureeAdaptee() ?? (Number(S.config.travail) || 45), 10, 90); } };
-// après le quiz d’adaptation : la durée choisie, +5 min par semaine complète (src/adaptation.js)
+// Rythme réglé par Thomas (20 déc. 2026), le même tous les jours, fêtes comprises : deux séances de 6 sprints de 8 min
+// (3 par matière), 3 min de pause entre chaque sprint ; un jour compte quand ses 12 sprints sont faits (les deux séances).
+// La séance 2 se lance quand elle veut. Le quiz d'adaptation ne règle plus la durée (src/adaptation.js : gardé pour ses réponses).
+const RYTHME_COURT = { depuis: "2026-12-01", bloc: 8, pause: 3, travail: 96 };
+const SPRINTS_PAR_MATIERE = 3, SPRINTS_PAR_SEANCE = 2 * SPRINTS_PAR_MATIERE;
+// Les matières de chaque séance : en semaine, SFD puis anglais, et CEJM puis culture générale ; le week-end, SFD puis CEJM aux deux
+const SEANCES_DU_JOUR = (d) => ([0, 6].includes(parseKey(d || todayKey()).getDay()) ? [["sfd", "cejm"], ["sfd", "cejm"]] : [["sfd", "anglais"], ["cejm", "cge"]]);
+const NOM_SEANCE = { sfd: "la SFD", cejm: "la CEJM", anglais: "l’anglais", cge: "la culture générale" };
+const COURT_SEANCE = { sfd: "SFD", cejm: "CEJM", anglais: "anglais", cge: "culture générale" };
+const matieresSeance = (d, n) => SEANCES_DU_JOUR(d)[n - 1].map((m) => COURT_SEANCE[m]).join(" puis ");
+// le numéro de la séance qui vient (1 ou 2), d'après les sprints déjà faits aujourd'hui
+const seanceSuivante = (faits) => (faits < SPRINTS_PAR_SEANCE ? 1 : 2);
 //== plan
-/* Le plan du soir, équilibré entre ses matières (20 déc. 2026 : la séance ne doit plus être presque toute en finance) :
-   1 · la mission imposée ouvre la séance, un seul sprint par soir : si elle n’est pas finie, elle reprend le lendemain ;
-   2 · chaque sprint suivant va à la matière la plus en retard sur sa part (poidsMatiere : coefficient, notes, DS),
-       en comptant ses 7 derniers jours et ce soir, jamais deux fois de suite la même matière ;
-       dans une matière : les cartes de son chapitre prioritaire s’il en reste à apprendre, sinon son quiz,
-       en alternant d’une fois à l’autre ; le dernier sprint d’une séance de 5 sprints ou plus relit aussi ses erreurs ;
-   3 · un DS dans les 7 jours : tous les sprints après la mission vont à sa matière.
+/* La journée du carnet de BTS (rythme réglé par Thomas, 20 déc. 2026) : deux séances, chacune deux matières de 3 sprints
+   (SEANCES_DU_JOUR, région « rythme ») ; une séance s'arrête après ses 6 sprints (région « seance-tranche »).
+   - La mission imposée passe en premier dans les sprints de sa matière, un seul sprint par jour : si elle n'est pas finie,
+     elle reprend le lendemain sur son brouillon ; si sa matière n'est pas au programme du jour (l'anglais le week-end), elle attend.
+   - Dans une matière, le même chapitre pour ses sprints de la séance (le premier de son classement ; le week-end, la SFD
+     et la CEJM reviennent à la séance 2 avec leur chapitre suivant), cartes et quiz en alternance d'une fois à l'autre.
+   - Un sprint bonus (après les 12) : la mission si elle n'est pas finie, sinon la matière la plus en retard sur sa part.
    Un sprint = une activité. */
 // Minutes passées sur chaque matière ces 7 derniers jours (une séance à plusieurs étapes : ses minutes partagées)
 function minutesParMatiere7j() {
@@ -123,47 +132,43 @@ function chapitreEquilibre(classes) {
 function planSeance(nb, opts) {
   nb = nb || nbBlocsDuJour();
   opts = opts || {};
+  const auj = todayKey();
   const classes = classementChapitres();
   const actives = [...new Set(classes.map((c) => c.mat))];
-  const dsMat = matiereDSProche();
   const rev = (ch) => [ch.id, ...classementMat(ch.mat).filter((c) => c.id !== ch.id).slice(0, 2).map((c) => c.id)];
   const bloc = (role, ch, file) => ({ role, mat: ch.mat, chap: ch.id, file, revisions: rev(ch), titre: `${MATIERES[ch.mat].nom} · ${ROLES_BLOC[role].nom}` });
-  // les cartes du chapitre seulement (ses cartes à revoir d’abord) : sans l’échauffement de toutes les matières,
-  // qui remplissait un sprint de CEJM avec des cartes de SFD
+  // les cartes du chapitre seulement (ses cartes à revoir d'abord), jamais celles d'une autre matière
   const cartes = (ch) => bloc("cartes", ch, [["cartes", ch.id]]);
   const quiz = (ch) => bloc("quiz", ch, [["quiz", ch.id]]);
-  const erreurs = (ch) => bloc("entrainer2", ch, [["erreurs"], ["quiz", ch.id]]);
-  const fait = minutesParMatiere7j();
-  const ceSoir = {}; // matière → { n : sprints donnés ce soir, type : la dernière activité }
-  const sprintDe = (m, relireErreurs) => {
+  const fois = {}, dernier = {}; // matière → séances déjà prévues aujourd'hui ; dernière activité (cartes ou quiz)
+  const sprintDe = (m, rang) => {
     const chs = classementMat(m);
     if (!chs.length) return null;
-    const e = ceSoir[m] || (ceSoir[m] = { n: 0, type: dernierTypeMatiere(m) });
-    const ch = chs[Math.min(Math.floor(e.n / 2), chs.length - 1)];
-    e.n++;
-    if (relireErreurs && erreursNonRelues().length) { e.type = "quiz"; return erreurs(ch); }
-    const b = e.type !== "cartes" && paquetChapitre(ch.id).length ? cartes(ch) : quiz(ch);
-    e.type = b.role === "cartes" ? "cartes" : "quiz";
+    const ch = chs[Math.min(rang, chs.length - 1)];
+    if (!(m in dernier)) dernier[m] = dernierTypeMatiere(m);
+    const b = dernier[m] !== "cartes" && paquetChapitre(ch.id).length ? cartes(ch) : quiz(ch);
+    dernier[m] = b.role === "cartes" ? "cartes" : "quiz";
     return b;
   };
   const M = missionDuJour();
-  const avecMission = M && (!opts.bonus || !M.faite);
+  const bm = M && !M.faite ? blocMission(M, 1, true, 1) : null;
   const blocs = [];
-  let precedente = null;
-  if (avecMission) { // un seul sprint de mission par soir : la suite le lendemain, sur son brouillon
-    const b = blocMission(M, 1, true, 1);
-    blocs.push(b); fait[b.mat] = (fait[b.mat] || 0) + RYTHME_COURT.bloc; precedente = b.mat;
+  if (opts.bonus) {
+    if (bm) blocs.push(bm);
+    else { const m = matiereEnRetard(actives, minutesParMatiere7j(), null); const b = m ? sprintDe(m, 0) : null; if (b) blocs.push(b); }
+  } else {
+    let missionPlacee = !bm;
+    SEANCES_DU_JOUR(auj).forEach((mats, iS) => mats.forEach((m) => {
+      if (!actives.includes(m)) return;
+      const rang = fois[m] || 0; fois[m] = rang + 1;
+      for (let k = 0; k < SPRINTS_PAR_MATIERE; k++) {
+        let b;
+        if (!missionPlacee && bm.mat === m) { b = bm; missionPlacee = true; } else b = sprintDe(m, rang);
+        if (b) blocs.push(Object.assign(b, { seance: iS + 1 }));
+      }
+    }));
   }
-  const places = opts.bonus ? (blocs.length ? 0 : 1) : Math.max(0, nb - blocs.length);
-  for (let k = 0; k < places; k++) {
-    const m = dsMat && actives.includes(dsMat) ? dsMat : matiereEnRetard(actives, fait, precedente);
-    const b = m ? sprintDe(m, !opts.bonus && nb >= 5 && k === places - 1) : null;
-    if (!b) break;
-    blocs.push(b); fait[m] = (fait[m] || 0) + RYTHME_COURT.bloc; precedente = m;
-  }
-  const total = nbBlocsDuJour();
-  const debut = opts.bonus ? 0 : total - blocs.length;
-  blocs.forEach((b, k) => { b.duree = opts.bonus ? RYTHME_COURT.bloc : dureeBlocK(debut + k); });
+  blocs.forEach((b) => { b.duree = RYTHME_COURT.bloc; });
   const autres = blocs.filter((b) => b.role !== "mission");
   return { nb: blocs.length, blocs, chapH: autres[0] ? CHAP[autres[0].chap] : null, chapP: autres[1] ? CHAP[autres[1].chap] : null,
     duree: dureeDesBlocs(blocs), mission: M, pause: RYTHME_COURT.pause };
@@ -497,8 +502,8 @@ const domaineDe = (chapId) => {
 };
 const nomDomaine = (d) => (MATIERES[d] ? MATIERES[d].nom : d);
 //== soir-prevu
-// Ses soirs prévus : les soirs de travail choisis au premier lancement (0 = dimanche). Les autres sont du repos.
-const soirPrevu = (d) => (Array.isArray(S.config.joursTravail) && S.config.joursTravail.length ? S.config.joursTravail : [2, 3, 4]).includes(parseKey(d).getDay());
+// Rythme réglé par Thomas : tous les jours sont des jours de travail (week-ends et fêtes compris), sans jour de repos.
+const soirPrevu = (d) => true;
 //== recre-retirees
 // La récré du carnet de BTS : celle du moteur, sans les 5 anecdotes propres au carnet de bac
 // (le bac deux fois, la philosophie, Socrate, le patrimoine). Les 79 autres restent dans le même ordre.
@@ -507,11 +512,14 @@ for (const morceau of ["avec le laurier", "créé par Napoléon en 1808", "amour
   if (i >= 0) RECRE.splice(i, 1);
 }
 //== seance-carte
-  // carnet de BTS : pas la liste des étapes (elle décourage), un seul gros bouton ; la séance guide une étape à la fois
+  // carnet de BTS : deux séances par jour, un seul gros bouton ; la séance guide une étape à la fois
+  const n = seanceSuivante(faits), enRoute = faits % SPRINTS_PAR_SEANCE > 0;
+  const resteSeance = reste.slice(0, Math.max(1, SPRINTS_PAR_SEANCE - (faits % SPRINTS_PAR_SEANCE)));
   return h("section", { class: "carte seance-simple", "aria-labelledby": "titre-plan" },
-    h("div", { class: "carte-titre" }, h("h2", { id: "titre-plan" }, faits ? "Ta séance continue" : !soirPrevu(auj) ? "Séance bonus, si tu veux" : "Ta séance de ce soir")),
-    h("p", { class: "sous" }, faits ? `Encore ${fmtMin(dureeDesBlocs(reste, auj))}, une étape à la fois.` : `${fmtMin(RYTHME_COURT.travail)} de travail, une étape à la fois : l’appli te dit quoi faire.`),
-    h("button", { class: "btn grand primaire", type: "button", onclick: () => lancerSoiree() }, icone("lecture"), faits ? "Continuer ma séance" : "Commencer la séance"));
+    h("div", { class: "carte-titre" }, h("h2", { id: "titre-plan" }, enRoute ? `Ta séance ${n} continue` : `Séance ${n} sur 2`)),
+    h("p", { class: "sous" }, `${majuscule(matieresSeance(auj, n))} · ${enRoute ? "encore " : ""}${fmtMin(resteSeance.length * RYTHME_COURT.bloc)} de travail, une étape à la fois : l’appli te dit quoi faire.`),
+    n === 2 && !enRoute ? h("p", { class: "petit" }, "Séance 1 faite. Ta journée compte quand les deux séances sont faites.") : null,
+    h("button", { class: "btn grand primaire", type: "button", onclick: () => lancerSoiree() }, icone("lecture"), enRoute ? "Continuer ma séance" : `Commencer la séance ${n}`));
 //== seance-en-haut
   // carnet de BTS : le bouton de la séance tout en haut, visible sans faire défiler
   out.push(carteSeance(fait));
@@ -529,8 +537,8 @@ for (const morceau of ["avec le laurier", "créé par Napoléon en 1808", "amour
   // carnet de BTS : comprendre avant de réviser (src/lecons.js)
   { const c = carteLecons(); if (c) out.push(c); }
 //== mission-texte
-    // carnet de BTS : la mission n’occupe qu’un sprint par soir ; elle avance sur son brouillon d’un soir à l’autre
-    texte = `${MISSIONS[M.type].detail}. Elle ouvre ta séance, un sprint par soir : si elle n’est pas finie, tu la reprends le lendemain, là où tu t’es arrêtée. Imposée : elle ne se saute pas et ne se change pas.`;
+    // carnet de BTS : la mission n'occupe qu'un sprint par jour ; elle avance sur son brouillon d'un jour à l'autre
+    texte = `${MISSIONS[M.type].detail}. Elle passe en premier dans tes sprints de ${NOM_SEANCE[(CHAP[chapitreMission(M)] || {}).mat || MISSIONS[M.type].mat] || "sa matière"}, un sprint par jour : si elle n’est pas finie, tu la reprends le lendemain, là où tu t’es arrêtée. Imposée : elle ne se saute pas et ne se change pas.`;
 //== mission-retard
     null, // carnet de BTS : pas de compteur de retard (une mission avance d’un sprint par soir, le compte n’a plus de sens)
 //== chapitre-du-soir
@@ -538,13 +546,13 @@ for (const morceau of ["avec le laurier", "créé par Napoléon en 1808", "amour
   const choisi = chapitreEquilibre(classes) || classes[0];
   if (Store.depuis == null) return choisi; // ses données pas encore chargées : ce choix ne vaut pas pour toute la journée
 //== fin-sprint-mission
-      // carnet de BTS : la mission ne prend qu’un sprint par soir ; après la pause, une autre matière
-      h("b", null, `${dureeBloc()} minutes : ${MOT} terminé.`), " ", enMission ? (dernier ? `Ta mission est gardée telle quelle : tu la reprendras demain (ou après le bilan, avec un ${MOT} bonus, si tu veux la finir).` : "Ta mission est gardée telle quelle : tu la reprendras demain. Pause, puis une autre matière.") : dernier ? "Termine ce que tu fais, puis le bilan." : "Termine ce que tu fais, puis pause.",
+      // carnet de BTS : la mission ne prend qu'un sprint par jour ; la suite le lendemain
+      h("b", null, `${dureeBloc()} minutes : ${MOT} terminé.`), " ", enMission ? (dernier ? `Ta mission est gardée telle quelle : tu la reprendras demain.` : "Ta mission est gardée telle quelle : tu la reprendras demain. Pause, puis la suite.") : dernier ? "Termine ce que tu fais, puis c’est fini pour cette séance." : "Termine ce que tu fais, puis pause.",
 //== mission-semaine
     null); // carnet de BTS : pas la bande « une mission par soir » : une mission prend plusieurs soirs, elle se tromperait
 //== programme-suivi
     // carnet de BTS : une mission avance d’un sprint par soir ; ni bande « une mission par soir », ni compteur de retard
-    h("p", { class: "sous" }, "Une mission ouvre chaque séance, un sprint par soir : elle avance sur son brouillon jusqu’à ce qu’elle soit finie, puis la suivante arrive."),
+    h("p", { class: "sous" }, "Une mission passe en premier dans les sprints de sa matière, un sprint par jour : elle avance sur son brouillon jusqu’à ce qu’elle soit finie, puis la suivante arrive."),
     (() => { const M = missionDuJour(auj); return M && !M.faite ? h("p", { class: "petit" }, "En cours : ", h("b", null, titreMission(M)), M.commencee ? " (commencée, brouillon gardé)" : " (pas encore ouverte)") : null; })(),
     h("div", { class: "rangee", style: "flex-wrap:wrap;gap:6px 16px" },
       h("span", null, h("b", { class: "tnum" }, String(faites.length)), ` mission${faites.length > 1 ? "s" : ""} faite${faites.length > 1 ? "s" : ""}`),
@@ -555,3 +563,47 @@ for (const morceau of ["avec le laurier", "créé par Napoléon en 1808", "amour
     h("div", { class: "puces" }, h("span", { class: "puce bac" }, "Mission imposée")),
 //== mission-puces-etapes
         h("div", { class: "puces" }, h("span", { class: "puce bac" }, "Mission imposée")),
+//== jour-valide-mission
+  // carnet de BTS : la journée compte quand ses deux séances sont faites ; la mission (un sprint par jour) peut durer plusieurs jours
+  return true;
+//== seance-tranche
+    // carnet de BTS : deux séances par jour ; une séance s'arrête au bout de ses 6 sprints, la suivante reprend au 7e
+    const debutT = Math.min(faits, plan.blocs.length - 1), finT = faits < SPRINTS_PAR_SEANCE ? SPRINTS_PAR_SEANCE : plan.blocs.length;
+    const blocs = bonus ? plan.blocs : plan.blocs.slice(debutT, Math.max(finT, debutT + 1));
+//== bilan-debut
+    // carnet de BTS : la séance 1 finie (la journée en compte deux) : pas de questionnaire, la séance 2 l'attend
+    if (!etat.bonus && blocsFaitsDuJour(etat.date) < blocsRequisLe(etat.date)) {
+      majChips();
+      etat.phase = "fini"; oublierSeance(); nettoyer();
+      const faitsJ = blocsFaitsDuJour(etat.date), prevusJ = blocsRequisLe(etat.date), nS = seanceSuivante(faitsJ);
+      vider(f.corps).append(
+        bulleCoco(`Séance ${nS - 1 || 1} faite ! La moitié du chemin pour aujourd’hui.`, 64, "vol"),
+        voyageCoco(voyageDuSoir(etat.date)),
+        h("div", { class: "tampon-zone" },
+          h("div", { class: "tampon bleu" }, `${faitsJ}/${prevusJ}`),
+          h("p", null, `${pluriel(faitsJ, MOT)} sur ${prevusJ} · ${fmtMin(minutesDuJour(etat.date))} de travail aujourd’hui.`),
+          h("p", { class: "sous" }, `La séance ${nS} (${matieresSeance(etat.date, nS)}) t’attend, quand tu veux. Ta journée compte quand les deux séances sont faites.`)),
+        h("button", { class: "btn grand primaire", type: "button", onclick: () => f.fermer(true) }, "Fermer"));
+      return;
+    }
+//== pause-ensuite
+      // carnet de BTS : au changement de matière, une phrase simple dit laquelle commence après la pause
+      (() => { const ici = etat.plan.blocs[etat.iBloc], change = !!(suivant && ici && suivant.mat !== ici.mat);
+        return h("p", { class: change ? "pause-matiere" : "sous" }, change ? `Fini pour ${NOM_SEANCE[ici.mat] || MATIERES[ici.mat].nom}. Après la pause, place à ${NOM_SEANCE[suivant.mat] || MATIERES[suivant.mat].nom} : ${titreDuBloc(suivant, etat.date)}${CHAP[suivant.chap] && suivant.role !== "mission" ? ` (${CHAP[suivant.chap].court})` : ""}.` : `Ensuite : ${MOT} ${etat.iBloc + 2} · ${titreDuBloc(suivant, etat.date)}${CHAP[suivant.chap] && suivant.role !== "mission" ? ` (${CHAP[suivant.chap].court})` : ""}`); })(),
+//== seance-titre
+    // carnet de BTS : « Séance 1 sur 2 », « Séance 2 sur 2 »
+    titre: etat.bonus ? `${Mot} bonus` : `Séance ${(etat.plan.blocs[0] || {}).seance || 1} sur 2`,
+//== seance-faite
+  // carnet de BTS : les deux séances faites, la journée compte (la mission, un sprint par jour, continue demain)
+  if (faits >= nb) {
+    const M = missionDuJour(auj), aFinir = M && !M.faite;
+    return h("section", { class: "carte", "aria-labelledby": "titre-plan" },
+      h("div", { class: "carte-titre" }, h("h2", { id: "titre-plan" }, "Journée faite : tes 2 séances sont faites")),
+      h("p", { class: "sous" }, `${pluriel(faits, "sprint")} · ${fmtMin(fait)} de travail aujourd’hui.${aFinir ? " Ta mission continue demain, sur ton brouillon." : ""}`),
+      h("button", { class: "btn grand", type: "button", onclick: () => lancerSoiree({ bonus: true }) }, icone("lecture"), "Un sprint bonus, si tu veux"));
+  }
+//== mieux-qu-hier
+  // carnet de BTS : la journée compte avec ses deux séances ; « mieux qu'hier » le rappelle, sans proposer de faire moins
+  if (!fh) return fa ? `${Hier} : rien. Aujourd’hui : déjà ${pluriel(fa, mot)}. Termine tes deux séances : ta journée comptera.` : `${Hier} : rien. Aujourd’hui, tes deux séances, et ta journée compte.`;
+  if (!memeRythme) return fa ? `Aujourd’hui : déjà ${pluriel(fa, mot)}. Continue.` : "Aujourd’hui, commence par la séance 1 : c’est le plus dur.";
+  return fa > fh ? `${Hier} : ${pluriel(fh, mot)} sur ${nb}. Aujourd’hui : déjà ${fa}. Termine tes deux séances : ta journée comptera.` : `${Hier} : ${pluriel(fh, mot)} sur ${nb}. Aujourd’hui, tes deux séances, et ta journée compte.`;

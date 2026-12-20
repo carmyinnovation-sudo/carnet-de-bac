@@ -169,12 +169,13 @@ function bilanDS(n) {
 function carteReglagesBTS() {
   // lecture seule : Louise voit son rythme, mais seul Thomas le règle (choix de Will, 16 déc. 2026)
   const c = S.config;
-  const jours = JOURS_LMMJVSD.filter(([j]) => (c.joursTravail || [2, 3, 4]).includes(j)).map(([, l]) => l).join(", ");
   const info = (lab, val) => h("div", { style: "border-top:1px solid var(--ligne);padding-top:10px" }, h("span", { class: "petit", style: "display:block" }, lab), h("b", null, val));
   return h("section", { class: "carte", "aria-labelledby": "t-bts" }, h("h2", { id: "t-bts", class: "h2" }, "Mon BTS et mon rythme"),
     h("p", { class: "sous" }, "Réglé par Thomas pour toi. Pour changer quelque chose, demande-lui."),
-    info("Soirs de travail", jours || "—"),
-    info("Travail par soir", `${fmtMin(RYTHME_COURT.travail)}, en sprints de ${RYTHME_COURT.bloc} min`),
+    info("Tous les jours, week-end et fêtes compris", `2 séances de ${SPRINTS_PAR_SEANCE} sprints de ${RYTHME_COURT.bloc} min (${fmtMin(SPRINTS_PAR_SEANCE * RYTHME_COURT.bloc)} de travail chacune), ${RYTHME_COURT.pause} min de pause entre chaque sprint`),
+    info("Du lundi au vendredi", `Séance 1 : ${matieresSeance("2026-12-21", 1)} · Séance 2 : ${matieresSeance("2026-12-21", 2)}`),
+    info("Le week-end", `${majuscule(matieresSeance("2026-12-26", 1))}, aux deux séances`),
+    info("Pour que la journée compte", "Les deux séances. La séance 2 se lance quand tu veux."),
     c.adaptation && c.adaptation.minutes ? resumeAdaptation() : null,
     h("p", { class: "champ", style: "margin-top:14px" }, h("b", null, "Mes épreuves écrites de mai 2027")),
     h("div", null, Object.values(MATIERES).filter((m) => c.epreuves[m.id] !== false).map((m) => h("div", { class: "case" },

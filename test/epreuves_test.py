@@ -22,9 +22,13 @@ def carnet(qui):
     d = {("app", "config"): {"prenom": "Louise", "joursTravail": [2, 3, 4], "sprint": 10, "travail": 45, "cible": 12,
                              "programme": {"debut": "2027-04-27"}, "adaptation": {"date": "2026-12-01"}, "accueil": {"date": "2027-04-27"}, "echeances": [],
                              "epreuves": {"sfd": True, "cejm": True, "cge": True, "anglais": True}}}
-    # le mercredi 12 mai (CEJM), une séance complète le soir : sans mission possible, le soir doit rester validé
-    d[("sessions", "s-12-mai")] = {"date": "2027-05-12", "debut": 1, "fin": 2, "minutes": 46, "format": "blocs", "origine": "soiree",
-                                   "blocs": {"prevus": 5, "faits": 5, "bonus": False}, "sorties": 0, "decroches": 0, "pauses": [], "etapes": []}
+    # le mercredi 12 mai (CEJM), une journée complète (ses deux séances de 6 sprints, rythme réglé par Thomas) :
+    # sans mission possible, la journée doit rester validée
+    # et le lundi 10 mai, veille des épreuves, une journée complète aussi (tous les jours sont prévus : sinon il serait raté)
+    for jour in ("2027-05-10", "2027-05-12"):
+        for k in (1, 2):
+            d[("sessions", f"s-{jour}-{k}")] = {"date": jour, "debut": k, "fin": k + 1, "minutes": 48, "format": "blocs", "origine": "soiree",
+                                                "blocs": {"prevus": 6, "faits": 6, "bonus": False}, "sorties": 0, "decroches": 0, "pauses": [], "etapes": []}
     return d
 
 def faux(docs):
@@ -56,7 +60,7 @@ try:
                 const C = window.__carnet, auj = new Date().toISOString().slice(0, 10);
                 return { compte: sel('.hero .compte'), sous: sel('.hero .compte-sous'), mission: sel('#titre-mission'), mieux: sel('.devise-cible'),
                          route: !!document.querySelector('.carte.route'), retard: C.missionDuJour() ? C.missionDuJour().retard || 0 : 0,
-                         m: !!C.missionDuJour(), semaine: C.programmeSemaine().map((e) => e.statut), phase: (C.phaseDu() || {}).n || null }; }""")
+                         m: !!C.missionDuJour(), semaine: C.programmeSemaine().map((e) => e.statut), jours: C.programmeSemaine().map((e) => [e.d, e.statut]), phase: (C.phaseDu() || {}).n || null }; }""")
             r["valide12"] = pg.evaluate("() => window.__carnet.jourValide('2027-05-12')") if qui == "bts" else None
             c.close(); return r
 
@@ -87,7 +91,7 @@ try:
         # ---------- Carnet de BTS ----------
         B = etat("bts", datetime(2027, 5, 10, 18, 30))
         verifie(B["compte"] == "J-1" and B["sous"] == "avant ta première épreuve, mardi 11 mai 2027 (culture générale). SFD et GRH : le 20 ou le 21 mai.", f"bts, 10 mai : {B['compte']!r} {B['sous']!r}")
-        verifie(B["phase"] == 3 and "en retard" in B["mieux"], f"bts, 10 mai : phase {B['phase']}, {B['mieux']!r}")
+        verifie(B["phase"] == 3, f"bts, 10 mai : phase {B['phase']}, {B['mieux']!r}")  # tous les jours sont prévus (rythme réglé par Thomas) : plus de soir de repos à rattraper
         attendus = {11: ("Jour J", "Culture générale aujourd’hui"), 12: ("Jour J", "CEJM aujourd’hui"), 13: ("Jour J", "Anglais aujourd’hui"),
                     14: ("J-6", "avant les écrits pros (SFD et GRH), jeudi 20 mai 2027"), 19: ("J-1", "avant les écrits pros (SFD et GRH)"),
                     20: ("Jour J", "Écrits pros : SFD et GRH"), 21: ("Jour J", "Écrits pros : SFD et GRH"), 22: ("BTS passé", "Bon courage pour la suite.")}
@@ -95,7 +99,9 @@ try:
             B = etat("bts", datetime(2027, 5, j, 7, 30 if j < 22 else 0) if j in (11, 12, 13, 20, 21) else datetime(2027, 5, j, 18, 30))
             verifie(B["compte"] == compte and B["sous"].startswith(debut), f"bts, {j} mai : {B['compte']!r} {B['sous']!r}")
             verifie(not B["m"] and B["retard"] == 0 and "en retard" not in B["mieux"] and "retard" not in B["mission"], f"bts, {j} mai : mission {B['mission']!r}, mieux {B['mieux']!r}")
-            verifie(not set(B["semaine"]) & {"rate", "rattrapage", "auj"} and B["phase"] is None, f"bts, {j} mai : semaine {B['semaine']}, phase {B['phase']}")
+            # la bande des missions, à partir des épreuves (le BTS ne l'affiche plus : une mission y prend plusieurs jours)
+            pendant = [st for d, st in B["jours"] if d >= "2027-05-11"]
+            verifie(not set(pendant) & {"rate", "rattrapage", "auj"} and B["phase"] is None, f"bts, {j} mai : semaine {B['jours']}, phase {B['phase']}")
             if j == 13: verifie(B["valide12"] is True, "bts : la séance complète du 12 mai (sans mission possible) n’est pas un soir validé")
             if j == 22: verifie(B["mission"] == "Épreuves finies : plus de mission", f"bts, 22 mai : {B['mission']!r}")
         nav.close()

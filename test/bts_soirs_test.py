@@ -1,7 +1,8 @@
-"""Carnet de BTS avec ses vrais soirs de travail (mardi, mercredi, jeudi) : un soir de repos n'est pas un soir raté.
-Trois semaines où tous ses soirs prévus sont validés, puis le lundi (repos) et le mardi.
-Attendu : Coco pas triste, planning 9 sur 9, bilan « Sérieux · soirs » 2/2, « mieux qu'hier » compare au jeudi,
-l'accueil du lundi dit « repos ». Puis un jeudi raté (Coco triste, nommé), et un samedi bonus (compté en plus).
+"""Carnet de BTS, rythme réglé par Thomas (20 déc. 2026) : tous les jours sont des jours de travail, week-ends compris,
+et un jour compte quand ses deux séances sont faites (12 sprints).
+Trois semaines où chaque jour a ses deux séances, puis le matin suivant : Coco pas triste, planning et série à 21, bilan
+« Sérieux » plein, aucun jour de repos. Puis un jour où elle n'a fait que la séance 1 : raté (Coco triste, série cassée),
+même si la mission n'est pas finie les autres jours (elle ne prend qu'un sprint par jour).
 Le carnet est reconstruit juste avant le test (test/construire.py)."""
 import json, pathlib, re, subprocess, sys, time, uuid
 from datetime import date, timedelta
@@ -11,23 +12,22 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 from construire import construire
 SITE_BTS = construire("bts")  # toujours la version actuelle des sources
 PORT = 8791
-LUNDI, MARDI = date(2027, 1, 25), date(2027, 1, 26)
-SOIRS = [date(2027, 1, j) for j in (5, 6, 7, 12, 13, 14, 19, 20, 21)]  # mardi, mercredi, jeudi pendant trois semaines
+LUNDI = date(2027, 1, 25)
+JOURS = [date(2027, 1, 4) + timedelta(k) for k in range(21)]  # du lundi 4 au dimanche 24 janvier : trois semaines, week-ends compris
 HORLOGE = """(() => { const off = %d * 86400000; const R = Date;
   class F extends R { constructor(...a) { if (a.length === 0) super(R.now() + off); else super(...a); } static now() { return R.now() + off; } }
   window.Date = F; })();"""
 
-def carnet(soirs, bonus=()):
-    docs = {("app", "config"): {"prenom": "Louise", "joursTravail": [2, 3, 4], "sprint": 10, "travail": 45, "cible": 11, "programme": {"debut": SOIRS[0].isoformat()},
-                                "epreuves": {"sfd": True, "cejm": True, "cge": True, "anglais": True}, "echeances": [], "adaptation": {"date": "2026-12-01"}, "accueil": {"date": SOIRS[0].isoformat()}}}
-    for k, d in enumerate(soirs):
-        docs[("sessions", f"s{k}")] = {"date": d.isoformat(), "debut": 1, "fin": 2, "minutes": 50, "format": "blocs", "origine": "soiree",
-                                       "blocs": {"prevus": 5, "faits": 5, "bonus": False}, "sorties": 0, "decroches": 0, "pauses": [],
-                                       "etapes": [{"type": "quiz", "chap": "sfd-bilan", "resume": "Quiz 8/10", "n": 10, "ok": 8}]}
-        docs[("progres", f"mission.{k}")] = {"mission": True, "n": k, "type": "calcul", "fait": True, "date": d.isoformat(), "note": 12, "contenu": {}}
-    for k, d in enumerate(bonus):
-        docs[("sessions", f"b{k}")] = {"date": d.isoformat(), "debut": 1, "fin": 2, "minutes": 50, "format": "blocs", "origine": "soiree",
-                                       "blocs": {"prevus": 5, "faits": 5, "bonus": False}, "sorties": 0, "decroches": 0, "pauses": [], "etapes": []}
+def carnet(jours, moities=()):
+    """jours : ses deux séances (2 × 6 sprints) ; moities : seulement la séance 1 (6 sprints sur 12)"""
+    docs = {("app", "config"): {"prenom": "Louise", "joursTravail": [1, 2, 3, 4, 5], "sprint": 8, "travail": 30, "cible": 11, "programme": {"debut": JOURS[0].isoformat()},
+                                "epreuves": {"sfd": True, "cejm": True, "cge": True, "anglais": True}, "echeances": [], "adaptation": {"date": "2026-12-20", "minutes": 30}, "accueil": {"date": JOURS[0].isoformat()}}}
+    def seance(cle, d, n):
+        docs[("sessions", cle)] = {"date": d.isoformat(), "debut": n, "fin": n + 1, "minutes": 48, "objectif": 96, "format": "blocs", "origine": "soiree",
+                                   "blocs": {"prevus": 6, "faits": 6, "bonus": False}, "sorties": 0, "decroches": 0, "pauses": [],
+                                   "etapes": [{"type": "quiz", "chap": "sfd-bilan", "resume": "Quiz 8/10", "n": 10, "ok": 8}]}
+    for k, d in enumerate(jours): seance(f"s{k}a", d, 1); seance(f"s{k}b", d, 3)
+    for k, d in enumerate(moities): seance(f"m{k}a", d, 1)
     return docs
 
 def faux(docs):
@@ -69,65 +69,33 @@ try:
             pg.wait_for_timeout(150); r["bulle"] = pg.locator("#g-minutes .bulle").inner_text().replace("\n", " ")
             c.close(); return r
 
-        # Lundi (repos) puis mardi, après trois semaines parfaites
-        L = etat(carnet(SOIRS), LUNDI)
+        # Le lundi 25 au matin, après trois semaines où chaque jour (week-ends compris) a ses deux séances
+        L = etat(carnet(JOURS), LUNDI)
         print("lundi :", L)
-        verifie(not L["coco"], f"lundi : Coco triste alors que jeudi est validé ({L['coco']})")
-        verifie(L["mieux"].startswith("Repos ce soir") and "mardi" in L["mieux"], f"lundi : « mieux qu’hier » = {L['mieux']!r}")
-        verifie("repos" in L["anneau"] and "sur 5" not in L["anneau"], f"lundi : l’anneau réclame des sprints ({L['anneau']!r})")
-        verifie(L["mission"].startswith("Repos ce soir"), f"lundi : carte mission = {L['mission']!r}")
-        verifie(L["planning"].startswith("9 sur 9"), f"lundi : planning = {L['planning']!r}")
-        verifie(L["rates"] == 0 and L["repos"] >= 12, f"lundi : soirs de repos marqués ratés ({L['rates']} ✗, {L['repos']} repos)")
-        verifie(L["serie"]["actuelle"] == 9 and L["serie"]["record"] == 9, f"lundi : série = {L['serie']}")
-        verifie(L["serieux"] == "3/3 soirs", f"lundi : bilan sérieux = {L['serieux']}")
-        # plus de bande « une mission par soir » (une mission avance d’un sprint par soir) ; les ronds de la semaine disent ses repos
-        verifie(L["semaine"] == [], f"lundi : la bande des missions ne doit plus s’afficher ({L['semaine']})")
-        verifie(L["ronds"][0] == "repos" and L["ronds"][4] == "repos" and L["ronds"][1] == "travail", f"lundi : ronds de la semaine = {L['ronds']}")
-        # objectif de la semaine : ses 3 soirs prévus × 45 min, pas 7 ; le graphique ne réclame rien un soir de repos
-        verifie(L["vise"] == "2 h 15", f"lundi : objectif de la semaine = {L['vise']!r} (attendu 2 h 15 : 3 soirs × 45 min)")
-        verifie("repos prévu" in L["bulle"] and "pas validé" not in L["bulle"], f"lundi : bulle du graphique = {L['bulle']!r}")
+        verifie(not L["coco"], f"lundi : Coco triste alors que dimanche est validé ({L['coco']})")
+        verifie(L["planning"].startswith("21 sur 21"), f"lundi : planning = {L['planning']!r}")
+        verifie(L["rates"] == 0 and L["repos"] == 0, f"lundi : {L['rates']} jours ratés, {L['repos']} jours de repos (aucun attendu)")
+        verifie(L["serie"]["actuelle"] == 21 and L["serie"]["record"] == 21, f"lundi : série = {L['serie']}")
+        verifie(L["serieux"] == "6/6 soirs", f"lundi : bilan sérieux = {L['serieux']}")
+        verifie("sur 12" in L["anneau"], f"lundi : l’anneau doit compter les 12 sprints du jour ({L['anneau']!r})")
+        verifie(L["ronds"] and all(r == "travail" for r in L["ronds"]), f"lundi : ronds de la semaine = {L['ronds']}")
+        verifie(L["semaine"] == [], f"lundi : la bande des missions ne doit pas s’afficher ({L['semaine']})")
 
-        M = etat(carnet(SOIRS), MARDI)
-        print("mardi :", M)
-        verifie(not M["coco"], f"mardi : Coco triste ({M['coco']})")
-        verifie(M["mieux"].startswith("Jeudi, soirée validée") and "série passe à 10" in M["mieux"], f"mardi : « mieux qu’hier » = {M['mieux']!r}")
-        verifie("sur 5" in M["anneau"], f"mardi : l’anneau doit compter les sprints ({M['anneau']!r})")
-        verifie(M["planning"].startswith("9 sur 9") and M["serieux"] == "2/2 soirs", f"mardi : planning {M['planning']!r}, bilan {M['serieux']!r}")
-        verifie(M["serie"]["actuelle"] == 9, f"mardi : série = {M['serie']}")
-        # avant sa séance du mardi, la fenêtre ne compte que 2 soirs prévus (mercredi, jeudi) : la comparaison doit déjà se faire
-        verifie(M["tendance"] == "stable", f"mardi : bilan sérieux sans comparaison ({M['tendance']}, {M['serieux']})")
-        W = etat(carnet(SOIRS + [date(2027, 1, 26)]), date(2027, 1, 27))  # mercredi, mardi validé, avant la séance
-        print("mercredi :", W["serieux"], W["tendance"])
-        verifie(W["serieux"] == "2/2 soirs" and W["tendance"] == "stable", f"mercredi : bilan sérieux {W['serieux']} {W['tendance']}")
+        # Le dimanche 24, seulement la séance 1 : le lundi, ce jour est raté
+        R = etat(carnet(JOURS[:-1], moities=[JOURS[-1]]), LUNDI)
+        print("dimanche à moitié, lundi :", R)
+        verifie(R["coco"], f"dimanche à moitié : Coco devrait être triste ({R['coco']!r})")
+        verifie(R["planning"].startswith("20 sur 21"), f"dimanche à moitié : planning {R['planning']!r}")
+        verifie(R["serie"]["actuelle"] == 0 and R["serie"]["record"] == 20, f"dimanche à moitié : série = {R['serie']}")
+        verifie(R["serieux"] == "5/6 soirs" and R["tendance"] == "baisse", f"dimanche à moitié : bilan sérieux = {R['serieux']} {R['tendance']}")
 
-        # Un jeudi raté : le mardi suivant, Coco est triste et le dit (jeudi, pas « hier »)
-        R = etat(carnet(SOIRS[:-1]), MARDI)
-        print("jeudi raté, mardi :", R)
-        verifie("jeudi soir" in R["coco"], f"jeudi raté : Coco = {R['coco']!r}")
-        verifie(R["mieux"].startswith("Jeudi : rien"), f"jeudi raté : « mieux qu’hier » = {R['mieux']!r}")
-        verifie(R["planning"].startswith("8 sur 9") and R["rates"] == 1, f"jeudi raté : planning {R['planning']!r}, {R['rates']} ✗")
-        verifie(R["serie"]["actuelle"] == 0 and R["serie"]["record"] == 8, f"jeudi raté : série = {R['serie']}")
-        verifie(R["serieux"] == "1/2 soirs" and R["tendance"] == "baisse", f"jeudi raté : le recul doit se voir dès le mardi ({R['serieux']}, {R['tendance']})")
-
-        V = etat(carnet(SOIRS[:-1]), date(2027, 1, 22))  # le vendredi (repos) après le jeudi raté
-        print("jeudi raté, vendredi :", V)
-        verifie("hier soir" in V["coco"] and "en retard" in V["mieux"] and "mardi" in V["mieux"] and "repos" in V["anneau"], f"jeudi raté, vendredi : {V}")
-
-        # Son tout premier soir (mardi, rien avant) : pas de « Jeudi : rien » pour un soir où le carnet n’existait pas
-        P = etat({k: v for k, v in carnet([]).items()}, date(2027, 1, 5))
-        print("premier soir :", P["mieux"], "| Coco :", P["coco"])
-        verifie(P["mieux"] == "Ce soir, commence par un sprint : c’est le plus dur.", f"premier soir : « mieux qu’hier » = {P['mieux']!r}")
-        verifie(not P["coco"], f"premier soir : Coco triste ({P['coco']})")
-        verifie(P["vise"] == "2 h 15", f"premier soir : objectif de la semaine = {P['vise']!r}")
-
-        # Un samedi travaillé jusqu’au bout : un soir bonus, compté en plus, qui prolonge la série
-        B = etat(carnet(SOIRS, bonus=[date(2027, 1, 23)]), MARDI)
-        print("samedi bonus, mardi :", B)
-        verifie(B["planning"].startswith("9 sur 9") and "+ 1 bonus" in B["planning"], f"bonus : planning = {B['planning']!r}")
-        verifie(B["serie"]["actuelle"] == 10, f"bonus : série = {B['serie']}")
+        # Son tout premier jour (rien avant) : pas de jour raté inventé, Coco pas triste
+        P = etat(carnet([]), JOURS[0])
+        print("premier jour :", P["mieux"], "| Coco :", P["coco"])
+        verifie(not P["coco"], f"premier jour : Coco triste ({P['coco']})")
         nav.close()
 finally:
     srv.terminate()
-print("\n".join(echecs) if echecs else "OK : un soir de repos n’est jamais un soir raté (Coco, mieux qu’hier, accueil, planning, bilan, série).")
+print("\n".join(echecs) if echecs else "OK : tous les jours prévus, un jour compte avec ses deux séances (Coco, planning, série, bilan).")
 print("\n".join(erreurs_js) if erreurs_js else "Aucune erreur JavaScript.")
 sys.exit(1 if echecs or erreurs_js else 0)

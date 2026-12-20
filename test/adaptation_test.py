@@ -72,14 +72,14 @@ try:
         t = pg.inner_text("body")
         assert "Question" not in t.split("Ta séance")[0], "le quiz ne doit plus s’afficher"
         assert pg.locator(".seance-simple").count() == 1 and pg.locator("ol.plan").count() == 0, "un seul bouton, pas la liste"
-        assert "15 min de travail, une étape à la fois" in t, t[:600]
+        assert "Séance 1 sur 2" in t and "SFD puis anglais · 48 min de travail" in t.replace("\u00a0", " "), t[:600]  # rythme réglé par Thomas (deux séances)
         bouton = pg.get_by_role("button", name="Commencer la séance").bounding_box()
         assert bouton["y"] + bouton["height"] < 600 and bouton["height"] >= 70, ("bouton pas visible sans défiler", bouton)
-        assert pg.evaluate("window.__carnet.planSeance().blocs.length") == 2
+        assert pg.evaluate("window.__carnet.planSeance().blocs.length") == 12
         # Plus : elle voit son rythme, mais ne peut rien régler (pas de bouton, de case ni de choix)
         pg.evaluate("location.hash = '#plus'"); pg.wait_for_timeout(700)
         t = pg.inner_text("main") if pg.locator("main").count() else pg.inner_text("body")
-        assert "Réglé par Thomas pour toi" in t and "Lun, Mar, Mer, Jeu, Ven" in t and "15 min, en sprints de 8 min" in t, t[:1500]
+        assert "Réglé par Thomas pour toi" in t and "2 séances de 6 sprints de 8 min" in t.replace("\u00a0", " ") and "Elle avait choisi 15 min par soir" in t.replace("\u00a0", " "), t[:1500]
         reglages = pg.evaluate("""() => [...document.querySelectorAll('section[aria-labelledby=t-profil], section[aria-labelledby=t-bts]')]
           .map((s) => s.querySelectorAll('button, input, select, textarea, [aria-pressed]').length)""")
         assert reglages == [0, 0], ("des réglages restent modifiables", reglages)
@@ -100,7 +100,7 @@ try:
         docs.update(semaine(date(2027, 1, 4), 20))             # complète à 20 → 25
         c, pg = ouvrir(docs, date(2027, 1, 13))
         assert pg.evaluate("window.__adaptation.dureeAdaptee()") == 25, pg.evaluate("window.__adaptation.dureeAdaptee()")
-        assert "25 min de travail" in pg.inner_text("body")
+        assert "48 min de travail" in pg.inner_text("body").replace("\u00a0", " "), "le rythme du BTS est réglé par Thomas : la durée du quiz ne règle plus la séance"
         c.close()
         docs = {("app", "config"): config(joursTravail=[1, 2, 3, 4, 5], travail=40, adaptation={"date": "2027-01-04", "minutes": 40})}
         for k in range(4): docs.update(semaine(date(2027, 1, 4) + timedelta(7 * k), 60))
@@ -111,4 +111,4 @@ try:
 finally:
     srv.terminate()
 assert not erreurs_js, erreurs_js
-print("Quiz d’adaptation : 6 questions, réponses enregistrées, lundi-vendredi, un seul bouton en haut ; +5 min par semaine complète, 45 min au plus : OK")
+print("Quiz d’adaptation : 6 questions, réponses enregistrées, un seul bouton en haut ; durée du quiz (+5 min par semaine complète, 45 min au plus) calculée mais remplacée par le rythme de Thomas : OK")

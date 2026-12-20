@@ -64,7 +64,9 @@ function lancerSoiree(opts) {
     const faits = blocsFaitsDuJour(todayKey());
     const bonus = !!opts.bonus || faits >= nb;
     const plan = planSeance(bonus ? 1 : nb, { bonus });
+//<<seance-tranche
     const blocs = bonus ? plan.blocs : plan.blocs.slice(Math.min(faits, plan.blocs.length - 1));
+//>>
     if (!blocs.length) { toast("Aucune matière à réviser : coche tes épreuves dans l’onglet Plus."); return; }
     if (!(S.config.rythme || {}).debut) majConfig({ rythme: Object.assign({}, S.config.rythme, { debut: todayKey() }) });
     etat = {
@@ -355,7 +357,9 @@ function lancerSoiree(opts) {
       bulleCoco(dit, 56, triste ? "triste" : v.etape === "aller" || v.etape === "retour" ? "vol" : v.etape === "nid" ? "nid" : null),
       voyageCoco(v, { triste }),
       temps, msg,
+//<<pause-ensuite
       h("p", { class: "sous" }, `Ensuite : ${MOT} ${etat.iBloc + 2} · ${titreDuBloc(suivant, etat.date)}${CHAP[suivant.chap] && suivant.role !== "mission" ? ` (${CHAP[suivant.chap].court})` : ""}`),
+//>>
       bouton));
     pauseEls = { temps, msg, bouton, sonne: false };
     majPause();
@@ -384,6 +388,8 @@ function lancerSoiree(opts) {
     if (!arret) demarrerBloc(false);
   }
   function bilan() {
+//<<bilan-debut
+//>>
     majChips();
     let concentration = null, tiktok = (S.jours.get(todayKey()) || {}).tiktok ?? null, commentaire = "";
     vider(f.corps).append(
@@ -426,7 +432,9 @@ function lancerSoiree(opts) {
   }
 
   ouvrirFeuille({
+//<<seance-titre
     titre: etat.bonus ? `${Mot} bonus` : "Séance du soir",
+//>>
     avantFermeture: arreter,
     construire: (feuille) => {
       f = feuille;

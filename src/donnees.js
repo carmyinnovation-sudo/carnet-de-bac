@@ -256,7 +256,9 @@ function blocsRequisLe(d) {
 function jourValide(d, mpj) {
   if (d < debutBlocs() && !enRythmeCourt(d)) return ((mpj || minutesParJour()).get(d) || 0) >= objectifDuJour(d);
   if (blocsFaitsDuJour(d) < blocsRequisLe(d)) return false;
+//<<jour-valide-mission
   return d < debutProgramme() || d >= finProgramme() || estDimanche(d) || !!missionFaiteLe(d);
+//>>
 }
 /* Les soirs prévus : ceux où l’élève s’est engagée à travailler. Par défaut, tous les soirs.
    À ne pas confondre avec un soir sans mission (le dimanche du carnet de bac) : il reste un soir prévu.

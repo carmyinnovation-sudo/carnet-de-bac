@@ -57,7 +57,7 @@ Carnet de BTS :
 python3 test/bts_test.py             # questionnaire de départ, missions, correction par Claude, bilan de DS
 python3 test/bts_adaptation_test.py  # la mission et la séance suivent les notes et le prochain DS
 python3 test/bts_bilan_test.py       # bilan par domaine avec les épreuves du BTS (région bilan-domaines)
-python3 test/bts_soirs_test.py       # ses vrais soirs (mar, mer, jeu) : un soir de repos n’est jamais un soir raté
+python3 test/bts_soirs_test.py       # tous les jours prévus : un jour compte avec ses deux séances (Coco, planning, série)
 python3 test/sw_bts_test.py          # service worker de bts/ : garde le cache du carnet de bac, ne répond que dans bts/
 python3 test/balayage_bts.py         # chaque écran et chaque mission jusqu’au corrigé : aucune erreur,
                                      # aucun mot du carnet de terminale, matière par défaut des formulaires
@@ -66,6 +66,7 @@ python3 test/adaptation_test.py      # quiz d’adaptation (6 questions), séanc
 python3 test/lecons_test.py          # mini-leçons : avant le quiz, exercices notés, « à revoir » reproposée le lendemain
 python3 test/format_juger_test.py    # « juge chaque réponse » seulement après deux bonnes réponses d’affilée
 python3 test/simplifier_test.py      # énoncés simplifiés (identifiants gardés), pas à pas après une erreur
+python3 test/deux_seances_test.py    # deux séances par jour : matières, séance 1 arrêtée à 6 sprints, journée validée
 ```
 
 Les deux carnets :
@@ -175,7 +176,29 @@ Le module enveloppe `questionsDuChap`, `blocCompris` et `etapesExplication`. Au 
 bilan, des SIG et CAF et des ratios (celles que Louise avait déjà vues), puis les 20 questions de la méthode de CEJM,
 du compte rendu d’anglais et de l’épreuve de CGE (pas à pas partout, énoncé simplifié quand il aide).
 
+## Deux séances par jour (profil BTS)
+
+Rythme réglé par Thomas (20 déc. 2026, région `rythme` de `profils/bts/regions.js`), le même tous les jours, week-ends et
+fêtes compris (`soir-prevu` : tous les jours prévus) : **deux séances de 6 sprints de 8 min** (3 par matière), 3 min de pause
+entre chaque sprint, soit 12 sprints (96 min) par jour.
+
+- En semaine : séance 1 SFD puis anglais, séance 2 CEJM puis culture générale ; le week-end : SFD puis CEJM aux deux
+  séances (`SEANCES_DU_JOUR`). La mission passe en premier dans les sprints de sa matière, un sprint par jour ; si sa
+  matière n’est pas au programme du jour, elle attend (région `plan`).
+- Une séance s’arrête après ses 6 sprints (région moteur `seance-tranche`) ; la fin de la séance 1 ne pose pas les
+  questions du bilan et dit que la séance 2 attend (`bilan-debut`) ; la séance 2 se lance quand elle veut.
+- La pause annonce le changement de matière (`pause-ensuite`) ; titre « Séance 1 sur 2 » (`seance-titre`) ; accueil
+  « Séance 1 sur 2 », « Séance 2 sur 2 », « Journée faite » (`seance-carte`, `seance-faite`) ; « mieux qu’hier »
+  rappelle les deux séances (`mieux-qu-hier`).
+- Un jour compte quand ses 12 sprints sont faits, mission finie ou non (`jour-valide-mission`) ; une seule séance : jour raté.
+- Le quiz d’adaptation ne règle plus la durée (ses réponses restent affichées dans Plus).
+
+Par défaut, ces régions gardent le texte du carnet de bac, identique octet pour octet. Test : `test/deux_seances_test.py`.
+
 ## Séance équilibrée entre les matières (profil BTS)
+
+Le soir même, le plan fixe des deux séances (ci-dessus) a remplacé cette rotation pour la séance ; elle sert encore au
+sprint bonus et au chapitre du soir de Réviser.
 
 Depuis le 20 déc. 2026, la séance du carnet de BTS ne tourne plus presque toute en finance (`planSeance`, région
 `plan` de `profils/bts/regions.js`) :

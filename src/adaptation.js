@@ -85,6 +85,8 @@ function resumeAdaptation() {
   return h("div", { class: "pile" },
     h("p", { class: "champ" }, h("b", null, `Quiz d’adaptation (${fmtDate(A.date)})`)),
     h("ul", null, QUESTIONS_ADAPTATION.map((q) => h("li", null, `${q.q} `, h("b", null, lib(q)), (A.textes || {})[q.id] ? h("span", { class: "petit", style: "display:block" }, `Elle a écrit : « ${A.textes[q.id]} »`) : null))),
-    h("p", { class: "petit" }, `Durée du soir aujourd’hui : ${dureeAdaptee()} min (départ ${A.minutes} min, +5 min par semaine complète, 45 min au plus).`));
+    // un profil qui fixe lui-même le rythme (SEANCES_DU_JOUR, carnet de BTS) n'utilise plus la durée du quiz
+    typeof SEANCES_DU_JOUR === "function" ? h("p", { class: "petit" }, `Elle avait choisi ${A.minutes} min par soir ; le rythme est maintenant réglé par Thomas.`)
+      : h("p", { class: "petit" }, `Durée du soir aujourd’hui : ${dureeAdaptee()} min (départ ${A.minutes} min, +5 min par semaine complète, 45 min au plus).`));
 }
 if (navigator.webdriver) window.__adaptation = { dureeAdaptee, besoinAdaptation, QUESTIONS_ADAPTATION };
