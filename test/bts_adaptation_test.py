@@ -42,7 +42,7 @@ try:
             pg.goto(f"http://localhost:{PORT}/?k={uuid.uuid4()}#ce-soir"); pg.wait_for_timeout(800)
             r = pg.evaluate("""() => { const b = window.__bts; const P = b.planSeance();
               return { suite: Array.from({ length: 12 }, (_, n) => b.typeMission(n)), ds: b.matiereDSProche(),
-                       X: P.chapH && P.chapH.mat, Y: P.chapP && P.chapP.mat,
+                       X: P.chapH && P.chapH.mat, Y: P.chapP && P.chapP.mat, plan: P.blocs.map((x) => [x.role, x.mat]), fichiers: P.blocs.filter((x) => x.role === "cartes").map((x) => x.file),
                        poids: Object.fromEntries(['sfd', 'cejm', 'cge', 'anglais'].map((m) => [m, b.poidsMatiere(m)])),
                        contenu0: b.choisirContenu(0, 'anglais') }; }""")
             c.close(); return r
@@ -57,7 +57,12 @@ try:
         verifie(compte(A["suite"], "sfd") >= max(compte(A["suite"], "cejm"), compte(A["suite"], "anglais")), f"A : la SFD doit dominer ({A['suite']})")
         verifie(all(compte(A["suite"][:6], m) >= 1 for m in ["sfd", "cejm", "anglais"]), f"A : chaque matière dans les 6 premières ({A['suite']})")
         verifie(set(t for t in A["suite"] if t in SFD) == set(SFD), f"A : la SFD alterne calculs, rédaction et système d’information ({A['suite']})")
-        verifie(A["X"] == "sfd", f"A : premier chapitre du soir en SFD ({A['X']})")
+        # la séance équilibrée : la mission (SFD) ne prend qu’un sprint, puis une autre matière, jamais deux fois de suite la même
+        verifie(A["plan"][0][0] == "mission" and sum(1 for r in A["plan"] if r[0] == "mission") == 1, f"A : la mission doit prendre un seul sprint ({A['plan']})")
+        verifie(A["X"] == "cejm", f"A : après la mission de SFD, le sprint suivant va à la CEJM, le plus gros poids restant ({A['X']})")
+        mats = [m for _, m in A["plan"]]
+        verifie(all(mats[i] != mats[i + 1] for i in range(len(mats) - 1)) and len(set(mats)) >= 3, f"A : séance variée, sans deux matières de suite ({A['plan']})")
+        verifie(A["fichiers"] and all(f == [["cartes", f[0][1]]] for f in A["fichiers"]), f"A : un sprint de cartes reste dans sa matière, sans l’échauffement de toutes les matières ({A['fichiers']})")
 
         # B) Un DS de CEJM dans 3 jours : mission et séance en CEJM
         B = etat({("app", "config"): config([{"titre": "DS de CEJM", "date": J(3), "mat": "cejm"}]), **LOUISE})
@@ -84,6 +89,11 @@ try:
         for nom, X in [("A", A), ("F", F)]:
             m = [mat(t) for t in X["suite"] if t != "quiz"]
             verifie(not any(m[i] == m[i + 1] == m[i + 2] for i in range(len(m) - 2)), f"{nom} : trois missions de suite dans la même matière ({X['suite']})")
+
+        # I) Une semaine déjà pleine de CEJM (3 séances) : le premier sprint après la mission va ailleurs
+        sem = {("sessions", f"s{k}"): {"date": J(-k), "minutes": 20, "origine": "activite", "etapes": [{"type": "quiz", "chap": "cejm-contrat", "mat": "cejm"}]} for k in (1, 2, 3)}
+        I = etat({("app", "config"): config(), **LOUISE, **sem})
+        verifie(I["X"] not in ("cejm", "sfd"), f"I : 60 min de CEJM cette semaine, le sprint suivant doit aller à une matière en retard ({I['plan']})")
 
         # G) Une mission déjà ouverte garde son type, même si un DS arrive entre-temps
         G = etat({("app", "config"): config([{"titre": "DS de SFD", "date": J(1), "mat": "sfd"}]), **LOUISE,

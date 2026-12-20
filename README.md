@@ -146,6 +146,23 @@ Trois modules du moteur, chargés par les profils qui les listent dans `ajouts` 
 
 Tests : `test/lecons_test.py` (et le balayage `test/balayage_bts.py`, qui passe chaque écran de chaque leçon).
 
+## Séance équilibrée entre les matières (profil BTS)
+
+Depuis le 20 déc. 2026, la séance du carnet de BTS ne tourne plus presque toute en finance (`planSeance`, région
+`plan` de `profils/bts/regions.js`) :
+
+- la mission imposée ouvre la séance mais ne prend **qu’un sprint par soir** ; non finie, elle reprend le lendemain sur
+  son brouillon ;
+- chaque sprint suivant va à la matière la plus en retard sur sa part (`poidsMatiere` : coefficient, notes, DS), en
+  comptant les 7 derniers jours et le soir même, jamais deux fois de suite la même ; un sprint de cartes reste dans
+  sa matière (pas d’échauffement de toutes les matières) ; un DS dans les 7 jours prend tous les sprints ;
+- le chapitre du soir de Réviser tourne de la même façon (région moteur `chapitre-du-soir`).
+
+Comme une mission prend alors plusieurs soirs, le BTS n’affiche plus ce qui suppose « une mission par soir » : régions
+moteur `mission-texte`, `mission-retard`, `mission-semaine` (carte de la mission), `programme-suivi` (Progrès),
+`fin-sprint-mission` (fin de sprint dans la séance), `mission-puces`, `mission-puces-etapes` (pastille « En retard »).
+Par défaut, ces régions gardent le texte du carnet de bac, identique octet pour octet.
+
 ## Où est quoi
 
 | Fichier | Rôle |

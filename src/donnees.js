@@ -426,7 +426,9 @@ function chapitreDuSoir() {
   const classes = classementChapitres();
   if (!classes.length) return null;
   if (memo && memo.date === auj && CHAP[memo.id] && epreuveActive(CHAP[memo.id].mat)) return CHAP[memo.id];
+//<<chapitre-du-soir
   const choisi = classes[0];
+//>>
   try { localStorage.setItem("carnet.chapSoir", JSON.stringify({ date: auj, id: choisi.id })); } catch (e) { /* ignoré */ }
   return choisi;
 }

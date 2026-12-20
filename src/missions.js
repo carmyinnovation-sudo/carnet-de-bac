@@ -203,7 +203,9 @@ function actMission(zone, p, ctx) {
   const mat = (CHAP[chap] || {}).mat || def.mat;
 
   const entete = (etapes, k) => h("div", { class: "mission-tete" },
+//<<mission-puces
     h("div", { class: "puces" }, h("span", { class: "puce bac" }, "Mission imposée"), M.retard ? h("span", { class: "puce retard" }, "En retard : passe en premier") : null),
+//>>
     h("ol", { class: "etapes-mission" }, [...etapes.map((e) => e.titre), "Corrigé"].map((t, j) => h("li", { class: j < k ? "fini" : j === k ? "encours" : "" }, `${j + 1}. ${t}`))),
     k < etapes.length ? h("p", { class: "petit" }, `Étape ${k + 1} sur ${etapes.length} · ${etapes[k].duree}. Ton brouillon est gardé à chaque mot : si le ${motDuJour(jour)} se termine, tu reprendras ici. Astuce : le micro de ton clavier permet de dicter.`) : null);
 
@@ -472,7 +474,9 @@ function actMission(zone, p, ctx) {
       if ((etat.etape || 0) >= sous.length) return terminer({ note: null, erreurs: [], exo: null });
       const s = sous[etat.etape];
       vider(zone).append(h("div", { class: "mission-tete" },
+//<<mission-puces-etapes
         h("div", { class: "puces" }, h("span", { class: "puce bac" }, "Mission imposée"), M.retard ? h("span", { class: "puce retard" }, "En retard : passe en premier") : null),
+//>>
         h("ol", { class: "etapes-mission" }, sous.map((x, j) => h("li", { class: j < etat.etape ? "fini" : j === etat.etape ? "encours" : "" }, `${j + 1}. ${x.titre}`)))));
       const zoneSous = h("div", { class: "pile", style: "gap:14px" });
       zone.append(zoneSous);

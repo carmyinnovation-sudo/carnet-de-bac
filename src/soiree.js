@@ -296,7 +296,9 @@ function lancerSoiree(opts) {
     const dernier = etat.iBloc + 1 >= etat.plan.nb;
     const enMission = etat.encours && etat.encours.type === "mission";
     const el = bandeau("alerte",
+//<<fin-sprint-mission
       h("b", null, `${dureeBloc()} minutes : ${MOT} terminé.`), " ", enMission ? (dernier ? `Ta mission est gardée telle quelle : bilan, puis un ${MOT} bonus pour la finir.` : "Ta mission est gardée telle quelle : pause, puis tu la reprends.") : dernier ? "Termine ce que tu fais, puis le bilan." : "Termine ce que tu fais, puis pause.",
+//>>
       h("div", { style: "margin-top:8px" }, h("button", { class: "btn petit-btn primaire", type: "button", onclick: async () => {
         const d = etat.encours;
         if (d && (d.type === "exercice" || d.type === "explique")) {

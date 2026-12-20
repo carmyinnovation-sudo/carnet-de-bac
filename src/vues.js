@@ -240,15 +240,21 @@ function carteMission() {
   else if (M.faite) { titre = "Mission accomplie"; texte = `${titreMission(M)}${M.note != null ? ` · note estimée ${fmtNote(M.note)}/20` : ""}. Prochaine : ${MISSIONS[typeMission(M.n + 1)].nom}.`; }
   else {
     titre = `Mission du soir · ${titreMission(M)}`;
+//<<mission-texte
     const nbM = enRythmeCourt(auj) ? Math.ceil(minutesMission(M) / RYTHME_COURT.bloc) : MISSIONS[M.type].blocs;
     texte = `${MISSIONS[M.type].detail}. ${nbM > 1 ? `Elle prend tes ${nbM} premiers ${enRythmeCourt(auj) ? "sprints" : "blocs"}.` : "Elle ouvre ta séance."} Imposée : elle ne se saute pas et ne se change pas.`;
+//>>
   }
   return h("section", { class: "carte mission-carte" + (M && !M.faite ? " a-faire" : ""), "aria-labelledby": "titre-mission" },
     h("div", { class: "carte-titre" }, h("h2", { id: "titre-mission" }, titre), M && !M.faite ? h("span", { class: "puce bac" }, "Imposée") : null),
     h("p", { class: "sous" }, texte),
+//<<mission-retard
     M && M.retard ? bandeau("alerte", h("b", null, `${pluriel(M.retard, "mission")} de retard.`), " Celle-ci passe en premier ce soir : le programme a glissé d’un jour.") : null,
+//>>
     M && !M.faite && M.commencee ? h("p", { class: "petit" }, "Ton brouillon est gardé : tu reprends là où tu t’es arrêté.") : null,
+//<<mission-semaine
     bandeSemaine(sem));
+//>>
 }
 
 function carteSeance(fait) {

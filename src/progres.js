@@ -286,6 +286,7 @@ function carteProgrammeSuivi() {
   const nomType = (t) => (EXERCICES[t] || {}).nom || "Exercice";
   return h("section", { class: "carte large", "aria-labelledby": "t-prog" },
     h("div", { class: "carte-titre" }, h("h2", { id: "t-prog" }, "Le programme imposé")),
+//<<programme-suivi
     auj < deb ? h("p", { class: "sous" }, `Il démarre ${libelleDebut()} : une mission par soir, imposée, qui passe en premier le lendemain si elle est ratée.`) : null,
     h("p", { class: "petit" }, auj < deb ? "Première semaine" : "Cette semaine"), bandeSemaine(auj < deb ? semaineAVenir() : programmeSemaine(auj), "Missions de cette semaine"),
     auj >= addDays(deb, 7) ? [h("p", { class: "petit" }, "La semaine dernière"), bandeSemaine(programmeSemaine(addDays(lundi, -1)).map((e) => e.statut === "futur" || e.statut === "auj" ? Object.assign(e, { statut: "rate" }) : e), "Missions de la semaine dernière")] : null,
@@ -294,6 +295,7 @@ function carteProgrammeSuivi() {
       h("span", { class: retard ? "texte-alerte" : "" }, h("b", { class: "tnum" }, String(retard)), " de retard"),
       notes.length ? h("span", null, "Note moyenne estimée : ", h("b", { class: "tnum" }, fmtNote(notes.reduce((a, b) => a + b, 0) / notes.length)), "/20") : null,
       h("span", null, "Récré cette semaine : ", h("b", { class: "tnum" }, fmtMin(recre)), " (non compté)")),
+//>>
     h("h3", { class: "h2", style: "margin-top:14px" }, "Ses copies"),
     copies.length ? h("ul", { class: "journal" }, copies.map((x) => h("li", null,
       h("span", { class: "jd" }, fmtDate(x.date)),

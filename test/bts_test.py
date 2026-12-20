@@ -115,11 +115,15 @@ try:
         t = pg.inner_text("body")
         assert "Louise" in t and "avant ta première épreuve" in t and "mardi 11 mai 2027" in t and "exceptionnelle" in t, t[:900]
         assert "Ma route vers le BTS" in t and all(m in t for m in ["SFD", "CEJM", "CGE", "Anglais"]), t[:2500]
-        assert "Mission du soir · Calculs · " in t and "Imposée" in t and "Elle prend tes 3 premiers sprints" in t, t[:2500]
+        assert "Mission du soir · Calculs · " in t and "Imposée" in t and "Elle ouvre ta séance, un sprint par soir" in t, t[:2500]
+        assert "de retard" not in t, "plus de compteur de retard : la mission avance d’un sprint par soir"
         # un seul gros bouton en haut, pas la liste des étapes ; la séance garde ses 3 sprints de 10 min (30 min)
         assert pg.locator(".seance-simple").count() == 1 and pg.locator("ol.plan").count() == 0, "la liste des étapes ne doit plus s’afficher"
         assert "30 min de travail, une étape à la fois" in t, t[:1500]
         assert pg.evaluate("window.__carnet.planSeance().blocs.length") == 3
+        roles = pg.evaluate("window.__carnet.planSeance().blocs.map((b) => [b.role, b.mat])")
+        assert roles[0][0] == "mission" and sum(1 for r in roles if r[0] == "mission") == 1, ("la mission : un seul sprint", roles)
+        assert all(m == "sfd" for _, m in roles), ("DS de SFD dans 2 jours : toute la séance en SFD, la mission sur un seul sprint", roles)
         assert "TikTok" not in t and " bac" not in t.replace("BTS blanc", ""), [l for l in t.split("\n") if "TikTok" in l or " bac" in l]
         controle(pg, "accueil après le questionnaire")
         pg.screenshot(path=str(ROOT / "test" / "bts-ce-soir.png"), full_page=True)
@@ -130,6 +134,13 @@ try:
         assert abs(poids["sfd"] - 1 * 1.7 * 3) < 1e-9, poids  # DS de SFD dans 2 jours : × 3
         premier = pg.evaluate("() => window.__bts.classementChapitres()[0].mat")
         assert premier == "sfd", premier
+        # la mission avance d’un sprint par soir : ni bande « une mission par soir », ni compteur de retard (Ce soir et Progrès)
+        assert pg.locator(".mission-carte .prog-semaine").count() == 0, "plus de bande « une mission par soir » sous la mission"
+        pg.evaluate("location.hash = '#progres'"); pg.wait_for_timeout(600)
+        prog = pg.locator("section[aria-labelledby=t-prog]").inner_text()
+        assert "Une mission ouvre chaque séance, un sprint par soir" in prog and "En cours : " in prog and "de retard" not in prog, prog[:600]
+        assert "Cette semaine" not in prog and "La semaine dernière" not in prog, prog[:600]
+        pg.evaluate("location.hash = '#ce-soir'"); pg.wait_for_timeout(600)
 
         # ---------- B) Mission calculs : vérifiés tout de suite, l’erreur va au carnet, puis l’interprétation corrigée par Claude ----------
         pg.get_by_role("button", name="Commencer la séance").click(); pg.wait_for_timeout(250)

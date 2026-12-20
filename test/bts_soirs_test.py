@@ -57,6 +57,7 @@ try:
                 const B = window.__carnet.bilanSemaine().lignes.find((l) => l.cle === 'serieux');
                 return { mieux: sel('.devise-cible'), anneau: sel('.anneau .val'), mission: sel('#titre-mission'), coco: sel('.coco-regle'),
                          semaine: [...document.querySelectorAll('.prog-semaine .pj')].map((e) => e.innerText.replace(/\\n/g, ' ')),
+                         ronds: [...document.querySelectorAll('.semaine .j .rond')].map((e) => e.classList.contains('repos') ? 'repos' : 'travail'),
                          serie: window.__bts.series(), serieux: B.val, tendance: B.t.etat }; }""")
             pg.evaluate("location.hash = '#progres'"); pg.wait_for_timeout(500)
             r["planning"] = pg.locator(".plan-stats .ok").inner_text().replace("\n", " ")
@@ -79,7 +80,9 @@ try:
         verifie(L["rates"] == 0 and L["repos"] >= 12, f"lundi : soirs de repos marqués ratés ({L['rates']} ✗, {L['repos']} repos)")
         verifie(L["serie"]["actuelle"] == 9 and L["serie"]["record"] == 9, f"lundi : série = {L['serie']}")
         verifie(L["serieux"] == "3/3 soirs", f"lundi : bilan sérieux = {L['serieux']}")
-        verifie(L["semaine"][0].startswith("Lun Repos") and L["semaine"][4].startswith("Ven Repos"), f"lundi : bande de la semaine = {L['semaine']}")
+        # plus de bande « une mission par soir » (une mission avance d’un sprint par soir) ; les ronds de la semaine disent ses repos
+        verifie(L["semaine"] == [], f"lundi : la bande des missions ne doit plus s’afficher ({L['semaine']})")
+        verifie(L["ronds"][0] == "repos" and L["ronds"][4] == "repos" and L["ronds"][1] == "travail", f"lundi : ronds de la semaine = {L['ronds']}")
         # objectif de la semaine : ses 3 soirs prévus × 45 min, pas 7 ; le graphique ne réclame rien un soir de repos
         verifie(L["vise"] == "2 h 15", f"lundi : objectif de la semaine = {L['vise']!r} (attendu 2 h 15 : 3 soirs × 45 min)")
         verifie("repos prévu" in L["bulle"] and "pas validé" not in L["bulle"], f"lundi : bulle du graphique = {L['bulle']!r}")
