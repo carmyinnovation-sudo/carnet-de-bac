@@ -303,6 +303,8 @@ function vueReviser() {
   const dues = cartesDues().length;
   const out = [];
   out.push(h("div", { class: "page-titre" }, h("h1", null, "Réviser"), h("p", null, "Six façons d’apprendre. Change de méthode quand tu sens que tu décroches.")));
+//<<reviser-haut
+//>>
   const tuile = (ico, nom, pourquoi, meta, action) => h("button", { class: "methode", type: "button", onclick: action },
     h("span", { class: "ico" }, icone(ico)), h("b", null, nom), h("span", null, pourquoi), meta ? h("span", { class: "meta" }, meta) : null);
   out.push(h("section", { class: "methodes", "aria-label": "Méthodes" },

@@ -84,6 +84,8 @@ function expliquerSelon(x, raison, texte, donnee) {
     if (deSesMots.length) out.push(blocCartes("Dans ce que tu as écrit, je reconnais", deSesMots));
     out.push(donnee ? contrasteReponses(x, donnee) : etapesExplication(x), h("p", { class: "petit" }, "Ta question est gardée dans ton carnet d’erreurs : tu la reliras dans une prochaine séance."));
   }
+//<<expliquer-plus
+//>>
   return out;
 }
 

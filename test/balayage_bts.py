@@ -85,7 +85,7 @@ try:
                 pg.evaluate(f"location.hash = '#{o}'"); pg.wait_for_timeout(450); controle(pg, f"onglet {o}")
             pg.evaluate("location.hash = '#ce-soir'"); pg.wait_for_timeout(400)
             pg.get_by_role("button", name="Commencer la séance").click(); pg.wait_for_timeout(250); controle(pg, "séance : avant de commencer")
-            pg.get_by_role("button", name="C’est parti").click(); pg.wait_for_timeout(400); controle(pg, "séance : la mission"); fermer(pg)
+            pg.get_by_role("button", name="C’est parti").click(); pg.wait_for_timeout(400); controle(pg, "séance : la mission (ou sa leçon, si elle n’est pas encore vue)"); fermer(pg)
 
             # Formulaires : la matière affichée par défaut est bien celle qui est enregistrée
             pg.get_by_role("button", name="Ajouter une note").first.click(); pg.wait_for_timeout(200); controle(pg, "ajouter une note")
@@ -124,6 +124,27 @@ try:
                 if pg.locator(".voile details").count(): pg.locator(".voile details").last.click()
                 controle(pg, f"chapitre {i}"); fermer(pg)
 
+            # Réviser : chaque leçon, écran par écran (calcul faux, choix), puis la fiche de formules
+            pg.evaluate("location.hash = '#reviser'"); pg.wait_for_timeout(400)
+            carte = pg.locator("section[aria-labelledby=t-lecons]")
+            nb_lecons = carte.locator(".pile .btn").count()
+            if nb_lecons != 4: problemes.append(f"Réviser : {nb_lecons} leçons au lieu de 4")
+            for i in range(nb_lecons):
+                carte.locator(".pile .btn").nth(i).click(); pg.wait_for_timeout(250)
+                W = pg.locator(".voile").last
+                for k in range(12):
+                    controle(pg, f"leçon {i + 1}, étape {k + 1}")
+                    if W.get_by_role("button", name="Terminer").count(): break
+                    if W.get_by_role("textbox", name="Ta réponse").count():
+                        W.get_by_role("textbox", name="Ta réponse").fill("1"); W.get_by_role("button", name="Vérifier").click(); pg.wait_for_timeout(100); controle(pg, f"leçon {i + 1}, calcul faux")
+                    elif W.locator(".lecon-exo .pile .btn").count():
+                        W.locator(".lecon-exo .pile .btn").first.click(); pg.wait_for_timeout(100); controle(pg, f"leçon {i + 1}, choix")
+                    W.get_by_role("button", name="Suivant", exact=True).click(); pg.wait_for_timeout(120)
+                else: problemes.append(f"leçon {i + 1} : pas de fin après 12 écrans")
+                W.get_by_role("button", name="Terminer").click(); pg.wait_for_timeout(300); controle(pg, f"leçon {i + 1} : fin")
+                fermer(pg)
+            carte.get_by_role("button", name="Ma fiche de formules").click(); pg.wait_for_timeout(250); controle(pg, "fiche de formules"); fermer(pg)
+
             # La récré : ses 79 anecdotes (celles du bac, de la philosophie, de Socrate et du patrimoine sont retirées)
             pg.evaluate("location.hash = '#ce-soir'"); pg.wait_for_timeout(400)
             n = pg.evaluate("() => window.__carnet.RECRE.length")
@@ -154,6 +175,7 @@ try:
             console.log(JSON.stringify(DOCUMENTS.map((d) => ({ id: d.id, type: d.type }))));""", str(ROOT / "profils/bts/documents.js")], capture_output=True, text=True, check=True).stdout) + [{"id": None, "type": "quiz"}]:
             type_m = {"calcul": "calcul", "redaction": "redaction", "processus": "processus", "cejm": "cejm", "anglais-cr": "anglais", "anglais-mail": "anglais", "quiz": "quiz"}[d["type"]]
             docs = base()
+            docs[("app", "config")]["lecons"] = {l: J(-1) for l in ("tresorerie", "sig", "caf", "independance")}  # la mission elle-même, sans sa leçon
             docs[("progres", "mission.0")] = {"mission": True, "n": 0, "type": type_m, "etape": 0, "reponses": {}, "debut": J(0), "fait": False, "contenu": {"doc": d["id"]} if d["id"] else {}}
             c, pg = ouvrir(docs, {"width": 390, "height": 844})
             M = pg.evaluate("() => window.__carnet.missionDuJour()")

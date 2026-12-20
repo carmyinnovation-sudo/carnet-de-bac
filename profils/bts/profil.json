@@ -2,11 +2,15 @@
   "sortie": "site-bts",
   "ajouts": [
     "accueil.js",
-    "adaptation.js"
+    "adaptation.js",
+    "saisie.js",
+    "lecons-contenu.js",
+    "lecons.js",
+    "miseajour.js"
   ],
   "css": "styles.css",
   "textes": "textes.json",
   "stockage": "carnet-bts",
-  "cles_stockage": 13,
+  "cles_stockage": 15,
   "pwa": "pwa"
 }

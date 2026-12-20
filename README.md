@@ -127,6 +127,25 @@ document `progres/diag.<id>` (`rep` : `ok`, `ko` ou `pasvu`) ; la carte de Progr
 su / raté / pas vu par chapitre. Tests : `test/test_entree_test.py`, `test/seance8_test.py` ; `test/seance_test.py`
 vérifie la séance de 6 sprints d’avant le 18 décembre.
 
+## Mini-leçons, bouton +/− et mise à jour automatique (profil BTS)
+
+Trois modules du moteur, chargés par les profils qui les listent dans `ajouts` (le carnet de bac n’en charge aucun) :
+
+- `src/lecons.js` : apprendre avant d’être interrogé. Le contenu (`LECONS`) vient du profil
+  (`profils/bts/lecons-contenu.js` : FRNG/BFR/trésorerie, soldes de gestion, CAF, indépendance financière). Une leçon,
+  ce sont quelques écrans (l’idée, un exemple chiffré ligne par ligne, un calcul à faire soi-même avec le pas à pas si
+  c’est faux, puis « à retenir »). Elle passe d’abord avant les premières cartes, le premier quiz ou la mission d’un
+  chapitre (en enveloppant `ACTIVITES.cartes`, `.quiz`, `.mission` : séance, mission ou activité seule) ; après un
+  « pas compris », un bouton l’ouvre sur place (région `expliquer-plus` de `src/comprendre.js`) ; Réviser commence par
+  « Comprendre d’abord » et la fiche de formules (région `reviser-haut` de `src/vues.js`). Vues : `S.config.lecons`.
+- `src/saisie.js` : le bouton +/− à côté d’une case de nombre (le clavier numérique de l’iPhone n’a pas de « − ») ;
+  utilisé par les leçons et par les cases des missions de calcul du BTS.
+- `src/miseajour.js` : un onglet resté ouvert se recharge quand une nouvelle version est publiée, au retour sur
+  l’onglet, si rien n’est commencé (aucune feuille ouverte, rien en attente d’envoi, aucune réponse en cours de saisie),
+  au plus une fois en 10 minutes. La référence est la page chargée (copie du service worker), pas celle en ligne.
+
+Tests : `test/lecons_test.py` (et le balayage `test/balayage_bts.py`, qui passe chaque écran de chaque leçon).
+
 ## Où est quoi
 
 | Fichier | Rôle |
@@ -140,3 +159,4 @@ vérifie la séance de 6 sprints d’avant le 18 décembre.
 | `src/soiree.js` | la séance en sprints de 8 min et pauses de 3 min |
 | `src/bilan.js` | bilan par domaine en haut de Progrès : 4 thèmes de HGGSP, philo, méthode, sérieux |
 | `src/vues.js`, `src/progres.js`, `src/plus.js` | les écrans Ce soir, Réviser, Progrès, Plus |
+| `src/adaptation.js`, `src/lecons.js`, `src/saisie.js`, `src/miseajour.js` | modules à la demande (profil BTS) : quiz d’adaptation, mini-leçons, bouton +/−, mise à jour automatique |

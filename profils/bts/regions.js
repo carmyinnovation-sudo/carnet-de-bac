@@ -376,7 +376,8 @@ Réponds uniquement avec un objet JSON valide : {"note":12,"points_forts":["..."
     };
     const champs = doc.champs.map((c) => {
       const inp = h("input", { type: "text", inputmode: "decimal", autocomplete: "off", id: "c-" + c.id, value: R[c.id] || "", oninput: (e) => { R[c.id] = e.target.value; noterJourChamp(c.id); sauver(); } });
-      return { c, inp, el: h("label", { class: "champ", for: "c-" + c.id }, h("b", null, c.label), inp) };
+      // le bouton +/− : le clavier numérique de l’iPhone n’a pas de signe moins (FRNG, BFR négatifs)
+      return { c, inp, el: h("label", { class: "champ", for: "c-" + c.id }, h("b", null, c.label), avecSigne(inp)) };
     });
     const verifier = h("button", { class: "btn grand primaire", type: "button", onclick: () => {
       const vide = champs.find((x) => lireNombre(R[x.c.id]) == null);
@@ -455,3 +456,9 @@ for (const morceau of ["avec le laurier", "créé par Napoléon en 1808", "amour
     ligne("Prénom", c.prenom || "Pas renseigné"),
     ligne("Séance du soir", `${libelleBlocs(nbBlocsDuJour())} · ${fmtMin(dureeSeance(nbBlocsDuJour()))} avec les pauses`),
     ligne("Moyenne visée au BTS", c.cible ? fmtNote(c.cible) : "—"))); // remplace aussi les 2 anciennes lignes de textes.json
+//== expliquer-plus
+  // carnet de BTS : après un « pas compris », la mini-leçon de la notion, sur place (src/lecons.js)
+  { const L = leconPour(x.chap, x.q, [x.q, x.e, x.r].join(" ")); if (L) out.push(boutonLeconSurPlace(L)); }
+//== reviser-haut
+  // carnet de BTS : comprendre avant de réviser (src/lecons.js)
+  { const c = carteLecons(); if (c) out.push(c); }

@@ -9,7 +9,12 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 from construire import construire
 SITE_BTS = construire("bts")  # toujours la version actuelle des sources
 PORT = 8781
-AUJ = date.today()
+# la mission du soir n'existe qu'en semaine (après le quiz d'adaptation : lundi-vendredi) ; un samedi ou un dimanche, le test vit le lundi suivant
+DECALAGE = {5: 2, 6: 1}.get(date.today().weekday(), 0)
+AUJ = date.today() + timedelta(days=DECALAGE)
+HORLOGE = """(() => { const off = %d * 86400000; const R = Date;
+  class F extends R { constructor(...a) { if (a.length === 0) super(R.now() + off); else super(...a); } static now() { return R.now() + off; } }
+  window.Date = F; })();""" % DECALAGE
 J = lambda k: (AUJ + timedelta(days=k)).isoformat()
 TOUS_LES_JOURS = [0, 1, 2, 3, 4, 5, 6]
 CORRECTION = {"note": 13.5, "points_forts": ["Les calculs sont justes"], "a_ameliorer": ["Développer l’interprétation du BFR"],
@@ -42,7 +47,9 @@ def remplir(pg, valeurs):
     pg.wait_for_timeout(1400)
 def config_prete(**extra):
     c = {"prenom": "Louise", "joursTravail": TOUS_LES_JOURS, "sprint": 10, "travail": 45, "cible": 12, "programme": {"debut": J(0)},
-         "adaptation": {"date": "2026-12-01"}, "accueil": {"date": J(0)}, "motDe": "Thomas"}
+         "adaptation": {"date": "2026-12-01"}, "accueil": {"date": J(0)}, "motDe": "Thomas",
+         # leçons déjà vues : ici on teste les missions elles-mêmes (la leçon avant la mission : partie B et test/lecons_test.py)
+         "lecons": {l: "2026-12-01" for l in ("tresorerie", "sig", "caf", "independance")}}
     c.update(extra); return c
 LONG = ("Le résultat montre que l’entreprise finance toutes ses immobilisations avec ses ressources stables et qu’il lui reste de l’argent "
         "pour son exploitation, ce qui est rassurant pour le gérant ; le besoin du cycle est couvert et la trésorerie reste positive, "
@@ -54,6 +61,7 @@ try:
         nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
         def ouvrir(docs, ia, largeur=390, hash="#ce-soir"):
             c = nav.new_context(viewport={"width": largeur, "height": 844}, device_scale_factor=2)
+            if DECALAGE: c.add_init_script(HORLOGE)
             c.route("https://sgpfwpsuqgtbpauzadxl.supabase.co/**", faux(docs, ia))
             pg = c.new_page(); pg.on("pageerror", lambda e: erreurs_js.append(str(e)))
             pg.on("console", lambda m: erreurs_js.append("console: " + m.text) if m.type == "error" and "fonts.g" not in m.text and "ERR_" not in m.text else None)
@@ -126,6 +134,15 @@ try:
         # ---------- B) Mission calculs : vérifiés tout de suite, l’erreur va au carnet, puis l’interprétation corrigée par Claude ----------
         pg.get_by_role("button", name="Commencer la séance").click(); pg.wait_for_timeout(250)
         V(pg).get_by_role("button", name="C’est parti").click(); pg.wait_for_timeout(500)
+        # la leçon du chapitre passe avant la première mission de calcul (src/lecons.js, détaillé dans test/lecons_test.py)
+        v = V(pg)
+        assert "Avant ta mission : la leçon" in v.inner_text(), v.inner_text()[:400]
+        for _ in range(12):
+            if v.get_by_role("button", name="Passer à la mission").count(): break
+            if v.get_by_role("textbox", name="Ta réponse").count():
+                v.get_by_role("textbox", name="Ta réponse").fill("0"); v.get_by_role("button", name="Vérifier").click(); pg.wait_for_timeout(100)
+            v.get_by_role("button", name="Suivant", exact=True).click(); pg.wait_for_timeout(100)
+        v.get_by_role("button", name="Passer à la mission").click(); pg.wait_for_timeout(400)
         v = V(pg)
         doc_id = pg.evaluate("() => window.__carnet.missionDuJour().contenu.doc")
         doc = pg.evaluate(f"() => window.__bts.DOCS['{doc_id}']")
