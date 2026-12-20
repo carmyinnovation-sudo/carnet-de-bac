@@ -199,7 +199,7 @@ try:
         suite.click(); pg.wait_for_timeout(300)
         remplir(pg, {"liste": "une note au gérant, De À Date Objet, la profitabilité, l’indépendance, le délai clients, mon conseil"})
         v.get_by_role("button", name=re.compile("Étape suivante")).click(); pg.wait_for_timeout(250)
-        remplir(pg, {"texte": 'NOTE. De : l’assistante de gestion. À : M. Ponthieu, gérant. Objet : situation financière et projet d’emprunt. La profitabilité a été divisée par deux, de 4,2 % à 2,1 %, sous la moyenne du secteur. Le ratio d’indépendance financière passe de 0,61 à 0,48 : l’entreprise dépend désormais de ses prêteurs. Les clients paient en 52 jours au lieu de 38, alors que le secteur est à 40 jours, ce qui pèse sur la trésorerie. Je vous conseille de reporter cet emprunt et de relancer d’abord les clients pour retrouver de la trésorerie.'})
+        remplir(pg, {"texte": 'NOTE. De : l’assistante de gestion. À : M. Ponthieu, gérant. Objet : situation financière et projet d’emprunt. La profitabilité a été divisée par deux, de 4,2 % à 2,1 %, sous la moyenne du secteur. Le ratio d’indépendance financière passe de 0,64 à 1,08 : les dettes financières dépassent désormais les capitaux propres. Les clients paient en 52 jours au lieu de 38, alors que le secteur est à 40 jours, ce qui pèse sur la trésorerie. Je vous conseille de reporter cet emprunt et de relancer d’abord les clients pour retrouver de la trésorerie.'})
         v.get_by_role("button", name="Voir le corrigé").click(); pg.wait_for_timeout(1200)
         assert "Corrigé par Claude" in v.inner_text(), v.inner_text()[:600]
         v.get_by_role("button", name="Enregistrer et terminer la mission").click(); pg.wait_for_timeout(600)

@@ -88,23 +88,23 @@ const DOCUMENTS = [
     entreprise: "SARL Électricité Vasseur, Niort (6 salariés)",
     consigne: "Calculez le ratio d’indépendance financière, le taux de profitabilité et le délai moyen de paiement des clients. Comparez-les au secteur et concluez.",
     annexe: [
-      ["Capitaux propres", "210 000 €"], ["Ressources stables", "350 000 €"],
+      ["Capitaux propres", "210 000 €"], ["Dettes financières (emprunts)", "126 000 €"],
       ["Résultat de l’exercice", "24 000 €"], ["Chiffre d’affaires HT", "480 000 €"],
       ["Chiffre d’affaires TTC", "576 000 €"], ["Créances clients TTC", "64 000 €"],
-      ["Moyennes du secteur", "profitabilité 4 % · délai clients 45 jours"]
+      ["Moyennes du secteur", "indépendance financière 0,9 · profitabilité 4 % · délai clients 45 jours"]
     ],
     champs: [
-      { id: "indep", label: "Indépendance financière (sans unité)", valeur: 0.6, tolerance: 0.005, sansUnite: true, formule: "Capitaux propres / ressources stables = 210 000 / 350 000" },
+      { id: "indep", label: "Indépendance financière (sans unité)", valeur: 0.6, tolerance: 0.005, sansUnite: true, formule: "Dettes financières / capitaux propres = 126 000 / 210 000" },
       { id: "profit", label: "Taux de profitabilité (en %)", valeur: 5, tolerance: 0.05, formule: "Résultat / CA HT × 100 = 24 000 / 480 000 × 100" },
       { id: "delai", label: "Délai clients (en jours)", valeur: 40, tolerance: 0.5, formule: "Créances clients TTC / CA TTC × 360 = 64 000 / 576 000 × 360" }
     ],
     attendus: [
-      "Indépendance financière 0,6 (sans %) : au-dessus de 0,5, l’entreprise est indépendante et peut encore emprunter",
+      "Indépendance financière 0,6 (sans %) : en dessous de 1 et du secteur (0,9), les dettes financières restent bien plus petites que les capitaux propres : l’entreprise est indépendante et peut encore emprunter",
       "Profitabilité 5 % : meilleure que le secteur (4 %)",
       "Délai clients 40 jours : plus court que le secteur (45 jours), bon pour la trésorerie",
       "Conclusion : entreprise saine, rentable et indépendante"
     ],
-    corrige: "Le ratio d’indépendance financière est de 0,6 : les capitaux propres représentent 60 % des ressources stables, l’entreprise est indépendante et garde une capacité d’emprunt. Sa profitabilité (5 %) dépasse celle du secteur (4 %) : sur 100 € de ventes, elle garde 5 € de bénéfice. Ses clients la paient en 40 jours, plus vite que la moyenne du secteur (45 jours), ce qui limite son besoin en fonds de roulement. La situation financière est donc saine sur les trois points."
+    corrige: "Le ratio d’indépendance financière est de 0,6 : les dettes financières ne représentent que 60 % des capitaux propres, moins que la moyenne du secteur (0,9). L’entreprise est indépendante et garde une capacité d’emprunt. Sa profitabilité (5 %) dépasse celle du secteur (4 %) : sur 100 € de ventes, elle garde 5 € de bénéfice. Ses clients la paient en 40 jours, plus vite que la moyenne du secteur (45 jours), ce qui limite son besoin en fonds de roulement. La situation financière est donc saine sur les trois points."
   },
 
   /* ---------------- Rédaction professionnelle ---------------- */
@@ -161,7 +161,7 @@ const DOCUMENTS = [
     consigne: "Le gérant, M. Ponthieu, envisage un nouvel emprunt de 80 000 € pour agrandir son entrepôt. Rédigez une note qui présente la situation financière et lui donne votre avis sur ce projet.",
     annexe: [
       ["Taux de profitabilité", "4,2 % en N-1 → 2,1 % en N (secteur : 3,5 %)"],
-      ["Ratio d’indépendance financière", "0,61 en N-1 → 0,48 en N"],
+      ["Ratio d’indépendance financière (dettes financières / capitaux propres)", "0,64 en N-1 → 1,08 en N"],
       ["Délai moyen de paiement des clients", "38 jours en N-1 → 52 jours en N (secteur : 40 jours)"]
     ],
     verifs: [
@@ -170,11 +170,11 @@ const DOCUMENTS = [
     attendus: [
       "L’en-tête complet d’une note (De, À, Date, Objet)",
       "La profitabilité divisée par deux, désormais sous le secteur",
-      "L’indépendance financière passe sous 0,5 : l’entreprise dépend déjà de ses prêteurs",
+      "L’indépendance financière se dégrade : le ratio passe au-dessus de 1, les dettes financières dépassent désormais les capitaux propres",
       "Le délai clients s’allonge de 14 jours, au-dessus du secteur : BFR plus élevé, trésorerie sous tension",
       "Une recommandation argumentée : reporter l’emprunt, d’abord relancer les clients et restaurer la rentabilité (ou un autre financement)"
     ],
-    corrige: "NOTE\nDe : l’assistant(e) de gestion\nÀ : M. Ponthieu, gérant\nDate : …\nObjet : situation financière et projet d’emprunt\n\nVous m’avez demandé mon avis sur l’emprunt de 80 000 € envisagé pour l’entrepôt.\n\nLa rentabilité s’est fortement dégradée : le taux de profitabilité est passé de 4,2 % à 2,1 %, sous la moyenne du secteur (3,5 %). L’entreprise est aussi devenue dépendante de ses prêteurs : le ratio d’indépendance financière est tombé de 0,61 à 0,48, sous le seuil de 0,5. Enfin, les clients paient en 52 jours au lieu de 38, alors que le secteur est à 40 jours : ce retard augmente le besoin en fonds de roulement et pèse sur la trésorerie.\n\nJe vous conseille de reporter ce nouvel emprunt : il ferait encore baisser l’indépendance financière et les banques risquent de le refuser ou de le faire payer cher. Il serait préférable d’abord de relancer systématiquement les clients pour revenir vers 40 jours, ce qui libérerait de la trésorerie, et de rechercher les causes de la baisse de rentabilité. Une fois la situation redressée, l’agrandissement pourrait être financé en partie par autofinancement."
+    corrige: "NOTE\nDe : l’assistant(e) de gestion\nÀ : M. Ponthieu, gérant\nDate : …\nObjet : situation financière et projet d’emprunt\n\nVous m’avez demandé mon avis sur l’emprunt de 80 000 € envisagé pour l’entrepôt.\n\nLa rentabilité s’est fortement dégradée : le taux de profitabilité est passé de 4,2 % à 2,1 %, sous la moyenne du secteur (3,5 %). L’entreprise est aussi devenue dépendante de ses prêteurs : le ratio d’indépendance financière (dettes financières / capitaux propres) est passé de 0,64 à 1,08 ; ses dettes financières dépassent désormais ses capitaux propres. Enfin, les clients paient en 52 jours au lieu de 38, alors que le secteur est à 40 jours : ce retard augmente le besoin en fonds de roulement et pèse sur la trésorerie.\n\nJe vous conseille de reporter ce nouvel emprunt : il ferait encore monter ce ratio et les banques risquent de le refuser ou de le faire payer cher. Il serait préférable d’abord de relancer systématiquement les clients pour revenir vers 40 jours, ce qui libérerait de la trésorerie, et de rechercher les causes de la baisse de rentabilité. Une fois la situation redressée, l’agrandissement pourrait être financé en partie par autofinancement."
   },
 
   /* ---------------- Système d’information ---------------- */

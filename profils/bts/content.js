@@ -319,7 +319,7 @@ const CHAPITRES = [
       ["Ratio", "Le rapport entre deux grandeurs. Selon la formule, il s’exprime sans unité (0,74), en % (× 100) ou en jours (× 360). L’unité fait partie de la réponse."],
       ["Taux de profitabilité", "Résultat de l’exercice / chiffre d’affaires HT × 100. La part du chiffre d’affaires qui reste en bénéfice."],
       ["Rentabilité financière", "Résultat de l’exercice / capitaux propres × 100. Ce que rapporte l’argent investi par les associés."],
-      ["Ratio d’indépendance financière", "Capitaux propres / ressources stables. Au-dessus de 0,5, l’entreprise est indépendante : ses propres capitaux financent plus de la moitié de ses ressources stables. Pas d’unité. Si l’annexe donne une autre formule, c’est elle qui compte."],
+      ["Ratio d’indépendance financière", "Dettes financières (les emprunts, sans le découvert) / capitaux propres. Sans unité (0,74). Plus il est bas, plus l’entreprise est indépendante. Repère courant : en dessous de 1, ses dettes financières ne dépassent pas ses capitaux propres. En % (× 100), l’annexe peut l’appeler « taux d’endettement ». La formule et la limite de l’annexe passent avant tout."],
       ["Capacité de remboursement", "Dettes financières / CAF, en années. Au-delà de 3 ou 4 ans, les banques hésitent à prêter."],
       ["Délai de paiement des clients", "Créances clients TTC / chiffre d’affaires TTC × 360, en jours. Plus il est long, plus le BFR augmente."],
       ["Délai de paiement des fournisseurs", "Dettes fournisseurs TTC / achats TTC × 360, en jours. Plus il est long, plus le BFR diminue."],
@@ -328,7 +328,7 @@ const CHAPITRES = [
       ["Taux de marge commerciale", "Marge commerciale / coût d’achat des marchandises vendues × 100. À ne pas confondre avec le taux de marque (marge / prix de vente HT)."]
     ],
     sujets: [
-      { type: "note", texte: "Ratios de la SARL Ponthieu (N-1 → N) : taux de profitabilité 4,2 % → 2,1 % (secteur : 3,5 %) ; indépendance financière 0,61 → 0,48 ; délai clients 38 j → 52 j (secteur : 40 j). Le gérant, M. Ponthieu, envisage un nouvel emprunt. Rédigez une note au gérant qui présente la situation et lui donne votre avis sur ce nouvel emprunt." }
+      { type: "note", texte: "Ratios de la SARL Ponthieu (N-1 → N) : taux de profitabilité 4,2 % → 2,1 % (secteur : 3,5 %) ; indépendance financière (dettes financières / capitaux propres) 0,64 → 1,08 ; délai clients 38 j → 52 j (secteur : 40 j). Le gérant, M. Ponthieu, envisage un nouvel emprunt. Rédigez une note au gérant qui présente la situation et lui donne votre avis sur ce nouvel emprunt." }
     ] },
   { id: "sfd-financement", mat: "sfd", groupe: "Bloc 4 · Analyse financière", bac: true, court: "Financer un investissement",
     titre: "Financer un investissement : comparer les financements",
@@ -343,7 +343,7 @@ const CHAPITRES = [
       ["Comparer deux financements", "Le coût total, l’effet sur l’endettement et l’indépendance financière, la trésorerie (apport ou non), la propriété du bien."]
     ],
     sujets: [
-      { type: "note", texte: "L’Imprimerie Daunay veut acheter une machine à 60 000 €. Offre A : emprunt de 60 000 € sur 4 ans, total des intérêts 5 300 €, frais de dossier 400 €. Offre B : crédit-bail sur 4 ans, 16 loyers trimestriels de 4 150 €, option d’achat 1 200 €. Son ratio d’indépendance financière est de 0,46. Comparez les deux offres et rédigez au dirigeant une note qui recommande un mode de financement." }
+      { type: "note", texte: "L’Imprimerie Daunay veut acheter une machine à 60 000 €. Offre A : emprunt de 60 000 € sur 4 ans, total des intérêts 5 300 €, frais de dossier 400 €. Offre B : crédit-bail sur 4 ans, 16 loyers trimestriels de 4 150 €, option d’achat 1 200 €. Son ratio d’indépendance financière (dettes financières / capitaux propres) est de 1,17. Comparez les deux offres et rédigez au dirigeant une note qui recommande un mode de financement." }
     ] },
 
   /* ---------------- SFD · Système d’information ---------------- */

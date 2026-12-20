@@ -91,26 +91,30 @@ const LECONS = [
     retenir: ["CAF = résultat de l’exercice + dotations aux amortissements (et provisions) − reprises", "Sans cession ni reprise : CAF = résultat + dotations", "La CAF sert à financer l’entreprise elle-même : remboursements, investissements"]
   },
   {
-    id: "independance", chap: "sfd-ratios", court: "L’indépendance financière", duree: 3,
-    titre: "Le ratio d’indépendance financière : qui finance l’entreprise ?",
-    mots: ["indépendance", "indépendante", "dépendante", "capitaux propres"],
+    id: "independance", chap: "sfd-ratios", court: "L’indépendance financière", duree: 4,
+    titre: "Le ratio d’indépendance financière : la part des dettes",
+    mots: ["indépendance", "indépendante", "dépendante", "endettement", "dettes financières", "capitaux propres"],
     ecrans: [
       { titre: "L’idée", texte: [
         "Être indépendante, pour une entreprise, c’est ne pas trop dépendre de la banque.",
-        "Son argent stable vient de deux endroits : de ses propriétaires (les capitaux propres) et des emprunts. Plus la part des propriétaires est grande, plus elle est indépendante."] },
-      { titre: "Le calcul", lignes: [["Capitaux propres", "370 000 €"], ["÷ Ressources stables", "500 000 €"], ["= Ratio d’indépendance financière", "0,74"]],
-        apres: ["370 000 ÷ 500 000 = 0,74. Un ratio n’a pas d’unité : on écrit 0,74, ni « 0,74 % » ni « 0,74 € ».", "0,74, c’est presque trois quarts : les propriétaires apportent les trois quarts de l’argent stable, les emprunts seulement un quart."] },
+        "On compare deux choses : ce qu’elle doit aux banques (ses dettes financières, c’est-à-dire ses emprunts) et l’argent de ses propriétaires (ses capitaux propres)."] },
+      { titre: "Le calcul", lignes: [["Dettes financières (emprunts, sans le découvert)", "155 400 €"], ["÷ Capitaux propres", "210 000 €"], ["= Ratio d’indépendance financière", "0,74"]],
+        apres: ["155 400 ÷ 210 000 = 0,74. Un ratio n’a pas d’unité : on écrit 0,74, ni « 0,74 % » ni « 0,74 € ».", "Si l’annexe l’appelle « taux d’endettement », on le donne en pourcentage : 0,74 × 100 = 74 %."] },
       { titre: "Que conclure ?", texte: [
-        "La règle de ton carnet : au-dessus de 0,5, l’entreprise est indépendante, car ses propriétaires apportent plus de la moitié. En dessous de 0,5, elle dépend surtout de ses emprunts.",
-        "0,74 est au-dessus de 0,5 : l’entreprise est indépendante, elle peut encore emprunter.",
-        "Un nouvel emprunt fait baisser le ratio : les ressources stables grossissent, les capitaux propres non.",
-        "Si l’énoncé donne une autre formule, c’est elle qui compte."] },
-      { titre: "À toi (1/2)", question: "Capitaux propres 120 000 € ; ressources stables 300 000 €. Quel est le ratio d’indépendance financière ?", reponse: 0.4, unite: "",
-        etapes: ["Ratio = capitaux propres ÷ ressources stables.", "120 000 ÷ 300 000 = 0,4.", "Sans unité : 0,4."] },
-      { titre: "À toi (2/2)", question: "Le ratio vaut 0,4. Que conclure ?", choix: ["L’entreprise est indépendante", "L’entreprise dépend surtout de ses emprunts"], bonne: 1,
-        etapes: ["La limite est 0,5.", "0,4 est en dessous de 0,5 : ses propriétaires apportent moins de la moitié de l’argent stable.", "Elle dépend surtout de ses emprunts."] }
+        "Ici, plus le ratio est bas, plus l’entreprise est indépendante : elle doit peu par rapport à ce que ses propriétaires ont apporté.",
+        "Repère courant : en dessous de 1, ses dettes financières ne dépassent pas ses capitaux propres. Au-dessus de 1, elle doit plus aux banques que ce que ses propriétaires ont mis : elle dépend de ses emprunts.",
+        "0,74 est en dessous de 1 : l’entreprise est indépendante, elle peut encore emprunter.",
+        "Un nouvel emprunt fait monter le ratio : les dettes grossissent, les capitaux propres non."] },
+      { titre: "Le piège", texte: [
+        "Lis toujours la formule de l’annexe. Dans tes sujets de BTS (Boissineau, Metzger), c’est dettes financières ÷ capitaux propres.",
+        "Certains livres font le calcul à l’envers (capitaux propres ÷ ressources stables, avec une limite de 0,5) : ce n’est pas celui de tes sujets.",
+        "Si l’énoncé donne une autre limite (par exemple 0,9) ou une moyenne du secteur, c’est elle qui compte."] },
+      { titre: "À toi (1/2)", question: "Dettes financières 120 000 € ; capitaux propres 300 000 €. Quel est le ratio d’indépendance financière ?", reponse: 0.4, unite: "",
+        etapes: ["Ratio = dettes financières ÷ capitaux propres.", "120 000 ÷ 300 000 = 0,4.", "Sans unité : 0,4. C’est bas : l’entreprise est indépendante."] },
+      { titre: "À toi (2/2)", question: "Le ratio vaut 1,3. Que conclure ?", choix: ["L’entreprise est indépendante", "L’entreprise dépend surtout de ses emprunts"], bonne: 1,
+        etapes: ["Le repère est 1.", "1,3 est au-dessus de 1 : ses dettes financières dépassent ses capitaux propres.", "Elle dépend surtout de ses emprunts."] }
     ],
-    retenir: ["Ratio d’indépendance financière = capitaux propres ÷ ressources stables (sans unité)", "Au-dessus de 0,5 : indépendante ; en dessous : dépend surtout de ses emprunts",
-      "Un emprunt fait baisser le ratio", "Si l’énoncé donne une autre formule, c’est elle qui compte"]
+    retenir: ["Ratio d’indépendance financière = dettes financières ÷ capitaux propres (sans unité)", "Plus il est bas, plus l’entreprise est indépendante ; repère : en dessous de 1",
+      "En pourcentage (× 100), l’annexe peut l’appeler « taux d’endettement »", "Un emprunt fait monter le ratio", "La formule et la limite de l’annexe passent avant tout"]
   }
 ];

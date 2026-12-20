@@ -108,11 +108,18 @@ try:
         c.close()
         c, pg = ouvrir(docs)
         pg.evaluate("window.__carnet.ouvrirActivite('quiz', { chap: 'sfd-ratios' })"); pg.wait_for_timeout(500)
-        suivant(pg, 3)
+        t = feuille(pg).inner_text()  # la formule des sujets officiels : dettes financières ÷ capitaux propres
+        assert "Le ratio d’indépendance financière : la part des dettes · étape 1 sur 7" in t, t[:400]
+        suivant(pg)
+        t = feuille(pg).inner_text(); assert "Dettes financières (emprunts, sans le découvert)" in t and "155 400 ÷ 210 000 = 0,74" in t, t[:500]
+        suivant(pg, 2)
+        assert "Dans tes sujets de BTS (Boissineau, Metzger), c’est dettes financières ÷ capitaux propres." in feuille(pg).inner_text()
+        suivant(pg)
+        t = repondre(pg, "2,5"); assert "Pas encore" in t and "120 000 ÷ 300 000 = 0,4." in t, t[-400:]
         assert "Juste ! 0,4" in repondre(pg, "0,4")
         suivant(pg)
         f = feuille(pg); f.get_by_role("button", name="L’entreprise est indépendante").click(); pg.wait_for_timeout(150)
-        assert "Pas encore : tu as répondu « L’entreprise est indépendante »." in f.inner_text() and "La limite est 0,5." in f.inner_text()
+        assert "Pas encore : tu as répondu « L’entreprise est indépendante »." in f.inner_text() and "Le repère est 1." in f.inner_text()
         f.get_by_role("button", name="L’entreprise dépend surtout de ses emprunts").click(); pg.wait_for_timeout(150)
         assert "Juste ! L’entreprise dépend surtout de ses emprunts" in f.inner_text()
         suivant(pg); feuille(pg).get_by_role("button", name="Passer au quiz").click(); pg.wait_for_timeout(400)
@@ -126,7 +133,7 @@ try:
         t = carte.inner_text()
         assert "Comprendre d’abord" in t and t.count("pas encore vue") == 3 and t.count("déjà vue") == 1, t
         carte.get_by_role("button", name="Ma fiche de formules").click(); pg.wait_for_timeout(400)
-        assert feuille(pg).locator(".retenir li").count() == 17, feuille(pg).locator(".retenir li").count()
+        assert feuille(pg).locator(".retenir li").count() == 18, feuille(pg).locator(".retenir li").count()
         feuille(pg).locator(".btn.grand", has_text="Fermer").click(); pg.wait_for_timeout(300)
         carte.get_by_role("button", name="La CAF").click(); pg.wait_for_timeout(400)
         assert "Comprendre · " in pg.locator(".feuille h2").last.inner_text()
@@ -242,4 +249,4 @@ finally:
     srv.terminate(); shutil.rmtree(site, ignore_errors=True)
 assert not erreurs_js, erreurs_js
 assert "LECONS" not in (construire() / "index.html").read_text(encoding="utf-8"), "les leçons de Louise ne vont pas dans le carnet de bac"
-print("Mini-leçons : avant le quiz et les cartes, pas à pas si faux, suivantes puis quiz seul ; Réviser et fiche (17 lignes) ; « pas compris » → bonne leçon ; séance : leçon avant la mission, +/− dans ses cases ; mise à jour : rechargement (référence = page chargée), jamais pendant une activité ni une réponse commencée, une fois en 10 min : OK")
+print("Mini-leçons : avant le quiz et les cartes, pas à pas si faux, suivantes puis quiz seul ; Réviser et fiche (18 lignes) ; « pas compris » → bonne leçon ; séance : leçon avant la mission, +/− dans ses cases ; mise à jour : rechargement (référence = page chargée), jamais pendant une activité ni une réponse commencée, une fois en 10 min : OK")
