@@ -6,6 +6,7 @@
     "saisie.js",
     "lecons-contenu.js",
     "lecons.js",
+    "simplifier.js",
     "miseajour.js"
   ],
   "css": "styles.css",

@@ -65,6 +65,7 @@ node test/verifier_quiz.mjs bts      # banque de questions du BTS
 python3 test/adaptation_test.py      # quiz d’adaptation (6 questions), séance en un bouton, +5 min par semaine complète
 python3 test/lecons_test.py          # mini-leçons : avant le quiz, exercices notés, « à revoir » reproposée le lendemain
 python3 test/format_juger_test.py    # « juge chaque réponse » seulement après deux bonnes réponses d’affilée
+python3 test/simplifier_test.py      # énoncés simplifiés (identifiants gardés), pas à pas après une erreur
 ```
 
 Les deux carnets :
@@ -159,6 +160,19 @@ ou fausse, parfois aucune n’est bonne) après **deux** bonnes réponses d’af
 renvoie au QCM (région moteur `seuil-juger` de `src/donnees.js`, `QUIZ_A_JUGER = 2` dans `profils/bts/regions.js`).
 Le carnet de bac garde 1. Raison (20 déc. 2026) : 6 des 10 « pas compris » de Louise étaient dans ce format.
 
+## Questions simplifiées et pas à pas (profil BTS)
+
+Module du moteur `src/simplifier.js` (chargé par le profil BTS seulement). Une question de la banque peut avoir, en
+plus de `q` (l’énoncé avec les mots de l’examen) : `qs`, l’énoncé simplifié (une idée par phrase, une situation
+concrète avant le mot technique, ce qu’on attend dit clairement, le mot de l’examen gardé, sans souffler la réponse),
+et `et`, le pas à pas. L’énoncé simplifié est montré tant que la question n’est pas sûre (niveau < 3, après le format
+« juge » qui arrive au niveau 2 : un seul changement à la fois) ; ensuite elle reprend les mots de l’examen, et une
+erreur la fait redescendre. L’identifiant reste calculé sur `q` : les progrès ne bougent pas (ne jamais modifier `q`).
+Après une erreur, le pas à pas s’affiche tout de suite si elle a répondu « les étapes une par une » au quiz
+d’adaptation, sinon un bouton l’ouvre ; il remplace aussi l’explication « pas à pas » de « pas compris ».
+Le module enveloppe `questionsDuChap`, `blocCompris` et `etapesExplication`. Au 20 déc. 2026 : les 31 questions du
+bilan, des SIG et CAF et des ratios (celles que Louise avait déjà vues).
+
 ## Séance équilibrée entre les matières (profil BTS)
 
 Depuis le 20 déc. 2026, la séance du carnet de BTS ne tourne plus presque toute en finance (`planSeance`, région
@@ -189,4 +203,4 @@ Par défaut, ces régions gardent le texte du carnet de bac, identique octet pou
 | `src/soiree.js` | la séance en sprints de 8 min et pauses de 3 min |
 | `src/bilan.js` | bilan par domaine en haut de Progrès : 4 thèmes de HGGSP, philo, méthode, sérieux |
 | `src/vues.js`, `src/progres.js`, `src/plus.js` | les écrans Ce soir, Réviser, Progrès, Plus |
-| `src/adaptation.js`, `src/lecons.js`, `src/saisie.js`, `src/miseajour.js` | modules à la demande (profil BTS) : quiz d’adaptation, mini-leçons, bouton +/−, mise à jour automatique |
+| `src/adaptation.js`, `src/lecons.js`, `src/simplifier.js`, `src/saisie.js`, `src/miseajour.js` | modules à la demande (profil BTS) : quiz d’adaptation, mini-leçons, questions simplifiées et pas à pas, bouton +/−, mise à jour automatique |
