@@ -124,11 +124,11 @@ try:
                 if pg.locator(".voile details").count(): pg.locator(".voile details").last.click()
                 controle(pg, f"chapitre {i}"); fermer(pg)
 
-            # Réviser : chaque leçon, écran par écran (calcul faux, choix), puis la fiche de formules
+            # Réviser : chaque leçon, écran par écran (calcul faux, choix), puis la fiche « à retenir »
             pg.evaluate("location.hash = '#reviser'"); pg.wait_for_timeout(400)
             carte = pg.locator("section[aria-labelledby=t-lecons]")
             nb_lecons = carte.locator(".pile .btn").count()
-            if nb_lecons != 4: problemes.append(f"Réviser : {nb_lecons} leçons au lieu de 4")
+            if nb_lecons != 7: problemes.append(f"Réviser : {nb_lecons} leçons au lieu de 7")
             for i in range(nb_lecons):
                 carte.locator(".pile .btn").nth(i).click(); pg.wait_for_timeout(250)
                 W = pg.locator(".voile").last
@@ -148,7 +148,7 @@ try:
                 else: problemes.append(f"leçon {i + 1} : pas de fin après 12 écrans")
                 W.get_by_role("button", name="Terminer").click(); pg.wait_for_timeout(300); controle(pg, f"leçon {i + 1} : fin")
                 fermer(pg)
-            carte.get_by_role("button", name="Ma fiche de formules").click(); pg.wait_for_timeout(250); controle(pg, "fiche de formules"); fermer(pg)
+            carte.get_by_role("button", name="Ma fiche à retenir").click(); pg.wait_for_timeout(250); controle(pg, "fiche à retenir"); fermer(pg)
 
             # La récré : ses 79 anecdotes (celles du bac, de la philosophie, de Socrate et du patrimoine sont retirées)
             pg.evaluate("location.hash = '#ce-soir'"); pg.wait_for_timeout(400)
@@ -180,7 +180,7 @@ try:
             console.log(JSON.stringify(DOCUMENTS.map((d) => ({ id: d.id, type: d.type }))));""", str(ROOT / "profils/bts/documents.js")], capture_output=True, text=True, check=True).stdout) + [{"id": None, "type": "quiz"}]:
             type_m = {"calcul": "calcul", "redaction": "redaction", "processus": "processus", "cejm": "cejm", "anglais-cr": "anglais", "anglais-mail": "anglais", "quiz": "quiz"}[d["type"]]
             docs = base()
-            docs[("app", "config")]["lecons"] = {l: J(-1) for l in ("tresorerie", "sig", "caf", "independance")}  # la mission elle-même, sans sa leçon
+            docs[("app", "config")]["lecons"] = {l: J(-1) for l in ("tresorerie", "sig", "caf", "independance", "raisonnement", "compte-rendu", "epreuve-cge")}  # la mission elle-même, sans sa leçon
             docs[("progres", "mission.0")] = {"mission": True, "n": 0, "type": type_m, "etape": 0, "reponses": {}, "debut": J(0), "fait": False, "contenu": {"doc": d["id"]} if d["id"] else {}}
             c, pg = ouvrir(docs, {"width": 390, "height": 844})
             M = pg.evaluate("() => window.__carnet.missionDuJour()")

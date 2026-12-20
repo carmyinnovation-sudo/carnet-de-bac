@@ -49,7 +49,7 @@ def config_prete(**extra):
     c = {"prenom": "Louise", "joursTravail": TOUS_LES_JOURS, "sprint": 10, "travail": 45, "cible": 12, "programme": {"debut": J(0)},
          "adaptation": {"date": "2026-12-01"}, "accueil": {"date": J(0)}, "motDe": "Thomas",
          # leçons déjà vues : ici on teste les missions elles-mêmes (la leçon avant la mission : partie B et test/lecons_test.py)
-         "lecons": {l: "2026-12-01" for l in ("tresorerie", "sig", "caf", "independance")}}
+         "lecons": {l: "2026-12-01" for l in ("tresorerie", "sig", "caf", "independance", "raisonnement", "compte-rendu", "epreuve-cge")}}
     c.update(extra); return c
 LONG = ("Le résultat montre que l’entreprise finance toutes ses immobilisations avec ses ressources stables et qu’il lui reste de l’argent "
         "pour son exploitation, ce qui est rassurant pour le gérant ; le besoin du cycle est couvert et la trésorerie reste positive, "

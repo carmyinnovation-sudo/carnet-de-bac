@@ -4,10 +4,11 @@ A) Premier quiz sur les SIG : la leçon passe d'abord (calcul faux → pas à pa
    chiffres ; juste → « Juste ! »), puis le quiz ; deuxième quiz : la leçon suivante du chapitre (CAF) ; troisième :
    le quiz directement. Chaque exercice est noté (progres « lecon.<id> » : 1 du premier coup, 2 avec les autres chiffres).
 B) Premières cartes du bilan : leçon trésorerie d'abord (nombres négatifs écrits avec « − ») ; choix dans la leçon ratio.
-C) Réviser : la carte « Comprendre d'abord » (4 leçons, vues ou non) et la fiche de formules (17 lignes à retenir) ;
+C) Réviser : la carte « Comprendre d'abord » (7 leçons, vues ou non) et la fiche « à retenir » (32 lignes) ;
    une leçon ouverte depuis Réviser est enregistrée comme séance « Leçon : … ».
 D) Après un « pas compris » : le bon bouton de leçon selon la question, ouvert sur place ; aucun bouton hors finance.
 E) Mise à jour : page en ligne changée → rechargement ; jamais pendant une activité ; une seule fois en 10 min.
+H) Leçons de méthode (CEJM, anglais, CGE) avant leurs premières cartes : choix notés, variante, puis les cartes.
 G) Raté deux fois : leçon « à revoir » (bilan à la fin, Réviser), pas reproposée le jour même, reproposée le
    lendemain avant le quiz ; revenir en arrière ne change pas la note ; réussie ensuite → « comprise ».
 Le carnet est reconstruit juste avant le test (test/construire.py)."""
@@ -143,14 +144,15 @@ try:
         c.close()
         assert docs[("app", "config")]["lecons"] == {"sig": AUJ, "caf": AUJ, "tresorerie": AUJ, "independance": AUJ}
 
-        # ---------- C) Réviser : carte des leçons, fiche de formules, leçon enregistrée comme séance ----------
+        # ---------- C) Réviser : carte des leçons, fiche « à retenir », leçon enregistrée comme séance ----------
         docs2 = {("app", "config"): dict(config(), lecons={"caf": AUJ})}
         c, pg = ouvrir(docs2)
         carte = pg.locator("section[aria-labelledby=t-lecons]")
         t = carte.inner_text()
-        assert "Comprendre d’abord" in t and t.count("pas encore vue") == 3 and t.count("déjà vue") == 1, t
-        carte.get_by_role("button", name="Ma fiche de formules").click(); pg.wait_for_timeout(400)
-        assert feuille(pg).locator(".retenir li").count() == 18, feuille(pg).locator(".retenir li").count()
+        assert "Comprendre d’abord" in t and t.count("pas encore vue") == 6 and t.count("déjà vue") == 1, t
+        assert "CEJM · 4 min" in t and "Anglais · 4 min" in t and "CGE · 4 min" in t, t
+        carte.get_by_role("button", name="Ma fiche à retenir").click(); pg.wait_for_timeout(400)
+        assert feuille(pg).locator(".retenir li").count() == 32, feuille(pg).locator(".retenir li").count()
         feuille(pg).locator(".btn.grand", has_text="Fermer").click(); pg.wait_for_timeout(300)
         carte.get_by_role("button", name="La CAF").click(); pg.wait_for_timeout(400)
         assert "Comprendre · " in pg.locator(".feuille h2").last.inner_text()
@@ -168,7 +170,8 @@ try:
         assert "Voir la leçon « Les soldes de gestion » (4 min)" in lecon_de({"chap": "sfd-sig", "q": "Comment passe-t-on de la valeur ajoutée à l’EBE ?", "r": "VA − impôts − personnel", "e": "On retire les dotations ensuite pour la CAF."})
         assert "Voir la leçon « FRNG, BFR, trésorerie »" in lecon_de({"chap": "sfd-bilan", "q": "La trésorerie nette est négative. Qu’est-ce que cela veut dire ?", "r": "…", "e": "…"})
         assert "Voir la leçon « L’indépendance financière »" in lecon_de({"chap": "sfd-ratios", "q": "Le ratio d’indépendance financière vaut 0,74. Que conclure ?", "r": "…", "e": "…"})
-        assert "Voir la leçon" not in lecon_de({"chap": "cejm-contrat", "q": "Qu’est-ce qu’un contrat ?", "r": "…", "e": "…"}), "pas de leçon hors finance"
+        assert "Voir la leçon" not in lecon_de({"chap": "cejm-contrat", "q": "Qu’est-ce qu’un contrat ?", "r": "…", "e": "…"}), "pas de leçon pour ce chapitre"
+        assert "Voir la leçon « Le raisonnement juridique » (4 min)" in lecon_de({"chap": "cejm-methode", "q": "Quel problème juridique est bien formulé ?", "r": "…", "e": "…"})
         pg.evaluate("""() => { const z = document.createElement('div'); z.id = 'essai'; document.body.prepend(z);
           z.append(...window.__lecons.expliquer({ chap: 'sfd-sig', q: 'À quoi sert la CAF ?', r: 'À financer', e: '…' })); }""")
         pg.locator("#essai").get_by_role("button", name="Voir la leçon « La CAF » (3 min)").click(); pg.wait_for_timeout(200)
@@ -251,6 +254,42 @@ try:
         assert "comprise" in t and "à revoir" not in t, t
         c.close()
 
+        # ---------- H) leçons de méthode (CEJM, anglais, CGE) avant leurs premières cartes : choix notés, variante ----------
+        docs5 = {("app", "config"): config()}
+        c, pg = ouvrir(docs5)
+        pg.evaluate("window.__carnet.ouvrirActivite('cartes', { mode: 'chap', chap: 'cejm-methode' })"); pg.wait_for_timeout(500)
+        t = feuille(pg).inner_text().replace("\u00a0", " ")
+        assert "Avant les cartes : la leçon, en 4 minutes" in t and "Le raisonnement juridique : 5 étapes, toujours dans le même ordre · étape 1 sur 7" in t, t[:400]
+        suivant(pg, 3)
+        f = feuille(pg); f.get_by_role("button", name="Sam va-t-il être remboursé par le magasin Confort Plus ?").click(); pg.wait_for_timeout(150)
+        t = f.inner_text().replace("\u00a0", " "); assert "Pas encore" in t and "On remplace les noms par la qualité des personnes" in t and "M. Dupont a-t-il eu raison de licencier Karim ?" in t, t[-500:]
+        assert "À toi, avec un autre exemple" in t and "avec d’autres chiffres" not in t, t[-500:]
+        f.locator(".lecon-variante").get_by_role("button", name="Un employeur peut-il licencier un salarié sans motif ?").click(); pg.wait_for_timeout(150)
+        assert "Tu as compris la méthode." in f.inner_text()
+        suivant(pg)
+        feuille(pg).get_by_role("button", name="L’application : vérifier chaque condition dans le cas").click(); pg.wait_for_timeout(150)
+        assert "Juste !" in feuille(pg).inner_text()
+        assert suivi(docs5, "raisonnement")["passes"] == [{"d": AUJ, "r": "21"}] and suivi(docs5, "raisonnement")["comprise"] is True, suivi(docs5, "raisonnement")
+        suivant(pg, 2); assert "Leçon comprise : tes exercices sont justes." in feuille(pg).inner_text().replace("\u00a0", " ")
+        feuille(pg).get_by_role("button", name="Passer aux cartes").click(); pg.wait_for_timeout(500)
+        assert pg.locator(".feuille .flash").count() >= 1 and pg.locator(".feuille .lecon").count() == 0, "les cartes de CEJM doivent suivre"
+        c.close()
+        for chap, lecon, titre in (("anglais-cr", "compte-rendu", "Le compte rendu : comprendre l’article avant d’écrire"), ("cge-epreuve", "epreuve-cge", "L’épreuve de CGE : deux parties, une méthode pour chacune")):
+            c, pg = ouvrir(docs5)
+            pg.evaluate(f"window.__carnet.ouvrirActivite('cartes', {{ mode: 'chap', chap: '{chap}' }})"); pg.wait_for_timeout(500)
+            assert titre in feuille(pg).inner_text().replace("\u00a0", " "), feuille(pg).inner_text()[:300]
+            for _ in range(10):  # chaque écran ; aux exercices, la bonne réponse (la plus longue ici n'est pas un indice : on lit la variante)
+                f = feuille(pg)
+                if f.get_by_role("button", name="Passer aux cartes").count(): break
+                if f.locator(".lecon-exo").count() and not f.get_by_role("button", name="Suivant", exact=True).count():
+                    bonne = pg.evaluate(f"(() => {{ const L = window.__lecons.LECONS.find((l) => l.id === '{lecon}'); const t = document.querySelector('.feuille:last-of-type .lecon h3').textContent; const E = L.ecrans.find((e) => e.titre === t); return E.choix[E.bonne]; }})()")
+                    f.locator(".lecon-exo .pile .btn", has_text=bonne).first.click(); pg.wait_for_timeout(150)
+                    assert "Juste !" in f.inner_text(), f.inner_text()[-300:]
+                f.get_by_role("button", name="Suivant", exact=True).click(); pg.wait_for_timeout(120)
+            assert suivi(docs5, lecon)["passes"] == [{"d": AUJ, "r": "11"}] and suivi(docs5, lecon)["comprise"] is True, (lecon, suivi(docs5, lecon))
+            assert "Leçon comprise" in feuille(pg).inner_text()
+            c.close()
+
         # ---------- E) mise à jour automatique ----------
         version = [1]
         def publier():  # une nouvelle version de la page en ligne
@@ -305,4 +344,4 @@ finally:
     srv.terminate(); shutil.rmtree(site, ignore_errors=True)
 assert not erreurs_js, erreurs_js
 assert "LECONS" not in (construire() / "index.html").read_text(encoding="utf-8"), "les leçons de Louise ne vont pas dans le carnet de bac"
-print("Mini-leçons : avant le quiz et les cartes, pas à pas puis autres chiffres si faux, exercices notés (comprise / à revoir, reproposée le lendemain), suivantes puis quiz seul ; Réviser et fiche (18 lignes) ; « pas compris » → bonne leçon ; séance : leçon avant la mission, +/− dans ses cases ; mise à jour : rechargement (référence = page chargée), jamais pendant une activité ni une réponse commencée, une fois en 10 min : OK")
+print("Mini-leçons : avant le quiz et les cartes, pas à pas puis autres chiffres si faux, exercices notés (comprise / à revoir, reproposée le lendemain), suivantes puis quiz seul ; Réviser (7 leçons) et fiche « à retenir » (32 lignes) ; « pas compris » → bonne leçon ; séance : leçon avant la mission, +/− dans ses cases ; mise à jour : rechargement (référence = page chargée), jamais pendant une activité ni une réponse commencée, une fois en 10 min : OK")

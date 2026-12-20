@@ -10,7 +10,7 @@ erreurs_js = []
 AUJ = time.strftime("%Y-%m-%d"); HIER = time.strftime("%Y-%m-%d", time.localtime(time.time() - 86400))
 config = {"prenom": "Louise", "joursTravail": [1, 2, 3, 4, 5], "sprint": 8, "travail": 15, "cible": 10, "programme": {"debut": "2026-12-08"},
           "epreuves": {"sfd": True, "cejm": True, "cge": True, "anglais": True}, "echeances": [], "accueil": {"date": "2026-12-08", "concentration": 5},
-          "adaptation": {"date": "2026-12-16", "minutes": 15}, "lecons": {l: HIER for l in ("tresorerie", "sig", "caf", "independance")}}
+          "adaptation": {"date": "2026-12-16", "minutes": 15}, "lecons": {l: HIER for l in ("tresorerie", "sig", "caf", "independance", "raisonnement", "compte-rendu", "epreuve-cge")}}
 def faux(docs):
     def route(r, req):
         nom = req.url.rsplit("/", 1)[-1]; b = json.loads(req.post_data or "{}")

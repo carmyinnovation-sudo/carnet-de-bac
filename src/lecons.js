@@ -7,7 +7,7 @@
      d'abord (séance, mission ou activité seule : toutes passent par ACTIVITES) ;
    - avant la mission du soir, la leçon de son chapitre si elle n'a pas encore été vue ;
    - après un « pas compris », un bouton ouvre la leçon de la notion, sur place ;
-   - dans Réviser : les leçons (comprise, à revoir…), et la fiche de formules (tous les « à retenir »).
+   - dans Réviser : les leçons (comprise, à revoir…), et la fiche « à retenir » (tous les « à retenir »).
    Les leçons vues sont notées dans S.config.lecons (id → date).
    Chaque exercice est noté (progres « lecon.<id> ») : juste du premier coup, ou juste avec d'autres chiffres
    après le pas à pas (la « variante ») ; raté deux fois, la leçon est « à revoir » et repasse le jour suivant
@@ -35,8 +35,10 @@ const leconComprise = (id) => (suiviLecon(id) || {}).comprise === true;
 const leconARevoir = (id) => (suiviLecon(id) || {}).comprise === false;
 // à passer avant une activité du chapitre : jamais vue, ou à revoir depuis un autre jour
 const leconAPasser = (l) => !leconVue(l.id) || (leconARevoir(l.id) && String(suiviLecon(l.id).last || "") < todayKey());
+// « calcul » si la leçon fait calculer, sinon « exercice » (leçons de méthode : des choix)
+const motExercice = (L) => (L.ecrans.some((e) => e.question && !e.choix) ? "calcul" : "exercice");
 const phraseAvantLecon = (L, avant, sujet) => leconVue(L.id) && leconARevoir(L.id)
-  ? `${avant} : on reprend la leçon « ${L.court} ». La dernière fois, un calcul t’a posé problème : refais-le pour vérifier que c’est acquis.`
+  ? `${avant} : on reprend la leçon « ${L.court} ». La dernière fois, un ${motExercice(L)} t’a posé problème : refais-le pour vérifier que c’est acquis.`
   : `${avant} : la leçon, en ${L.duree} minutes. Elle explique ce que ${sujet}.`;
 const etatLecon = (id) => leconComprise(id) ? "comprise" : leconARevoir(id) ? "à revoir" : leconVue(id) ? "déjà vue" : "pas encore vue";
 function noterLeconVue(id) {
@@ -103,7 +105,7 @@ function exerciceLecon(E, suivant, noter) {
     fb.append(h("p", null, `Pas encore : tu as répondu ${valeur}.`), ...etapes("Voici comment faire, pas à pas :", E.etapes));
     if (!V) { noter("0"); fb.append(h("p", { class: "petit" }, "Relis le pas à pas, puis passe à la suite."), suivant); return; }
     const fb2 = h("div", { "aria-live": "polite" });
-    fb.append(h("div", { class: "lecon-variante" }, h("p", null, h("b", null, "À toi, avec d’autres chiffres")),
+    fb.append(h("div", { class: "lecon-variante" }, h("p", null, h("b", null, V.choix ? "À toi, avec un autre exemple" : "À toi, avec d’autres chiffres")),
       essai(V, "Ta réponse avec les autres chiffres", (juste2, valeur2) => {
         if (juste2) { fb2.append(h("p", { class: "ok" }, h("b", null, "Juste !"), ` ${bonne(V)}. Tu as compris la méthode.`)); noter("2"); }
         else {
@@ -138,8 +140,8 @@ function montrerLecon(zone, L, opts) {
   const bilanLecon = () => {
     if (!passe || passe.r.includes("-")) return null;
     return passe.r.includes("0")
-      ? bandeau("info", "Un calcul t’a posé problème : cette leçon reviendra à ta prochaine séance, pour vérifier que c’est acquis.")
-      : h("p", { class: "lecon-bilan ok" }, h("b", null, "Leçon comprise : "), "tes calculs sont justes.");
+      ? bandeau("info", `Un ${motExercice(L)} t’a posé problème : cette leçon reviendra à ta prochaine séance, pour vérifier que c’est acquis.`)
+      : h("p", { class: "lecon-bilan ok" }, h("b", null, "Leçon comprise : "), `tes ${motExercice(L)}s sont justes.`);
   };
   const rendre = () => {
     const E = ecrans[k], dernier = k === ecrans.length - 1;
@@ -218,19 +220,19 @@ function boutonLeconSurPlace(L) {
   return z;
 }
 
-// Réviser : les leçons et la fiche de formules
+// Réviser : les leçons et la fiche « à retenir »
 function carteLecons() {
   const lecons = LECONS.filter((l) => epreuveActive((CHAP[l.chap] || {}).mat));
   if (!lecons.length) return null;
   return h("section", { class: "carte lecon-liste", "aria-labelledby": "t-lecons" },
     h("div", { class: "carte-titre" }, h("h2", { id: "t-lecons" }, "Comprendre d’abord")),
-    h("p", { class: "sous" }, "Des leçons courtes, avec un exemple et un calcul à faire toi-même. Commence par là si un quiz te bloque."),
+    h("p", { class: "sous" }, "Des leçons courtes, avec un exemple et un exercice à faire toi-même. Commence par là si un quiz te bloque."),
     h("div", { class: "pile" }, lecons.map((l) => h("button", { class: "btn", type: "button", onclick: () => ouvrirActivite("lecon", { lecon: l.id, chap: l.chap }) },
       h("span", null, h("b", null, l.court), h("span", { class: "petit", style: "display:block" }, `${MATIERES[CHAP[l.chap].mat].nom} · ${l.duree} min · ${etatLecon(l.id)}`)), icone("fleche")))),
-    h("button", { class: "btn grand primaire", type: "button", onclick: ouvrirFiche }, "Ma fiche de formules"));
+    h("button", { class: "btn grand primaire", type: "button", onclick: ouvrirFiche }, "Ma fiche à retenir"));
 }
 function ouvrirFiche() {
-  ouvrirFeuille({ titre: "Ma fiche de formules", construire: (f) => f.corps.append(
+  ouvrirFeuille({ titre: "Ma fiche à retenir", construire: (f) => f.corps.append(
     h("p", { class: "sous" }, "Tout ce qu’il faut retenir des leçons, au même endroit."),
     ...LECONS.filter((l) => epreuveActive((CHAP[l.chap] || {}).mat)).map((l) => h("section", { class: "lecon" },
       h("h3", null, l.court), h("ul", { class: "retenir" }, l.retenir.map((r) => h("li", null, r))))),

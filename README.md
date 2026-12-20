@@ -135,12 +135,13 @@ vérifie la séance de 6 sprints d’avant le 18 décembre.
 Trois modules du moteur, chargés par les profils qui les listent dans `ajouts` (le carnet de bac n’en charge aucun) :
 
 - `src/lecons.js` : apprendre avant d’être interrogé. Le contenu (`LECONS`) vient du profil
-  (`profils/bts/lecons-contenu.js` : FRNG/BFR/trésorerie, soldes de gestion, CAF, indépendance financière). Une leçon,
+  (`profils/bts/lecons-contenu.js` : FRNG/BFR/trésorerie, soldes de gestion, CAF, indépendance financière ; en méthode :
+  le raisonnement juridique en CEJM, le compte rendu en anglais, l’épreuve de CGE, avec des exercices à choix). Une leçon,
   ce sont quelques écrans (l’idée, un exemple chiffré ligne par ligne, un calcul à faire soi-même avec le pas à pas si
   c’est faux, puis « à retenir »). Elle passe d’abord avant les premières cartes, le premier quiz ou la mission d’un
   chapitre (en enveloppant `ACTIVITES.cartes`, `.quiz`, `.mission` : séance, mission ou activité seule) ; après un
   « pas compris », un bouton l’ouvre sur place (région `expliquer-plus` de `src/comprendre.js`) ; Réviser commence par
-  « Comprendre d’abord » et la fiche de formules (région `reviser-haut` de `src/vues.js`). Vues : `S.config.lecons`.
+  « Comprendre d’abord » et la fiche « à retenir » (région `reviser-haut` de `src/vues.js`). Vues : `S.config.lecons`.
   Chaque exercice est noté (`progres` « lecon.<id> » : `passes` [{ d, r }] et `comprise`) : juste du premier coup (1),
   ou, après le pas à pas, juste avec d’autres chiffres (2, la `variante` de l’exercice) ; raté deux fois (0), la leçon
   est « à revoir » : elle repasse le jour suivant avant le quiz, les cartes ou la mission de son chapitre, jusqu’à ce
@@ -171,7 +172,8 @@ erreur la fait redescendre. L’identifiant reste calculé sur `q` : les progrè
 Après une erreur, le pas à pas s’affiche tout de suite si elle a répondu « les étapes une par une » au quiz
 d’adaptation, sinon un bouton l’ouvre ; il remplace aussi l’explication « pas à pas » de « pas compris ».
 Le module enveloppe `questionsDuChap`, `blocCompris` et `etapesExplication`. Au 20 déc. 2026 : les 31 questions du
-bilan, des SIG et CAF et des ratios (celles que Louise avait déjà vues).
+bilan, des SIG et CAF et des ratios (celles que Louise avait déjà vues), puis les 20 questions de la méthode de CEJM,
+du compte rendu d’anglais et de l’épreuve de CGE (pas à pas partout, énoncé simplifié quand il aide).
 
 ## Séance équilibrée entre les matières (profil BTS)
 

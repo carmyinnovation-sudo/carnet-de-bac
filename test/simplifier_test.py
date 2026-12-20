@@ -1,5 +1,6 @@
 """Questions simplifiées et pas à pas (src/simplifier.js, textes qs et et de profils/bts/quiz.js).
-A) Sans progrès, l'énoncé simplifié est affiché ; l'identifiant reste celui de l'énoncé d'examen (progrès gardés).
+A) Sans progrès, l'énoncé simplifié est affiché ; l'identifiant reste celui de l'énoncé d'examen (progrès gardés) ;
+   bilan, SIG, ratios (31 questions), puis méthode CEJM, compte rendu d'anglais et épreuve de CGE (20 questions, pas à pas partout).
 B) Erreur, « les étapes une par une » au quiz d'adaptation : le pas à pas tout de suite, avant « Tu as compris pourquoi ? ».
 C) Autre réponse au quiz d'adaptation : un bouton « Voir le pas à pas ».
 D) « Pas compris » + « l'explication est trop compliquée » : le vrai pas à pas.
@@ -14,7 +15,7 @@ HIER = time.strftime("%Y-%m-%d", time.localtime(time.time() - 86400))
 def config(comprendre):
     return {"prenom": "Louise", "joursTravail": [1, 2, 3, 4, 5], "sprint": 8, "travail": 15, "cible": 10, "programme": {"debut": "2026-12-08"},
             "epreuves": {"sfd": True, "cejm": True, "cge": True, "anglais": True}, "echeances": [], "accueil": {"date": "2026-12-08", "concentration": 5},
-            "adaptation": {"date": "2026-12-20", "minutes": 30, "comprendre": comprendre}, "lecons": {l: HIER for l in ("tresorerie", "sig", "caf", "independance")}}
+            "adaptation": {"date": "2026-12-20", "minutes": 30, "comprendre": comprendre}, "lecons": {l: HIER for l in ("tresorerie", "sig", "caf", "independance", "raisonnement", "compte-rendu", "epreuve-cge")}}
 def hacher(s):  # le même calcul que hacher() de src/donnees.js
     x = 5381
     for ch in s: x = ((x * 33) & 0xFFFFFFFF) ^ ord(ch)
@@ -59,7 +60,11 @@ try:
             for x in qs:
                 assert x["id"] == f"q.{ch}.{hacher(x['qExamen'])}", ("l’identifiant doit rester celui de l’énoncé d’examen", x)
                 assert x["q"] != x["qExamen"] and len(x["et"]) >= 2, x
-        assert not [x for x in questions(pg, "cejm-contrat") if x["qExamen"]], "rien de simplifié ailleurs pour l’instant"
+        for ch, nb in (("cejm-methode", 5), ("anglais-cr", 2), ("cge-epreuve", 2)):  # séance du 21 déc. : pas à pas partout, énoncé simplifié si utile
+            tout = questions(pg, ch)
+            assert len([x for x in tout if x["qExamen"]]) == nb and all(x["et"] and len(x["et"]) >= 2 for x in tout), (ch, tout)
+            assert all(x["id"] == f"q.{ch}.{hacher(x['qExamen'] or x['q'])}" for x in tout), ch
+        assert not [x for x in questions(pg, "cejm-contrat") if x["qExamen"] or x["et"]], "rien de simplifié ailleurs pour l’instant"
         qs = {x["q"]: x for x in questions(pg, "sfd-sig")}
         f = lancer(pg)
         texte = f.locator(".quiz-q .q").inner_text()
