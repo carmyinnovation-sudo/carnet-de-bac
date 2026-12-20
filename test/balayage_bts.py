@@ -135,10 +135,15 @@ try:
                 for k in range(12):
                     controle(pg, f"leçon {i + 1}, étape {k + 1}")
                     if W.get_by_role("button", name="Terminer").count(): break
-                    if W.get_by_role("textbox", name="Ta réponse").count():
-                        W.get_by_role("textbox", name="Ta réponse").fill("1"); W.get_by_role("button", name="Vérifier").click(); pg.wait_for_timeout(100); controle(pg, f"leçon {i + 1}, calcul faux")
+                    if W.get_by_role("textbox", name="Ta réponse", exact=True).count():
+                        W.get_by_role("textbox", name="Ta réponse", exact=True).fill("1"); W.get_by_role("button", name="Vérifier").first.click(); pg.wait_for_timeout(100); controle(pg, f"leçon {i + 1}, calcul faux")
+                        v = W.locator(".lecon-variante")  # faux : le même calcul avec d'autres chiffres, faux aussi
+                        if v.count():
+                            v.get_by_role("textbox").fill("1"); v.get_by_role("button", name="Vérifier").click(); pg.wait_for_timeout(100); controle(pg, f"leçon {i + 1}, autres chiffres faux")
                     elif W.locator(".lecon-exo .pile .btn").count():
                         W.locator(".lecon-exo .pile .btn").first.click(); pg.wait_for_timeout(100); controle(pg, f"leçon {i + 1}, choix")
+                        if W.locator(".lecon-variante .pile .btn").count():
+                            W.locator(".lecon-variante .pile .btn").last.click(); pg.wait_for_timeout(100); controle(pg, f"leçon {i + 1}, choix avec d’autres chiffres")
                     W.get_by_role("button", name="Suivant", exact=True).click(); pg.wait_for_timeout(120)
                 else: problemes.append(f"leçon {i + 1} : pas de fin après 12 écrans")
                 W.get_by_role("button", name="Terminer").click(); pg.wait_for_timeout(300); controle(pg, f"leçon {i + 1} : fin")

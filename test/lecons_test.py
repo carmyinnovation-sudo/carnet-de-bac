@@ -1,12 +1,15 @@
 """Mini-leçons du carnet de BTS (src/lecons.js, contenu profils/bts/lecons-contenu.js) et mise à jour
 automatique (src/miseajour.js).
-A) Premier quiz sur les SIG : la leçon passe d'abord (calcul faux → pas à pas ; juste → « Juste ! »), puis le quiz ;
-   deuxième quiz : la leçon suivante du chapitre (CAF) ; troisième : le quiz directement.
+A) Premier quiz sur les SIG : la leçon passe d'abord (calcul faux → pas à pas, puis le même calcul avec d'autres
+   chiffres ; juste → « Juste ! »), puis le quiz ; deuxième quiz : la leçon suivante du chapitre (CAF) ; troisième :
+   le quiz directement. Chaque exercice est noté (progres « lecon.<id> » : 1 du premier coup, 2 avec les autres chiffres).
 B) Premières cartes du bilan : leçon trésorerie d'abord (nombres négatifs écrits avec « − ») ; choix dans la leçon ratio.
 C) Réviser : la carte « Comprendre d'abord » (4 leçons, vues ou non) et la fiche de formules (17 lignes à retenir) ;
    une leçon ouverte depuis Réviser est enregistrée comme séance « Leçon : … ».
 D) Après un « pas compris » : le bon bouton de leçon selon la question, ouvert sur place ; aucun bouton hors finance.
 E) Mise à jour : page en ligne changée → rechargement ; jamais pendant une activité ; une seule fois en 10 min.
+G) Raté deux fois : leçon « à revoir » (bilan à la fin, Réviser), pas reproposée le jour même, reproposée le
+   lendemain avant le quiz ; revenir en arrière ne change pas la note ; réussie ensuite → « comprise ».
 Le carnet est reconstruit juste avant le test (test/construire.py)."""
 import json, pathlib, shutil, subprocess, sys, tempfile, time, uuid
 from playwright.sync_api import sync_playwright
@@ -49,9 +52,14 @@ try:
         feuille = lambda pg: pg.locator(".feuille").last
         def suivant(pg, n=1):
             for _ in range(n): feuille(pg).get_by_role("button", name="Suivant", exact=True).click(); pg.wait_for_timeout(150)
-        def repondre(pg, valeur):
-            f = feuille(pg); f.get_by_role("textbox", name="Ta réponse").fill(valeur); f.get_by_role("button", name="Vérifier").click(); pg.wait_for_timeout(150)
+        def repondre(pg, valeur):  # le premier essai de l'exercice affiché
+            f = feuille(pg); f.get_by_role("textbox", name="Ta réponse", exact=True).fill(valeur); f.get_by_role("button", name="Vérifier").first.click(); pg.wait_for_timeout(150)
             return f.inner_text()
+        def variante(pg, valeur):  # après un calcul faux : le même calcul avec d'autres chiffres
+            v = feuille(pg).locator(".lecon-variante")
+            v.get_by_role("textbox", name="Ta réponse avec les autres chiffres").fill(valeur); v.get_by_role("button", name="Vérifier").click(); pg.wait_for_timeout(150)
+            return feuille(pg).inner_text()
+        suivi = lambda docs, l: docs.get(("progres", "lecon." + l))
 
         # ---------- A) SIG : leçon avant le quiz, puis CAF, puis le quiz seul ----------
         docs = {("app", "config"): config()}
@@ -64,10 +72,15 @@ try:
         assert feuille(pg).get_by_role("button", name="Suivant", exact=True).count() == 0, "le calcul d’abord"
         t = repondre(pg, "388 000")
         assert "Pas encore : tu as répondu 388 000." in t and "95 000 − 60 000 = 35 000 €" in t, t[-500:]
-        t = repondre(pg, "35000 €")
-        assert "Juste ! 35 000 €" in t, t[-300:]
+        assert "À toi, avec d’autres chiffres" in t and "Valeur ajoutée 80 000 €" in t, t[-500:]
+        assert feuille(pg).get_by_role("button", name="Suivant", exact=True).count() == 0, "les autres chiffres d’abord"
+        assert feuille(pg).get_by_role("textbox", name="Ta réponse", exact=True).is_disabled(), "pas de deuxième essai sur les mêmes chiffres"
+        t = variante(pg, "26000 €")
+        assert "Juste ! 26 000 €. Tu as compris la méthode." in t, t[-300:]
+        assert suivi(docs, "sig") == {"lecon": True, "chap": "sfd-sig", "last": AUJ, "passes": [{"d": AUJ, "r": "2"}], "comprise": True}, suivi(docs, "sig")
         suivant(pg)
         t = feuille(pg).inner_text(); assert "À retenir" in t and "étape 7 sur 7" in t and "EBE = valeur ajoutée + subventions" in t, t[:600]
+        assert "Leçon comprise : tes calculs sont justes." in t, t[-400:]
         feuille(pg).get_by_role("button", name="Passer au quiz").click(); pg.wait_for_timeout(600)
         feuille(pg).get_by_role("button", name="Lancer le quiz").click(); pg.wait_for_timeout(400)
         assert pg.locator(".feuille .flash.quiz-q").count() == 1 and "Question 1 sur" in feuille(pg).inner_text(), ("le quiz doit suivre la leçon", feuille(pg).inner_text()[:500])
@@ -78,6 +91,7 @@ try:
         assert "La CAF : l’argent que l’entreprise garde pour elle · étape 1 sur 6" in feuille(pg).inner_text(), feuille(pg).inner_text()[:300]
         suivant(pg, 3)
         assert "Juste ! 33 000 €" in repondre(pg, "33 000")
+        assert suivi(docs, "caf")["passes"] == [{"d": AUJ, "r": "1"}] and suivi(docs, "caf")["comprise"] is True, suivi(docs, "caf")
         suivant(pg, 2)
         feuille(pg).get_by_role("button", name="Passer au quiz").click(); pg.wait_for_timeout(500)
         assert feuille(pg).get_by_role("button", name="Lancer le quiz").count() == 1
@@ -95,13 +109,14 @@ try:
         suivant(pg, 5)
         assert "Juste ! 58 000 €" in repondre(pg, "58 000")
         suivant(pg)
-        t = repondre(pg, "6000"); assert "Pas encore" in t and "−6 000 €" in t, t[-400:]
-        # le clavier numérique de l’iPhone n’a pas de « − » : le bouton +/− le met et l’enlève
-        f = feuille(pg); champ = f.get_by_role("textbox", name="Ta réponse"); signe = f.get_by_role("button", name="Mettre ou enlever le signe moins")
-        champ.fill("6 000"); signe.click(); assert champ.input_value() == "−6 000", champ.input_value()
-        signe.click(); assert champ.input_value() == "6 000", champ.input_value()
-        signe.click(); f.get_by_role("button", name="Vérifier").click(); pg.wait_for_timeout(150)
-        assert "Juste ! −6 000 €" in f.inner_text(), f.inner_text()[-300:]
+        t = repondre(pg, "6000"); assert "Pas encore" in t and "−6 000 €" in t and "FRNG = 15 000 € ; BFR = 24 000 €" in t, t[-400:]
+        # le clavier numérique de l’iPhone n’a pas de « − » : le bouton +/− le met et l’enlève (ici, dans les autres chiffres)
+        v = feuille(pg).locator(".lecon-variante"); champ = v.get_by_role("textbox", name="Ta réponse avec les autres chiffres"); signe = v.get_by_role("button", name="Mettre ou enlever le signe moins")
+        champ.fill("9 000"); signe.click(); assert champ.input_value() == "−9 000", champ.input_value()
+        signe.click(); assert champ.input_value() == "9 000", champ.input_value()
+        signe.click(); v.get_by_role("button", name="Vérifier").click(); pg.wait_for_timeout(150)
+        assert "Juste ! −9 000 €. Tu as compris la méthode." in feuille(pg).inner_text(), feuille(pg).inner_text()[-300:]
+        assert suivi(docs, "tresorerie")["passes"] == [{"d": AUJ, "r": "12"}] and suivi(docs, "tresorerie")["comprise"] is True, suivi(docs, "tresorerie")
         suivant(pg)
         feuille(pg).get_by_role("button", name="Passer aux cartes").click(); pg.wait_for_timeout(500)
         assert pg.locator(".feuille .flash").count() >= 1 and pg.locator(".feuille .lecon").count() == 0, "les cartes doivent suivre"
@@ -116,12 +131,14 @@ try:
         assert "Dans tes sujets de BTS (Boissineau, Metzger), c’est dettes financières ÷ capitaux propres." in feuille(pg).inner_text()
         suivant(pg)
         t = repondre(pg, "2,5"); assert "Pas encore" in t and "120 000 ÷ 300 000 = 0,4." in t, t[-400:]
-        assert "Juste ! 0,4" in repondre(pg, "0,4")
+        assert "Juste ! 0,6. Tu as compris la méthode." in variante(pg, "0,6")
         suivant(pg)
         f = feuille(pg); f.get_by_role("button", name="L’entreprise est indépendante").click(); pg.wait_for_timeout(150)
         assert "Pas encore : tu as répondu « L’entreprise est indépendante »." in f.inner_text() and "Le repère est 1." in f.inner_text()
-        f.get_by_role("button", name="L’entreprise dépend surtout de ses emprunts").click(); pg.wait_for_timeout(150)
-        assert "Juste ! L’entreprise dépend surtout de ses emprunts" in f.inner_text()
+        assert "Le ratio vaut 0,8. Que conclure ?" in f.inner_text(), f.inner_text()[-400:]
+        f.locator(".lecon-variante").get_by_role("button", name="L’entreprise est indépendante").click(); pg.wait_for_timeout(150)
+        assert "Juste ! L’entreprise est indépendante. Tu as compris la méthode." in f.inner_text(), f.inner_text()[-300:]
+        assert suivi(docs, "independance")["passes"] == [{"d": AUJ, "r": "22"}] and suivi(docs, "independance")["comprise"] is True
         suivant(pg); feuille(pg).get_by_role("button", name="Passer au quiz").click(); pg.wait_for_timeout(400)
         c.close()
         assert docs[("app", "config")]["lecons"] == {"sig": AUJ, "caf": AUJ, "tresorerie": AUJ, "independance": AUJ}
@@ -195,6 +212,45 @@ try:
         assert "Mission imposée" in t and pg.locator(".feuille .lecon").count() == 0, t[:500]
         c.close()
 
+        # ---------- G) raté deux fois : « à revoir », reproposée le lendemain, puis comprise ----------
+        docs4 = {("app", "config"): config()}
+        c, pg = ouvrir(docs4)
+        pg.evaluate("window.__carnet.ouvrirActivite('quiz', { chap: 'sfd-sig' })"); pg.wait_for_timeout(500)
+        suivant(pg, 5)
+        repondre(pg, "155 000")
+        t = variante(pg, "126 000")
+        assert "Pas encore : tu as répondu 126 000." in t and "76 000 − 50 000 = 26 000 €." in t and "cette leçon reviendra à ta prochaine séance" in t, t[-500:]
+        assert suivi(docs4, "sig")["passes"] == [{"d": AUJ, "r": "0"}] and suivi(docs4, "sig")["comprise"] is False, suivi(docs4, "sig")
+        suivant(pg)
+        t = feuille(pg).inner_text(); assert "Un calcul t’a posé problème : cette leçon reviendra à ta prochaine séance" in t, t[-400:]
+        feuille(pg).get_by_role("button", name="Revenir").click(); pg.wait_for_timeout(150)  # revenir et répondre juste : la note ne change pas
+        assert "Juste ! 35 000 €" in repondre(pg, "35 000")
+        assert suivi(docs4, "sig")["passes"] == [{"d": AUJ, "r": "0"}] and suivi(docs4, "sig")["comprise"] is False, "revenir en arrière ne change pas la note"
+        suivant(pg); feuille(pg).get_by_role("button", name="Passer au quiz").click(); pg.wait_for_timeout(400)
+        assert feuille(pg).get_by_role("button", name="Lancer le quiz").count() == 1, "le quiz suit, même raté"
+        c.close()
+        c, pg = ouvrir(docs4)  # le jour même : pas reproposée (la CAF, jamais vue, passe), « à revoir » dans Réviser
+        assert pg.evaluate("window.__lecons.leconAPasser(window.__lecons.LECONS.find((l) => l.id === 'sig'))") is False
+        assert "Les soldes de gestion" in pg.locator("section[aria-labelledby=t-lecons]").inner_text() and "à revoir" in pg.locator("section[aria-labelledby=t-lecons]").inner_text()
+        c.close()
+        hier = time.strftime("%Y-%m-%d", time.localtime(time.time() - 86400))
+        docs4[("progres", "lecon.sig")] = dict(suivi(docs4, "sig"), last=hier, passes=[{"d": hier, "r": "0"}])
+        docs4[("app", "config")]["lecons"] = {"sig": hier, "caf": hier}
+        c, pg = ouvrir(docs4)  # le lendemain : avant le quiz SIG, on la reprend
+        pg.evaluate("window.__carnet.ouvrirActivite('quiz', { chap: 'sfd-sig' })"); pg.wait_for_timeout(500)
+        t = feuille(pg).inner_text()
+        assert "Avant le quiz : on reprend la leçon « Les soldes de gestion ». La dernière fois, un calcul t’a posé problème" in t, t[:400]
+        suivant(pg, 5)
+        assert "Juste ! 35 000 €" in repondre(pg, "35 000")
+        assert suivi(docs4, "sig")["passes"] == [{"d": hier, "r": "0"}, {"d": AUJ, "r": "1"}] and suivi(docs4, "sig")["comprise"] is True, suivi(docs4, "sig")
+        suivant(pg); assert "Leçon comprise" in feuille(pg).inner_text()
+        feuille(pg).get_by_role("button", name="Passer au quiz").click(); pg.wait_for_timeout(400)
+        c.close()
+        c, pg = ouvrir(docs4)
+        t = pg.locator("section[aria-labelledby=t-lecons]").inner_text()
+        assert "comprise" in t and "à revoir" not in t, t
+        c.close()
+
         # ---------- E) mise à jour automatique ----------
         version = [1]
         def publier():  # une nouvelle version de la page en ligne
@@ -249,4 +305,4 @@ finally:
     srv.terminate(); shutil.rmtree(site, ignore_errors=True)
 assert not erreurs_js, erreurs_js
 assert "LECONS" not in (construire() / "index.html").read_text(encoding="utf-8"), "les leçons de Louise ne vont pas dans le carnet de bac"
-print("Mini-leçons : avant le quiz et les cartes, pas à pas si faux, suivantes puis quiz seul ; Réviser et fiche (18 lignes) ; « pas compris » → bonne leçon ; séance : leçon avant la mission, +/− dans ses cases ; mise à jour : rechargement (référence = page chargée), jamais pendant une activité ni une réponse commencée, une fois en 10 min : OK")
+print("Mini-leçons : avant le quiz et les cartes, pas à pas puis autres chiffres si faux, exercices notés (comprise / à revoir, reproposée le lendemain), suivantes puis quiz seul ; Réviser et fiche (18 lignes) ; « pas compris » → bonne leçon ; séance : leçon avant la mission, +/− dans ses cases ; mise à jour : rechargement (référence = page chargée), jamais pendant une activité ni une réponse commencée, une fois en 10 min : OK")

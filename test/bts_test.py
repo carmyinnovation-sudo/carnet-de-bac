@@ -150,8 +150,10 @@ try:
         assert "Avant ta mission : la leçon" in v.inner_text(), v.inner_text()[:400]
         for _ in range(12):
             if v.get_by_role("button", name="Passer à la mission").count(): break
-            if v.get_by_role("textbox", name="Ta réponse").count():
-                v.get_by_role("textbox", name="Ta réponse").fill("0"); v.get_by_role("button", name="Vérifier").click(); pg.wait_for_timeout(100)
+            if v.get_by_role("textbox", name="Ta réponse", exact=True).count():
+                v.get_by_role("textbox", name="Ta réponse", exact=True).fill("0"); v.get_by_role("button", name="Vérifier").first.click(); pg.wait_for_timeout(100)
+                if v.locator(".lecon-variante").count():  # faux : le même calcul avec d'autres chiffres (faux aussi)
+                    v.locator(".lecon-variante").get_by_role("textbox").fill("0"); v.locator(".lecon-variante").get_by_role("button", name="Vérifier").click(); pg.wait_for_timeout(100)
             v.get_by_role("button", name="Suivant", exact=True).click(); pg.wait_for_timeout(100)
         v.get_by_role("button", name="Passer à la mission").click(); pg.wait_for_timeout(400)
         v = V(pg)

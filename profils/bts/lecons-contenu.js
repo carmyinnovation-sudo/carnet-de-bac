@@ -35,9 +35,13 @@ const LECONS = [
         "Enlever un nombre négatif, c’est ajouter. Si on t’enlève une dette de 5 €, tu as 5 € de plus.",
         "Donc 30 000 − (−5 000) = 30 000 + 5 000 = 35 000 €."] },
       { titre: "À toi (1/2)", question: "FRNG = 50 000 € ; BFR = −8 000 €. Quelle est la trésorerie nette ?", reponse: 58000, unite: "€",
-        etapes: ["Trésorerie nette = FRNG − BFR.", "Le BFR est négatif : moins un nombre négatif, c’est plus.", "50 000 + 8 000 = 58 000 €."] },
+        etapes: ["Trésorerie nette = FRNG − BFR.", "Le BFR est négatif : moins un nombre négatif, c’est plus.", "50 000 + 8 000 = 58 000 €."],
+        variante: { question: "FRNG = 45 000 € ; BFR = −6 000 €. Quelle est la trésorerie nette ?", reponse: 51000, unite: "€",
+          etapes: ["Trésorerie nette = FRNG − BFR.", "Le BFR est négatif : moins un nombre négatif, c’est plus.", "45 000 + 6 000 = 51 000 €."] } },
       { titre: "À toi (2/2)", question: "FRNG = 20 000 € ; BFR = 26 000 €. Quelle est la trésorerie nette ?", reponse: -6000, unite: "€",
-        etapes: ["Trésorerie nette = FRNG − BFR.", "20 000 − 26 000 : on enlève plus qu’on n’a, le résultat est négatif.", "26 000 − 20 000 = 6 000, donc la trésorerie nette vaut −6 000 € : l’entreprise vit à découvert."] }
+        etapes: ["Trésorerie nette = FRNG − BFR.", "20 000 − 26 000 : on enlève plus qu’on n’a, le résultat est négatif.", "26 000 − 20 000 = 6 000, donc la trésorerie nette vaut −6 000 € : l’entreprise vit à découvert."],
+        variante: { question: "FRNG = 15 000 € ; BFR = 24 000 €. Quelle est la trésorerie nette ?", reponse: -9000, unite: "€",
+          etapes: ["Trésorerie nette = FRNG − BFR.", "15 000 − 24 000 : on enlève plus qu’on n’a, le résultat est négatif.", "24 000 − 15 000 = 9 000, donc la trésorerie nette vaut −9 000 € : l’entreprise vit à découvert."] } }
     ],
     retenir: ["FRNG = ressources stables − emplois stables", "BFR = stocks + créances clients − dettes fournisseurs (en simplifiant)", "Trésorerie nette = FRNG − BFR",
       "Trésorerie nette négative : l’entreprise vit à découvert, elle dépend de la banque à court terme", "Moins un nombre négatif = plus : 30 000 − (−5 000) = 35 000"]
@@ -61,7 +65,9 @@ const LECONS = [
       { titre: "Marche 4 : le résultat d’exploitation", lignes: [["EBE", "4 000 €"], ["− Dotations aux amortissements (l’usure du matériel)", "1 500 €"], ["= Résultat d’exploitation", "2 500 €"]],
         apres: ["Les intérêts des emprunts ne sont pas encore là : ils sont retirés juste après, dans le résultat financier. L’impôt sur les bénéfices vient tout à la fin."] },
       { titre: "À toi", question: "Valeur ajoutée 100 000 € ; impôts et taxes 5 000 € ; charges de personnel 60 000 €. Quel est l’EBE ?", reponse: 35000, unite: "€",
-        etapes: ["EBE = valeur ajoutée − impôts et taxes − charges de personnel.", "100 000 − 5 000 = 95 000.", "95 000 − 60 000 = 35 000 €. Les deux charges s’enlèvent : on ne les additionne jamais à la valeur ajoutée."] }
+        etapes: ["EBE = valeur ajoutée − impôts et taxes − charges de personnel.", "100 000 − 5 000 = 95 000.", "95 000 − 60 000 = 35 000 €. Les deux charges s’enlèvent : on ne les additionne jamais à la valeur ajoutée."],
+        variante: { question: "Valeur ajoutée 80 000 € ; impôts et taxes 4 000 € ; charges de personnel 50 000 €. Quel est l’EBE ?", reponse: 26000, unite: "€",
+          etapes: ["EBE = valeur ajoutée − impôts et taxes − charges de personnel.", "80 000 − 4 000 = 76 000.", "76 000 − 50 000 = 26 000 €."] } }
     ],
     retenir: ["Marge commerciale = ventes de marchandises − coût d’achat des marchandises vendues", "Valeur ajoutée = marge commerciale + production − consommations venant de l’extérieur : la richesse créée",
       "EBE = valeur ajoutée + subventions d’exploitation − impôts et taxes − charges de personnel", "Résultat d’exploitation = EBE − dotations aux amortissements (et les autres produits et charges d’exploitation)",
@@ -83,7 +89,9 @@ const LECONS = [
       { titre: "Un exemple", lignes: [["Résultat de l’exercice", "10 000 €"], ["+ Dotations aux amortissements", "4 000 €"], ["= CAF", "14 000 €"]],
         apres: ["Sam a vraiment gagné 14 000 € cette année, même si son résultat n’est que de 10 000 €."] },
       { titre: "À toi", question: "Résultat de l’exercice 25 000 € ; dotations aux amortissements 8 000 € ; aucune cession, aucune reprise. Quelle est la CAF ?", reponse: 33000, unite: "€",
-        etapes: ["On part du résultat : 25 000 €.", "On rajoute les dotations, qui n’ont rien coûté cette année : + 8 000 €.", "25 000 + 8 000 = 33 000 €."] },
+        etapes: ["On part du résultat : 25 000 €.", "On rajoute les dotations, qui n’ont rien coûté cette année : + 8 000 €.", "25 000 + 8 000 = 33 000 €."],
+        variante: { question: "Résultat de l’exercice 40 000 € ; dotations aux amortissements 12 000 € ; aucune cession, aucune reprise. Quelle est la CAF ?", reponse: 52000, unite: "€",
+          etapes: ["On part du résultat : 40 000 €.", "On rajoute les dotations, qui n’ont fait sortir aucun argent : + 12 000 €.", "40 000 + 12 000 = 52 000 €."] } },
       { titre: "Le piège", texte: [
         "Le résultat n’est pas la CAF : il est plus petit, parce qu’il a été diminué par l’amortissement.",
         "Si l’énoncé parle d’une machine vendue (une cession) ou de reprises, il y a des lignes en plus. La méthode reste la même : on garde seulement l’argent vraiment gagné par l’activité."] }
@@ -110,9 +118,13 @@ const LECONS = [
         "Certains livres font le calcul à l’envers (capitaux propres ÷ ressources stables, avec une limite de 0,5) : ce n’est pas celui de tes sujets.",
         "Si l’énoncé donne une autre limite (par exemple 0,9) ou une moyenne du secteur, c’est elle qui compte."] },
       { titre: "À toi (1/2)", question: "Dettes financières 120 000 € ; capitaux propres 300 000 €. Quel est le ratio d’indépendance financière ?", reponse: 0.4, unite: "",
-        etapes: ["Ratio = dettes financières ÷ capitaux propres.", "120 000 ÷ 300 000 = 0,4.", "Sans unité : 0,4. C’est bas : l’entreprise est indépendante."] },
+        etapes: ["Ratio = dettes financières ÷ capitaux propres.", "120 000 ÷ 300 000 = 0,4.", "Sans unité : 0,4. C’est bas : l’entreprise est indépendante."],
+        variante: { question: "Dettes financières 90 000 € ; capitaux propres 150 000 €. Quel est le ratio d’indépendance financière ?", reponse: 0.6, unite: "",
+          etapes: ["Ratio = dettes financières ÷ capitaux propres.", "90 000 ÷ 150 000 = 0,6.", "Sans unité : 0,6. En dessous de 1 : l’entreprise est indépendante."] } },
       { titre: "À toi (2/2)", question: "Le ratio vaut 1,3. Que conclure ?", choix: ["L’entreprise est indépendante", "L’entreprise dépend surtout de ses emprunts"], bonne: 1,
-        etapes: ["Le repère est 1.", "1,3 est au-dessus de 1 : ses dettes financières dépassent ses capitaux propres.", "Elle dépend surtout de ses emprunts."] }
+        etapes: ["Le repère est 1.", "1,3 est au-dessus de 1 : ses dettes financières dépassent ses capitaux propres.", "Elle dépend surtout de ses emprunts."],
+        variante: { question: "Le ratio vaut 0,8. Que conclure ?", choix: ["L’entreprise est indépendante", "L’entreprise dépend surtout de ses emprunts"], bonne: 0,
+          etapes: ["Le repère est 1.", "0,8 est en dessous de 1 : ses dettes financières restent plus petites que ses capitaux propres.", "Elle est indépendante : elle peut encore emprunter."] } }
     ],
     retenir: ["Ratio d’indépendance financière = dettes financières ÷ capitaux propres (sans unité)", "Plus il est bas, plus l’entreprise est indépendante ; repère : en dessous de 1",
       "En pourcentage (× 100), l’annexe peut l’appeler « taux d’endettement »", "Un emprunt fait monter le ratio", "La formule et la limite de l’annexe passent avant tout"]

@@ -65,7 +65,9 @@ const etatQuestion = (x) => (x && x.id && S.progres.get(x.id)) || null;
 // Dates et noms : après deux réussites d’affilée en QCM, plus de propositions, il faut les écrire.
 // Notions : dès la deuxième fois, plus de QCM : il faut juger deux réponses tirées au hasard (juste ou fausse),
 // pour que les propositions changent à chaque passage.
+//<<seuil-juger
 const QUIZ_A_JUGER = 1;
+//>>
 const seuilSansProp = (x) => (x.t === "c" ? QUIZ_A_JUGER : QUIZ_A_ECRIRE);
 const sansPropositions = (x) => !!x.id && ((etatQuestion(x) || {}).niv || 0) >= seuilSansProp(x);
 const aEcrire = (x) => (x.t === "d" || x.t === "n") && sansPropositions(x);

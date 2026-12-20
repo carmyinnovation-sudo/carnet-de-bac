@@ -7,8 +7,11 @@
      d'abord (séance, mission ou activité seule : toutes passent par ACTIVITES) ;
    - avant la mission du soir, la leçon de son chapitre si elle n'a pas encore été vue ;
    - après un « pas compris », un bouton ouvre la leçon de la notion, sur place ;
-   - dans Réviser : les leçons, et la fiche de formules (tous les « à retenir »).
+   - dans Réviser : les leçons (comprise, à revoir…), et la fiche de formules (tous les « à retenir »).
    Les leçons vues sont notées dans S.config.lecons (id → date).
+   Chaque exercice est noté (progres « lecon.<id> ») : juste du premier coup, ou juste avec d'autres chiffres
+   après le pas à pas (la « variante ») ; raté deux fois, la leçon est « à revoir » et repasse le jour suivant
+   avant le quiz, les cartes ou la mission de son chapitre, jusqu'à ce que ses calculs soient justes.
    Demande aussi src/saisie.js (le bouton +/− des cases de nombre).
    ============================================================ */
 const LECON = Object.fromEntries(LECONS.map((l) => [l.id, l]));
@@ -25,6 +28,17 @@ function leconPour(chap, ...textes) {
   }
   return ls[0];
 }
+// suivi : progres « lecon.<id> » = { lecon, chap, last, passes: [{ d, r }], comprise } ;
+// r : un caractère par exercice : 1 juste du premier coup, 2 juste avec les autres chiffres, 0 raté deux fois, - pas encore fait
+const suiviLecon = (id) => S.progres.get("lecon." + id) || null;
+const leconComprise = (id) => (suiviLecon(id) || {}).comprise === true;
+const leconARevoir = (id) => (suiviLecon(id) || {}).comprise === false;
+// à passer avant une activité du chapitre : jamais vue, ou à revoir depuis un autre jour
+const leconAPasser = (l) => !leconVue(l.id) || (leconARevoir(l.id) && String(suiviLecon(l.id).last || "") < todayKey());
+const phraseAvantLecon = (L, avant, sujet) => leconVue(L.id) && leconARevoir(L.id)
+  ? `${avant} : on reprend la leçon « ${L.court} ». La dernière fois, un calcul t’a posé problème : refais-le pour vérifier que c’est acquis.`
+  : `${avant} : la leçon, en ${L.duree} minutes. Elle explique ce que ${sujet}.`;
+const etatLecon = (id) => leconComprise(id) ? "comprise" : leconARevoir(id) ? "à revoir" : leconVue(id) ? "déjà vue" : "pas encore vue";
 function noterLeconVue(id) {
   if (leconVue(id)) return;
   majConfig({ lecons: Object.assign({}, S.config.lecons || {}, { [id]: todayKey() }) });
@@ -45,6 +59,8 @@ const fmtNombreLecon = (n) => n.toLocaleString("fr-FR").replace(/\u202f|\u00a0/g
 .lecon-calcul div:first-child{border-top:0}.lecon-calcul b{white-space:nowrap}.lecon-calcul .total{background:var(--fond-2,rgba(127,127,127,.12));font-weight:700}
 .lecon-exo{border:2px solid var(--bleu,#5b7cfa);border-radius:12px;padding:12px;margin:8px 0 12px}
 .lecon-exo input{font-size:1.1rem;width:100%;max-width:260px;margin:6px 0}.lecon-exo .ok{color:var(--vert)}
+.lecon-variante{border-top:1px dashed var(--ligne);margin-top:10px;padding-top:10px}.lecon .lecon-bilan.ok{color:var(--vert)}
+.lecon-exo .bon{border-color:var(--vert)}.lecon-exo .mauvais{border-color:var(--rouge,#d33)}
 .lecon .retenir li{margin:6px 0;font-weight:600}.lecon-liste .btn{justify-content:space-between;text-align:left}`;
   document.head.append(st);
 })();
@@ -52,35 +68,79 @@ const fmtNombreLecon = (n) => n.toLocaleString("fr-FR").replace(/\u202f|\u00a0/g
 const tableauLignes = (lignes) => h("div", { class: "lecon-calcul" },
   lignes.map(([lab, val]) => h("div", { class: /^=/.test(lab) ? "total" : "" }, h("span", null, lab), h("b", null, val))));
 
-// un calcul (ou un choix) à faire soi-même : juste → bravo ; faux → le pas à pas, et on peut continuer
-function exerciceLecon(E, suivant) {
+// un calcul (ou un choix) à faire soi-même. Juste du premier coup : bravo. Faux : le pas à pas, puis le même
+// calcul avec d'autres chiffres (E.variante) : c'est lui qui dit si la méthode est comprise.
+// noter(code) : "1", "2" ou "0" (sans variante : "1" ou "0")
+function exerciceLecon(E, suivant, noter) {
   const fb = h("div", { "aria-live": "polite" });
-  const montrerEtapes = (titre) => fb.append(h("p", null, h("b", null, titre)), h("ol", null, (E.etapes || []).map((t) => h("li", null, t))));
-  const conclure = (juste, valeur) => {
-    vider(fb);
-    if (juste) fb.append(h("p", { class: "ok" }, h("b", null, "Juste !"), " ", E.choix ? E.choix[E.bonne] : `${fmtNombreLecon(E.reponse)}${E.unite ? " " + E.unite : ""}`));
-    else { fb.append(h("p", null, valeur != null ? `Pas encore : tu as répondu ${valeur}.` : "Pas encore.")); montrerEtapes("Voici comment faire, pas à pas :"); fb.append(h("p", { class: "petit" }, "Tu peux réessayer, ou passer à la suite.")); }
-    fb.append(suivant);
+  const etapes = (titre, liste) => [h("p", null, h("b", null, titre)), h("ol", null, (liste || []).map((t) => h("li", null, t)))];
+  const bonne = (X) => X.choix ? X.choix[X.bonne] : `${fmtNombreLecon(X.reponse)}${X.unite ? " " + X.unite : ""}`;
+  // un essai, une seule réponse : repond(juste, valeur affichée)
+  const essai = (X, etiquette, repond) => {
+    let fait = false;
+    const fin = (juste, valeur, bloquer) => { if (fait) return; fait = true; bloquer(); repond(juste, valeur); };
+    if (X.choix) {
+      const boutons = X.choix.map((c, i) => h("button", { class: "btn", type: "button", onclick: () => fin(i === X.bonne, `« ${c} »`, () =>
+        boutons.forEach((b, j) => { b.disabled = true; if (j === X.bonne) b.classList.add("bon"); else if (j === i) b.classList.add("mauvais"); })) }, c));
+      return h("div", null, h("p", null, h("b", null, X.question)), h("div", { class: "pile" }, boutons));
+    }
+    const champ = h("input", { type: "text", inputmode: "decimal", autocomplete: "off", "aria-label": etiquette, placeholder: X.unite ? `En ${X.unite}` : "Ta réponse" });
+    const saisie = avecSigne(champ), msg = h("p", { class: "petit", "aria-live": "polite" });
+    const bouton = h("button", { class: "btn primaire", type: "button" }, "Vérifier");
+    const verifier = () => {
+      const n = lireNombreLecon(champ.value);
+      if (n == null) { msg.textContent = "Écris un nombre, par exemple 12 000 ou −3 500."; return; }
+      msg.textContent = "";
+      fin(Math.abs(n - X.reponse) < 0.005, champ.value.trim(), () => { champ.disabled = true; bouton.disabled = true; saisie.querySelectorAll("button").forEach((b) => { b.disabled = true; }); });
+    };
+    bouton.addEventListener("click", verifier);
+    champ.addEventListener("keydown", (e) => { if (e.key === "Enter") verifier(); });
+    return h("div", null, h("label", null, h("b", null, X.question), saisie), bouton, msg);
   };
-  if (E.choix) {
-    return h("div", { class: "lecon-exo" }, h("p", null, h("b", null, E.question)),
-      h("div", { class: "pile" }, E.choix.map((c, i) => h("button", { class: "btn", type: "button", onclick: () => conclure(i === E.bonne, `« ${c} »`) }, c))), fb);
-  }
-  const champ = h("input", { type: "text", inputmode: "decimal", autocomplete: "off", "aria-label": "Ta réponse", placeholder: E.unite ? `En ${E.unite}` : "Ta réponse" });
-  const verifier = () => {
-    const n = lireNombreLecon(champ.value);
-    if (n == null) { vider(fb).append(h("p", null, "Écris un nombre, par exemple 12 000 ou −3 500.")); return; }
-    conclure(Math.abs(n - E.reponse) < 0.005, champ.value.trim());
-  };
-  champ.addEventListener("keydown", (e) => { if (e.key === "Enter") verifier(); });
-  return h("div", { class: "lecon-exo" }, h("label", null, h("b", null, E.question), avecSigne(champ)),
-    h("button", { class: "btn primaire", type: "button", onclick: verifier }, "Vérifier"), fb);
+  const V = E.variante;
+  const premier = essai(E, "Ta réponse", (juste, valeur) => {
+    if (juste) { fb.append(h("p", { class: "ok" }, h("b", null, "Juste !"), " ", bonne(E))); noter("1"); fb.append(suivant); return; }
+    fb.append(h("p", null, `Pas encore : tu as répondu ${valeur}.`), ...etapes("Voici comment faire, pas à pas :", E.etapes));
+    if (!V) { noter("0"); fb.append(h("p", { class: "petit" }, "Relis le pas à pas, puis passe à la suite."), suivant); return; }
+    const fb2 = h("div", { "aria-live": "polite" });
+    fb.append(h("div", { class: "lecon-variante" }, h("p", null, h("b", null, "À toi, avec d’autres chiffres")),
+      essai(V, "Ta réponse avec les autres chiffres", (juste2, valeur2) => {
+        if (juste2) { fb2.append(h("p", { class: "ok" }, h("b", null, "Juste !"), ` ${bonne(V)}. Tu as compris la méthode.`)); noter("2"); }
+        else {
+          fb2.append(h("p", null, `Pas encore : tu as répondu ${valeur2}.`), ...etapes("Le pas à pas :", V.etapes),
+            h("p", { class: "petit" }, "Ce n’est pas grave : cette leçon reviendra à ta prochaine séance, pour la refaire tranquillement."));
+          noter("0");
+        }
+        fb2.append(suivant);
+      }), fb2));
+  });
+  return h("div", { class: "lecon-exo" }, premier, fb);
 }
 
 // la leçon, écran par écran, dans une zone ; opts : { fin, libelleFin, avant }
 function montrerLecon(zone, L, opts) {
   const ecrans = [...L.ecrans, { titre: "À retenir", retenir: L.retenir }];
   let k = 0;
+  // la note de cette leçon-ci : la première réponse à chaque exercice compte (revenir en arrière ne la change pas)
+  const exos = L.ecrans.map((e, i) => (e.question ? i : -1)).filter((i) => i >= 0);
+  let passe = null;
+  const noter = (i) => (code) => {
+    const r = (passe ? passe.r : exos.map(() => "-").join("")).split(""), j = exos.indexOf(i);
+    if (j < 0 || r[j] !== "-") return;
+    r[j] = code;
+    const prec = suiviLecon(L.id) || {}, nouvelle = { d: todayKey(), r: r.join("") };
+    const passes = passe ? (prec.passes || []).slice(0, -1).concat([nouvelle]) : (prec.passes || []).slice(-4).concat([nouvelle]);
+    passe = nouvelle;
+    const complete = !nouvelle.r.includes("-");
+    Store.ecrire("progres", "lecon." + L.id, { lecon: true, chap: L.chap, last: todayKey(), passes,
+      comprise: complete ? !nouvelle.r.includes("0") : (prec.comprise ?? null) });
+  };
+  const bilanLecon = () => {
+    if (!passe || passe.r.includes("-")) return null;
+    return passe.r.includes("0")
+      ? bandeau("info", "Un calcul t’a posé problème : cette leçon reviendra à ta prochaine séance, pour vérifier que c’est acquis.")
+      : h("p", { class: "lecon-bilan ok" }, h("b", null, "Leçon comprise : "), "tes calculs sont justes.");
+  };
   const rendre = () => {
     const E = ecrans[k], dernier = k === ecrans.length - 1;
     const suivant = h("button", { class: "btn grand primaire", type: "button", onclick: () => {
@@ -95,7 +155,8 @@ function montrerLecon(zone, L, opts) {
       E.lignes ? tableauLignes(E.lignes) : null,
       ...(E.apres || []).map((t) => h("p", null, t)),
       E.retenir ? h("ul", { class: "retenir" }, E.retenir.map((r) => h("li", null, r))) : null,
-      E.question ? exerciceLecon(E, suivant) : suivant,
+      dernier ? bilanLecon() : null,
+      E.question ? exerciceLecon(E, suivant, noter(k)) : suivant,
       k > 0 ? h("button", { class: "btn fantome", type: "button", onclick: () => { k--; rendre(); } }, "Revenir") : null));
   };
   rendre();
@@ -113,10 +174,10 @@ ICONES_ACT.lecon = "bulle";
 for (const type of ["cartes", "quiz"]) {
   const avant = ACTIVITES[type];
   ACTIVITES[type] = (zone, p, ctx) => {
-    const L = p && p.chap ? leconsDuChap(p.chap).find((l) => !leconVue(l.id)) : null;
+    const L = p && p.chap ? leconsDuChap(p.chap).find(leconAPasser) : null;
     if (!L) return avant(zone, p, ctx);
     montrerLecon(zone, L, {
-      avant: `Avant ${type === "quiz" ? "le quiz" : "les cartes"} : la leçon, en ${L.duree} minutes. Elle explique ce que les questions demandent.`,
+      avant: phraseAvantLecon(L, `Avant ${type === "quiz" ? "le quiz" : "les cartes"}`, "les questions demandent"),
       libelleFin: type === "quiz" ? "Passer au quiz" : "Passer aux cartes",
       fin: () => avant(zone, p, ctx)
     });
@@ -133,11 +194,11 @@ if (ACTIVITES.mission) {
       // le chapitre que la mission va prendre (le même calcul qu'à son ouverture)
       const etat = Object.assign({ type: M.type, n: M.n }, docMission(M.n) || {});
       etat.contenu = etat.contenu || M.contenu;
-      L = leconsDuChap(chapitreMission(etat)).find((l) => !leconVue(l.id)) || null;
+      L = leconsDuChap(chapitreMission(etat)).find(leconAPasser) || null;
     }
     if (!L) return avantMission(zone, p, ctx);
     montrerLecon(zone, L, {
-      avant: `${M.commencee ? "Avant de reprendre ta mission" : "Avant ta mission"} : la leçon, en ${L.duree} minutes. Elle explique ce que la mission va te demander.`,
+      avant: phraseAvantLecon(L, M.commencee ? "Avant de reprendre ta mission" : "Avant ta mission", "la mission va te demander"),
       libelleFin: M.commencee ? "Reprendre ma mission" : "Passer à la mission",
       fin: () => avantMission(zone, p, ctx)
     });
@@ -165,7 +226,7 @@ function carteLecons() {
     h("div", { class: "carte-titre" }, h("h2", { id: "t-lecons" }, "Comprendre d’abord")),
     h("p", { class: "sous" }, "Des leçons courtes, avec un exemple et un calcul à faire toi-même. Commence par là si un quiz te bloque."),
     h("div", { class: "pile" }, lecons.map((l) => h("button", { class: "btn", type: "button", onclick: () => ouvrirActivite("lecon", { lecon: l.id, chap: l.chap }) },
-      h("span", null, h("b", null, l.court), h("span", { class: "petit", style: "display:block" }, `${MATIERES[CHAP[l.chap].mat].nom} · ${l.duree} min · ${leconVue(l.id) ? "déjà vue" : "pas encore vue"}`)), icone("fleche")))),
+      h("span", null, h("b", null, l.court), h("span", { class: "petit", style: "display:block" }, `${MATIERES[CHAP[l.chap].mat].nom} · ${l.duree} min · ${etatLecon(l.id)}`)), icone("fleche")))),
     h("button", { class: "btn grand primaire", type: "button", onclick: ouvrirFiche }, "Ma fiche de formules"));
 }
 function ouvrirFiche() {
@@ -176,4 +237,4 @@ function ouvrirFiche() {
     h("button", { class: "btn grand primaire", type: "button", onclick: () => f.fermer(true) }, "Fermer")) });
 }
 
-if (navigator.webdriver) window.__lecons = { LECONS, leconPour, leconVue, lireNombre: lireNombreLecon, expliquer: (x) => expliquerSelon(x, "explication", "je ne comprends pas la réponse", ""), carteLecons };
+if (navigator.webdriver) window.__lecons = { LECONS, leconPour, leconVue, suiviLecon, etatLecon, leconAPasser, lireNombre: lireNombreLecon, expliquer: (x) => expliquerSelon(x, "explication", "je ne comprends pas la réponse", ""), carteLecons };

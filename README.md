@@ -63,6 +63,8 @@ python3 test/balayage_bts.py         # chaque écran et chaque mission jusqu’a
                                      # aucun mot du carnet de terminale, matière par défaut des formulaires
 node test/verifier_quiz.mjs bts      # banque de questions du BTS
 python3 test/adaptation_test.py      # quiz d’adaptation (6 questions), séance en un bouton, +5 min par semaine complète
+python3 test/lecons_test.py          # mini-leçons : avant le quiz, exercices notés, « à revoir » reproposée le lendemain
+python3 test/format_juger_test.py    # « juge chaque réponse » seulement après deux bonnes réponses d’affilée
 ```
 
 Les deux carnets :
@@ -138,6 +140,10 @@ Trois modules du moteur, chargés par les profils qui les listent dans `ajouts` 
   chapitre (en enveloppant `ACTIVITES.cartes`, `.quiz`, `.mission` : séance, mission ou activité seule) ; après un
   « pas compris », un bouton l’ouvre sur place (région `expliquer-plus` de `src/comprendre.js`) ; Réviser commence par
   « Comprendre d’abord » et la fiche de formules (région `reviser-haut` de `src/vues.js`). Vues : `S.config.lecons`.
+  Chaque exercice est noté (`progres` « lecon.<id> » : `passes` [{ d, r }] et `comprise`) : juste du premier coup (1),
+  ou, après le pas à pas, juste avec d’autres chiffres (2, la `variante` de l’exercice) ; raté deux fois (0), la leçon
+  est « à revoir » : elle repasse le jour suivant avant le quiz, les cartes ou la mission de son chapitre, jusqu’à ce
+  que ses calculs soient justes. Revenir en arrière ne change pas la note. Réviser montre : comprise, à revoir…
 - `src/saisie.js` : le bouton +/− à côté d’une case de nombre (le clavier numérique de l’iPhone n’a pas de « − ») ;
   utilisé par les leçons et par les cases des missions de calcul du BTS.
 - `src/miseajour.js` : un onglet resté ouvert se recharge quand une nouvelle version est publiée, au retour sur
@@ -145,6 +151,13 @@ Trois modules du moteur, chargés par les profils qui les listent dans `ajouts` 
   au plus une fois en 10 minutes. La référence est la page chargée (copie du service worker), pas celle en ligne.
 
 Tests : `test/lecons_test.py` (et le balayage `test/balayage_bts.py`, qui passe chaque écran de chaque leçon).
+
+## Format « juge chaque réponse » (profil BTS)
+
+Une notion (question à choix) passe du QCM à « juge chaque réponse » (deux réponses tirées au hasard, à juger juste
+ou fausse, parfois aucune n’est bonne) après **deux** bonnes réponses d’affilée, et une erreur dans ce format la
+renvoie au QCM (région moteur `seuil-juger` de `src/donnees.js`, `QUIZ_A_JUGER = 2` dans `profils/bts/regions.js`).
+Le carnet de bac garde 1. Raison (20 déc. 2026) : 6 des 10 « pas compris » de Louise étaient dans ce format.
 
 ## Séance équilibrée entre les matières (profil BTS)
 

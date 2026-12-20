@@ -63,6 +63,11 @@ const dsProche = (mat) => matiereDSProche() === mat;
 function poidsMatiere(mat) {
   return (POIDS_BASE[mat] ?? 0.3) * difficulteMatiere(mat) * (dsProche(mat) ? 3 : 1);
 }
+//== seuil-juger
+// « Juge chaque réponse » (deux réponses tirées au hasard, parfois aucune n'est bonne) seulement après deux bonnes
+// réponses d'affilée au QCM ; une erreur dans ce format la renvoie au QCM (niveau 1 < 2).
+// 20 déc. 2026 : 6 de ses 10 « pas compris » étaient dans ce format, imposé dès la première bonne réponse.
+const QUIZ_A_JUGER = 2;
 //== rythme
 // Le rythme se règle au premier lancement : la durée d’un sprint suit sa concentration réelle
 const RYTHME_COURT = { depuis: "2026-12-01", get bloc() { return clamp(Number(S.config.sprint) || 10, 8, 15); }, pause: 3, get travail() { return clamp(dureeAdaptee() ?? (Number(S.config.travail) || 45), 10, 90); } };
