@@ -13,6 +13,13 @@ J = lambda k: (AUJ + timedelta(days=k)).isoformat()
 SFD = "calcul redaction processus".split()
 # les matières de la journée (rythme réglé par Thomas) : en semaine SFD, anglais, CEJM, culture générale ; le week-end SFD, CEJM deux fois
 ATTENDU = [m for m in (["sfd", "cejm", "sfd", "cejm"] if AUJ.weekday() >= 5 else ["sfd", "anglais", "cejm", "cge"]) for _ in range(3)]
+def avec_ds(m):
+    """les matières du jour quand un DS de m tombe dans les 7 jours (choix de Will du 21 déc. 2026) : sa matière prend toute sa séance,
+    le week-end la séance 2"""
+    s = [["sfd", "cejm"], ["sfd", "cejm"]] if AUJ.weekday() >= 5 else [["sfd", "anglais"], ["cejm", "cge"]]
+    i = 1 if AUJ.weekday() >= 5 else next(k for k, x in enumerate(s) if m in x)
+    s[i] = [m, m]
+    return [x for paire in s for x in paire for _ in range(3)]
 
 def config(echeances=()):
     return {"prenom": "Louise", "joursTravail": [0, 1, 2, 3, 4, 5, 6], "sprint": 10, "travail": 45, "cible": 11, "programme": {"debut": J(0)},
@@ -67,7 +74,7 @@ try:
         # B) Un DS de CEJM dans 3 jours : mission de CEJM, placée en tête de ses sprints de CEJM
         B = etat({("app", "config"): config([{"titre": "DS de CEJM", "date": J(3), "mat": "cejm"}]), **LOUISE})
         verifie(B["ds"] == "cejm" and B["suite"][0] == "cejm", f"B : DS de CEJM dans 3 jours ignoré par la mission ({B['ds']}, {B['suite'][:2]})")
-        verifie([m for _, m in B["plan"]] == ATTENDU and B["plan"][ATTENDU.index("cejm")] == ["mission", "cejm"], f"B : la mission de CEJM ouvre ses sprints de CEJM, matières du jour inchangées ({B['plan']})")
+        verifie([m for _, m in B["plan"]] == avec_ds("cejm") and B["plan"][avec_ds("cejm").index("cejm")] == ["mission", "cejm"], f"B : la CEJM prend sa séance, la mission de CEJM en tête ({B['plan']})")
 
         # C) Un DS d’anglais dans 6 jours (titre seul, sans matière) : mission d’anglais, compte rendu d’abord
         C = etat({("app", "config"): config([{"titre": "Contrôle d’anglais", "date": J(6)}]), **LOUISE})
@@ -81,7 +88,7 @@ try:
         # E) Un DS de culture générale dans 2 jours : la mission est le quiz (pas de mission rédigée de CGE)
         E = etat({("app", "config"): config([{"titre": "DS de CGE", "date": J(2), "mat": "cge"}]), **LOUISE})
         verifie(E["suite"][0] == "quiz", f"E : DS de CGE : la mission est le quiz ({E['suite'][0]})")
-        verifie([m for _, m in E["plan"]] == ATTENDU and sum(1 for r in E["plan"] if r[0] == "mission") == 1, f"E : un seul sprint de mission, matières du jour inchangées ({E['plan']})")
+        verifie([m for _, m in E["plan"]] == avec_ds("cge") and sum(1 for r in E["plan"] if r[0] == "mission") == 1, f"E : la culture générale prend sa séance, un seul sprint de mission ({E['plan']})")
 
         # F) La CEJM s’effondre (2/20), la SFD remonte (16/20) : plus de missions de CEJM que de SFD
         F = etat({("app", "config"): config(), ("notes", "a"): note("sfd", 16, 20, "2026-12-01"), ("notes", "b"): note("sfd", 15, 20, "2026-12-03"),

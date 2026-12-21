@@ -57,7 +57,8 @@ function terminerAdaptation() {
   ADAPT.etape = 0; ADAPT.rep = {};
   location.hash = "#ce-soir";
   planifierRendu();
-  toast(`C’est réglé : ${minutes} minutes par soir, du lundi au vendredi.`);
+  // un profil qui fixe lui-même le rythme (SEANCES_DU_JOUR, carnet de BTS) : la durée choisie ne règle plus les séances
+  toast(typeof SEANCES_DU_JOUR === "function" ? "C’est noté, merci. Tes séances t’attendent dans « Aujourd’hui »." : `C’est réglé : ${minutes} minutes par soir, du lundi au vendredi.`);
 }
 
 // lundiDe(d) : celui du moteur (src/core.js)
@@ -77,16 +78,16 @@ function dureeAdaptee() {
   return t;
 }
 
-// pour Thomas, dans Plus : ce qu'elle a répondu
+// dans Plus (qu'elle lit aussi, comme Thomas) : ce qu'elle a répondu, dit à elle
 function resumeAdaptation() {
   const A = S.config.adaptation;
   if (!A || !A.minutes) return null;
   const lib = (q) => { const c = q.choix.find(([v]) => v === String(A[q.id])); return c ? c[1] : "pas de case cochée"; };
   return h("div", { class: "pile" },
     h("p", { class: "champ" }, h("b", null, `Quiz d’adaptation (${fmtDate(A.date)})`)),
-    h("ul", null, QUESTIONS_ADAPTATION.map((q) => h("li", null, `${q.q} `, h("b", null, lib(q)), (A.textes || {})[q.id] ? h("span", { class: "petit", style: "display:block" }, `Elle a écrit : « ${A.textes[q.id]} »`) : null))),
+    h("ul", null, QUESTIONS_ADAPTATION.map((q) => h("li", null, `${q.q} `, h("b", null, lib(q)), (A.textes || {})[q.id] ? h("span", { class: "petit", style: "display:block" }, `Tu as écrit : « ${A.textes[q.id]} »`) : null))),
     // un profil qui fixe lui-même le rythme (SEANCES_DU_JOUR, carnet de BTS) n'utilise plus la durée du quiz
-    typeof SEANCES_DU_JOUR === "function" ? h("p", { class: "petit" }, `Elle avait choisi ${A.minutes} min par soir ; le rythme est maintenant réglé par Thomas.`)
+    typeof SEANCES_DU_JOUR === "function" ? h("p", { class: "petit" }, `Tu avais choisi ${A.minutes} min par jour ; ton rythme est maintenant réglé par Thomas.`)
       : h("p", { class: "petit" }, `Durée du soir aujourd’hui : ${dureeAdaptee()} min (départ ${A.minutes} min, +5 min par semaine complète, 45 min au plus).`));
 }
 if (navigator.webdriver) window.__adaptation = { dureeAdaptee, besoinAdaptation, QUESTIONS_ADAPTATION };

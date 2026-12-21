@@ -76,7 +76,7 @@ try:
         verifie(L["planning"].startswith("21 sur 21"), f"lundi : planning = {L['planning']!r}")
         verifie(L["rates"] == 0 and L["repos"] == 0, f"lundi : {L['rates']} jours ratés, {L['repos']} jours de repos (aucun attendu)")
         verifie(L["serie"]["actuelle"] == 21 and L["serie"]["record"] == 21, f"lundi : série = {L['serie']}")
-        verifie(L["serieux"] == "6/6 soirs", f"lundi : bilan sérieux = {L['serieux']}")
+        verifie(L["serieux"] == "6/6 jours", f"lundi : bilan sérieux = {L['serieux']}")
         verifie("sur 12" in L["anneau"], f"lundi : l’anneau doit compter les 12 sprints du jour ({L['anneau']!r})")
         verifie(L["ronds"] and all(r == "travail" for r in L["ronds"]), f"lundi : ronds de la semaine = {L['ronds']}")
         verifie(L["semaine"] == [], f"lundi : la bande des missions ne doit pas s’afficher ({L['semaine']})")
@@ -87,7 +87,7 @@ try:
         verifie(R["coco"], f"dimanche à moitié : Coco devrait être triste ({R['coco']!r})")
         verifie(R["planning"].startswith("20 sur 21"), f"dimanche à moitié : planning {R['planning']!r}")
         verifie(R["serie"]["actuelle"] == 0 and R["serie"]["record"] == 20, f"dimanche à moitié : série = {R['serie']}")
-        verifie(R["serieux"] == "5/6 soirs" and R["tendance"] == "baisse", f"dimanche à moitié : bilan sérieux = {R['serieux']} {R['tendance']}")
+        verifie(R["serieux"] == "5/6 jours" and R["tendance"] == "baisse", f"dimanche à moitié : bilan sérieux = {R['serieux']} {R['tendance']}")
 
         # Son tout premier jour (rien avant) : pas de jour raté inventé, Coco pas triste
         P = etat(carnet([]), JOURS[0])

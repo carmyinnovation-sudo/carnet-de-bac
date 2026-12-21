@@ -67,6 +67,9 @@ python3 test/lecons_test.py          # mini-leçons : avant le quiz, exercices n
 python3 test/format_juger_test.py    # « juge chaque réponse » seulement après deux bonnes réponses d’affilée
 python3 test/simplifier_test.py      # énoncés simplifiés (identifiants gardés), pas à pas après une erreur
 python3 test/deux_seances_test.py    # deux séances par jour : matières, séance 1 arrêtée à 6 sprints, journée validée
+python3 test/calendrier_bts_test.py  # semaine de DS, épreuves de mai, après le BTS ; jours d’avant le 21 déc. à l’ancien rythme
+python3 test/lecon_reprise_test.py   # leçon arrêtée en route : reprise à son étape, note gardée d’un jour à l’autre
+python3 test/vocabulaire_bts_test.py # tout ce qu’elle peut lire : plus de « soir » ni de règle périmée
 ```
 
 Les deux carnets :
@@ -147,6 +150,9 @@ Trois modules du moteur, chargés par les profils qui les listent dans `ajouts` 
   ou, après le pas à pas, juste avec d’autres chiffres (2, la `variante` de l’exercice) ; raté deux fois (0), la leçon
   est « à revoir » : elle repasse le jour suivant avant le quiz, les cartes ou la mission de son chapitre, jusqu’à ce
   que ses calculs soient justes. Revenir en arrière ne change pas la note. Réviser montre : comprise, à revoir…
+  Une leçon arrêtée en route (fin du sprint, appli fermée) garde son étape (`reprise` { k, d } du même suivi, écrite à
+  chaque écran : lire compte comme du travail pour Coco) et reprend là la fois suivante, sa passe d’exercices continuée ;
+  le bandeau de fin de sprint le dit (région `fin-sprint-mission`) ; elle s’annonce en étapes, plus en minutes.
 - `src/saisie.js` : le bouton +/− à côté d’une case de nombre (le clavier numérique de l’iPhone n’a pas de « − ») ;
   utilisé par les leçons et par les cases des missions de calcul du BTS.
 - `src/miseajour.js` : un onglet resté ouvert se recharge quand une nouvelle version est publiée, au retour sur
@@ -192,8 +198,17 @@ entre chaque sprint, soit 12 sprints (96 min) par jour.
   rappelle les deux séances (`mieux-qu-hier`).
 - Un jour compte quand ses 12 sprints sont faits, mission finie ou non (`jour-valide-mission`) ; une seule séance : jour raté.
 - Le quiz d’adaptation ne règle plus la durée (ses réponses restent affichées dans Plus).
+- Calendrier (choix de Will du 21 déc. 2026) : les 7 jours avant un DS (et son jour), sa matière prend toute sa séance
+  (« CEJM puis CEJM » ; le week-end, la séance 2) ; pas de séance un jour d’épreuve du BTS ni après le BTS (`soir-prevu`,
+  carte `seance-carte`) ; une matière dont l’épreuve est passée laisse sa place à la SFD (du 14 au 19 mai, il ne reste qu’elle).
+- Le passé garde son rythme : avant le 21 déc. 2026 (`DEBUT_DEUX_SEANCES`), ses soirs de travail (lundi → vendredi), la
+  durée de l’époque (palier daté dans `RYTHME_COURT`) et la règle « séance et mission » ; planning, sérieux, Coco et « mieux
+  qu’hier » ne recomptent pas ses anciens week-ends. « Mieux qu’hier » dit juste la veille (« rien », « pas de séance (21 min
+  de révisions) », « 6 sprints sur 12 »).
+- Vocabulaire : le carnet parle de journées (onglet « Aujourd’hui », Coco, Progrès, Plus, bilan), par `profils/bts/textes.json`.
 
-Par défaut, ces régions gardent le texte du carnet de bac, identique octet pour octet. Test : `test/deux_seances_test.py`.
+Par défaut, ces régions gardent le texte du carnet de bac, identique octet pour octet. Tests : `test/deux_seances_test.py`,
+`test/calendrier_bts_test.py`, `test/vocabulaire_bts_test.py`.
 
 ## Séance équilibrée entre les matières (profil BTS)
 

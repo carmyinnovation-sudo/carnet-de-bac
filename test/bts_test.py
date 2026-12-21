@@ -115,15 +115,18 @@ try:
         t = pg.inner_text("body")
         assert "Louise" in t and "avant ta première épreuve" in t and "mardi 11 mai 2027" in t and "exceptionnelle" in t, t[:900]
         assert "Ma route vers le BTS" in t and all(m in t for m in ["SFD", "CEJM", "CGE", "Anglais"]), t[:2500]
-        assert "Mission du soir · Calculs · " in t and "Imposée" in t and "Elle passe en premier dans tes sprints de la SFD, un sprint par jour" in t.replace("\u00a0", " "), t[:2500]
+        assert "Ta mission · Calculs · " in t and "Imposée" in t and "Elle passe en premier dans tes sprints de la SFD, un sprint par jour" in t.replace("\u00a0", " "), t[:2500]
         assert "de retard" not in t, "plus de compteur de retard : la mission avance d’un sprint par soir"
         # un seul gros bouton en haut, pas la liste des étapes ; rythme réglé par Thomas : 2 séances de 6 sprints de 8 min
         assert pg.locator(".seance-simple").count() == 1 and pg.locator("ol.plan").count() == 0, "la liste des étapes ne doit plus s’afficher"
-        assert "Séance 1 sur 2" in t and "SFD puis anglais · 48 min de travail" in t.replace("\u00a0", " "), t[:1500]
+        # un DS de SFD dans 2 jours (son questionnaire) : la SFD prend toute sa séance (choix de Will du 21 déc. 2026 ; le week-end, la séance 2)
+        WEEKEND = AUJ.weekday() >= 5
+        assert "Séance 1 sur 2" in t and ("SFD puis CEJM · 48 min de travail" if WEEKEND else "SFD · 48 min de travail") in t.replace("\u00a0", " "), t[:1500]
         assert pg.evaluate("window.__carnet.planSeance().blocs.length") == 12
         roles = pg.evaluate("window.__carnet.planSeance().blocs.map((b) => [b.role, b.mat])")
         assert roles[0][0] == "mission" and sum(1 for r in roles if r[0] == "mission") == 1, ("la mission : un seul sprint", roles)
-        assert [m for _, m in roles] == ["sfd"] * 3 + ["anglais"] * 3 + ["cejm"] * 3 + ["cge"] * 3, ("les matières des deux séances sont fixées par Thomas", roles)
+        attendu = ["sfd"] * 3 + ["cejm"] * 3 + ["sfd"] * 6 if WEEKEND else ["sfd"] * 6 + ["cejm"] * 3 + ["cge"] * 3
+        assert [m for _, m in roles] == attendu, ("les matières des deux séances, la SFD sur toute sa séance avant son DS", roles)
         assert "TikTok" not in t and " bac" not in t.replace("BTS blanc", ""), [l for l in t.split("\n") if "TikTok" in l or " bac" in l]
         controle(pg, "accueil après le questionnaire")
         pg.screenshot(path=str(ROOT / "test" / "bts-ce-soir.png"), full_page=True)

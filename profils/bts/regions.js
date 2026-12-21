@@ -49,16 +49,17 @@ function difficulteMatiere(mat) {
   const moy = ns.reduce((s, n) => s + (Number(n.valeur) / (Number(n.sur) || 20)) * 20, 0) / ns.length;
   return clamp(1 + (10 - moy) / 10, 0.6, 1.9);
 }
-// Un DS dans les 7 jours (elle travaille 3 soirs par semaine) : sa matière passe en premier,
-// pour la mission comme pour le reste de la séance. Le plus proche l’emporte.
+// Un DS dans les 7 jours (son jour compris) : sa matière passe en premier, pour la mission, le chapitre du soir,
+// et elle prend toute sa séance (région « rythme »). Le plus proche l’emporte ; un DS sans matière reconnue ne change rien.
 const MOTS_MATIERE = { sfd: /\bsfd\b|bloc\s*4|soutenir le fonctionnement/i, cejm: /\bcejm\b|[ée]conomi|juridique|droit|management/i, cge: /\bcge\b|culture g[ée]n[ée]rale/i, anglais: /anglais|english|\blv\b/i };
 const matiereEcheance = (e) => (e.mat && MATIERES[e.mat] ? e.mat : Object.keys(MOTS_MATIERE).find((m) => MOTS_MATIERE[m].test(e.titre || "")) || null);
-function matiereDSProche() {
-  const auj = todayKey(), lim = addDays(auj, 7);
-  const proches = (S.config.echeances || []).filter((e) => e && /^\d{4}-\d{2}-\d{2}$/.test(e.date || "") && e.date >= auj && e.date <= lim)
+function matiereDSLe(d) {
+  const lim = addDays(d, 7);
+  const proches = (S.config.echeances || []).filter((e) => e && /^\d{4}-\d{2}-\d{2}$/.test(e.date || "") && e.date >= d && e.date <= lim)
     .map((e) => ({ date: e.date, mat: matiereEcheance(e) })).filter((e) => e.mat && epreuveActive(e.mat)).sort((a, b) => a.date.localeCompare(b.date));
   return proches.length ? proches[0].mat : null;
 }
+function matiereDSProche() { return matiereDSLe(todayKey()); }
 const dsProche = (mat) => matiereDSProche() === mat;
 function poidsMatiere(mat) {
   return (POIDS_BASE[mat] ?? 0.3) * difficulteMatiere(mat) * (dsProche(mat) ? 3 : 1);
@@ -69,16 +70,40 @@ function poidsMatiere(mat) {
 // 20 déc. 2026 : 6 de ses 10 « pas compris » étaient dans ce format, imposé dès la première bonne réponse.
 const QUIZ_A_JUGER = 2;
 //== rythme
-// Rythme réglé par Thomas (20 déc. 2026), le même tous les jours, fêtes comprises : deux séances de 6 sprints de 8 min
-// (3 par matière), 3 min de pause entre chaque sprint ; un jour compte quand ses 12 sprints sont faits (les deux séances).
+// Rythme réglé par Thomas (20 déc. 2026), à partir du lundi 21 décembre : deux séances par jour, week-ends et fêtes compris,
+// de 6 sprints de 8 min (3 par matière), 3 min de pause entre chaque sprint ; un jour compte quand ses 12 sprints sont faits.
 // La séance 2 se lance quand elle veut. Le quiz d'adaptation ne règle plus la durée (src/adaptation.js : gardé pour ses réponses).
-const RYTHME_COURT = { depuis: "2026-12-01", bloc: 8, pause: 3, travail: 96 };
+// Les jours d'avant gardent leur rythme (le palier daté ne touche pas au passé : planning, série, sérieux, Coco) :
+// la durée choisie au premier lancement puis au quiz d'adaptation, ses soirs de travail (région « soir-prevu »), la mission du soir.
+const DEBUT_DEUX_SEANCES = "2026-12-21";
+const RYTHME_COURT = { depuis: "2026-12-01", bloc: 8, pause: 3,
+  get travail() { return clamp(Number((S.config.adaptation || {}).minutes) || Number(S.config.travail) || 45, 10, 90); },
+  paliers: [{ depuis: DEBUT_DEUX_SEANCES, travail: 96 }] };
 const SPRINTS_PAR_MATIERE = 3, SPRINTS_PAR_SEANCE = 2 * SPRINTS_PAR_MATIERE;
-// Les matières de chaque séance : en semaine, SFD puis anglais, et CEJM puis culture générale ; le week-end, SFD puis CEJM aux deux
-const SEANCES_DU_JOUR = (d) => ([0, 6].includes(parseKey(d || todayKey()).getDay()) ? [["sfd", "cejm"], ["sfd", "cejm"]] : [["sfd", "anglais"], ["cejm", "cge"]]);
+const estWeekEnd = (d) => [0, 6].includes(parseKey(d).getDay());
+// Une semaine ordinaire : en semaine, SFD puis anglais, et CEJM puis culture générale ; le week-end, SFD puis CEJM aux deux
+const SEANCES_BASE = (d) => (estWeekEnd(d) ? [["sfd", "cejm"], ["sfd", "cejm"]] : [["sfd", "anglais"], ["cejm", "cge"]]);
+// Les épreuves du BTS (choix de Will du 21 déc. 2026) : pas de séance un jour d'épreuve (11, 12, 13, 20 et 21 mai), ni après la
+// dernière ; une matière dont l'épreuve est passée sort des séances et la SFD prend sa place (du 14 au 19 mai, il ne reste qu'elle).
+const epreuveDe = (mat) => EPREUVES_DATEES.find((e) => e.mat === mat) || null;
+const epreuvePassee = (mat, d) => { const e = epreuveDe(mat); return !!e && d > e.fin; };
+const epreuveDuJour = (d) => EPREUVES_DATEES.find((e) => MATIERES[e.mat] && d >= e.date && d <= e.fin) || null;
+const finDuBTS = () => EPREUVES_DATEES.filter((e) => MATIERES[e.mat]).reduce((f, e) => (e.fin > f ? e.fin : f), "");
+const apresBTS = (d) => !!finDuBTS() && d > finDuBTS();
+// Les matières des deux séances du jour d. Les 7 jours avant un DS (et son jour), sa matière prend toute sa séance :
+// « CEJM puis CEJM » au lieu de « CEJM puis culture générale » ; le week-end, la séance 2 (choix de Will du 21 déc. 2026).
+function SEANCES_DU_JOUR(d) {
+  d = d || todayKey();
+  const s = SEANCES_BASE(d).map((x) => x.map((m) => (epreuvePassee(m, d) && !epreuvePassee("sfd", d) ? "sfd" : m)));
+  const X = matiereDSLe(d);
+  if (X && !epreuvePassee(X, d) && !apresBTS(d)) { const i = s.findIndex((x) => x.includes(X)); s[estWeekEnd(d) || i < 0 ? 1 : i] = [X, X]; }
+  return s;
+}
 const NOM_SEANCE = { sfd: "la SFD", cejm: "la CEJM", anglais: "l’anglais", cge: "la culture générale" };
 const COURT_SEANCE = { sfd: "SFD", cejm: "CEJM", anglais: "anglais", cge: "culture générale" };
-const matieresSeance = (d, n) => SEANCES_DU_JOUR(d)[n - 1].map((m) => COURT_SEANCE[m]).join(" puis ");
+// « SFD puis anglais » ; une séance d'une seule matière (semaine de DS, fin des épreuves) : « CEJM »
+const libelleSeance = (mats) => [...new Set(mats)].map((m) => COURT_SEANCE[m]).join(" puis ");
+const matieresSeance = (d, n) => libelleSeance(SEANCES_DU_JOUR(d)[n - 1]);
 // le numéro de la séance qui vient (1 ou 2), d'après les sprints déjà faits aujourd'hui
 const seanceSuivante = (faits) => (faits < SPRINTS_PAR_SEANCE ? 1 : 2);
 //== plan
@@ -122,9 +147,11 @@ function dernierTypeMatiere(m) {
   }
   return type;
 }
+// Les matières encore à réviser le jour d : celles dont l'épreuve n'est pas passée (toutes, une fois le BTS fini)
+const activesLe = (mats, d) => { const r = mats.filter((m) => !epreuvePassee(m, d)); return r.length ? r : mats; };
 // Le chapitre du soir dans Réviser : celui de la matière la plus en retard sur sa part (ou du DS proche)
 function chapitreEquilibre(classes) {
-  const actives = [...new Set(classes.map((c) => c.mat))];
+  const actives = activesLe([...new Set(classes.map((c) => c.mat))], todayKey());
   const ds = matiereDSProche();
   const m = ds && actives.includes(ds) ? ds : matiereEnRetard(actives, minutesParMatiere7j(), null);
   return classes.find((c) => c.mat === m) || null;
@@ -155,7 +182,7 @@ function planSeance(nb, opts) {
   const blocs = [];
   if (opts.bonus) {
     if (bm) blocs.push(bm);
-    else { const m = matiereEnRetard(actives, minutesParMatiere7j(), null); const b = m ? sprintDe(m, 0) : null; if (b) blocs.push(b); }
+    else { const m = matiereEnRetard(activesLe(actives, auj), minutesParMatiere7j(), null); const b = m ? sprintDe(m, 0) : null; if (b) blocs.push(b); }
   } else {
     let missionPlacee = !bm;
     SEANCES_DU_JOUR(auj).forEach((mats, iS) => mats.forEach((m) => {
@@ -502,8 +529,11 @@ const domaineDe = (chapId) => {
 };
 const nomDomaine = (d) => (MATIERES[d] ? MATIERES[d].nom : d);
 //== soir-prevu
-// Rythme réglé par Thomas : tous les jours sont des jours de travail (week-ends et fêtes compris), sans jour de repos.
-const soirPrevu = (d) => true;
+// Avant le 21 déc. 2026 : ses soirs de travail choisis au premier lancement (0 = dimanche), les autres en repos.
+// Depuis (rythme réglé par Thomas) : tous les jours, week-ends et fêtes compris, sauf un jour d'épreuve du BTS et après le BTS.
+const soirPrevu = (d) => (d < DEBUT_DEUX_SEANCES
+  ? (Array.isArray(S.config.joursTravail) && S.config.joursTravail.length ? S.config.joursTravail : [2, 3, 4]).includes(parseKey(d).getDay())
+  : !epreuveDuJour(d) && !apresBTS(d));
 //== recre-retirees
 // La récré du carnet de BTS : celle du moteur, sans les 5 anecdotes propres au carnet de bac
 // (le bac deux fois, la philosophie, Socrate, le patrimoine). Les 79 autres restent dans le même ordre.
@@ -512,7 +542,14 @@ for (const morceau of ["avec le laurier", "créé par Napoléon en 1808", "amour
   if (i >= 0) RECRE.splice(i, 1);
 }
 //== seance-carte
-  // carnet de BTS : deux séances par jour, un seul gros bouton ; la séance guide une étape à la fois
+  // carnet de BTS : deux séances par jour, un seul gros bouton ; la séance guide une étape à la fois.
+  // Un jour d'épreuve du BTS, et après le BTS : pas de séance demandée (choix de Will du 21 déc. 2026)
+  if (!soirPrevu(auj) && auj >= DEBUT_DEUX_SEANCES) {
+    const ep = epreuveDuJour(auj);
+    return h("section", { class: "carte seance-simple", "aria-labelledby": "titre-plan" },
+      h("div", { class: "carte-titre" }, h("h2", { id: "titre-plan" }, ep ? "Jour d’épreuve : pas de séance aujourd’hui" : "BTS passé : plus de séance à faire")),
+      h("p", { class: "sous" }, ep ? "Garde tes forces pour ton épreuve. Bon courage !" : "Tes cartes restent dans Réviser, si tu veux les revoir."));
+  }
   const n = seanceSuivante(faits), enRoute = faits % SPRINTS_PAR_SEANCE > 0;
   const resteSeance = reste.slice(0, Math.max(1, SPRINTS_PAR_SEANCE - (faits % SPRINTS_PAR_SEANCE)));
   return h("section", { class: "carte seance-simple", "aria-labelledby": "titre-plan" },
@@ -528,7 +565,7 @@ for (const morceau of ["avec le laurier", "créé par Napoléon en 1808", "amour
   // carnet de BTS : profil et séance en lecture seule ; c’est Thomas qui règle
   out.push(h("section", { class: "carte", "aria-labelledby": "t-profil" }, h("h2", { id: "t-profil", class: "h2" }, "Profil et objectif"),
     ligne("Prénom", c.prenom || "Pas renseigné"),
-    ligne("Séance du soir", `${libelleBlocs(nbBlocsDuJour())} · ${fmtMin(dureeSeance(nbBlocsDuJour()))} avec les pauses`),
+    ligne("Tes séances", `2 par jour, de ${libelleBlocs(SPRINTS_PAR_SEANCE)} · ${fmtMin(2 * dureeSeance(SPRINTS_PAR_SEANCE))} avec les pauses`),
     ligne("Moyenne visée au BTS", c.cible ? fmtNote(c.cible) : "—"))); // remplace aussi les 2 anciennes lignes de textes.json
 //== expliquer-plus
   // carnet de BTS : après un « pas compris », la mini-leçon de la notion, sur place (src/lecons.js)
@@ -546,8 +583,11 @@ for (const morceau of ["avec le laurier", "créé par Napoléon en 1808", "amour
   const choisi = chapitreEquilibre(classes) || classes[0];
   if (Store.depuis == null) return choisi; // ses données pas encore chargées : ce choix ne vaut pas pour toute la journée
 //== fin-sprint-mission
-      // carnet de BTS : la mission ne prend qu'un sprint par jour ; la suite le lendemain
-      h("b", null, `${dureeBloc()} minutes : ${MOT} terminé.`), " ", enMission ? (dernier ? `Ta mission est gardée telle quelle : tu la reprendras demain.` : "Ta mission est gardée telle quelle : tu la reprendras demain. Pause, puis la suite.") : dernier ? "Termine ce que tu fais, puis c’est fini pour cette séance." : "Termine ce que tu fais, puis pause.",
+      // carnet de BTS : la mission ne prend qu'un sprint par jour ; la suite le lendemain. Une leçon en cours (avant la mission,
+      // les cartes ou le quiz, ou ouverte après un « pas compris ») est gardée à son étape (src/lecons.js) : elle reprendra là.
+      h("b", null, `${dureeBloc()} minutes : ${MOT} terminé.`), " ", f.corps.querySelector(".lecon")
+        ? `Ta leçon est gardée à l’étape où tu en es : elle reprendra là la prochaine fois${enMission ? ", avant ta mission" : ""}. Finis-la si tu veux, sinon ${dernier ? "c’est fini pour cette séance." : "pause, puis la suite."}`
+        : enMission ? (dernier ? `Ta mission est gardée telle quelle : tu la reprendras demain.` : "Ta mission est gardée telle quelle : tu la reprendras demain. Pause, puis la suite.") : dernier ? "Termine ce que tu fais, puis c’est fini pour cette séance." : "Termine ce que tu fais, puis pause.",
 //== mission-semaine
     null); // carnet de BTS : pas la bande « une mission par soir » : une mission prend plusieurs soirs, elle se tromperait
 //== programme-suivi
@@ -564,8 +604,9 @@ for (const morceau of ["avec le laurier", "créé par Napoléon en 1808", "amour
 //== mission-puces-etapes
         h("div", { class: "puces" }, h("span", { class: "puce bac" }, "Mission imposée")),
 //== jour-valide-mission
-  // carnet de BTS : la journée compte quand ses deux séances sont faites ; la mission (un sprint par jour) peut durer plusieurs jours
-  return true;
+  // carnet de BTS : depuis le 21 déc. 2026, la journée compte quand ses deux séances sont faites ; la mission (un sprint par
+  // jour) peut durer plusieurs jours. Les jours d'avant gardent leur règle : la séance et la mission du soir.
+  return d >= DEBUT_DEUX_SEANCES || d < debutProgramme() || d >= finProgramme() || estDimanche(d) || !!missionFaiteLe(d);
 //== seance-tranche
     // carnet de BTS : deux séances par jour ; une séance s'arrête au bout de ses 6 sprints, la suivante reprend au 7e
     const debutT = Math.min(faits, plan.blocs.length - 1), finT = faits < SPRINTS_PAR_SEANCE ? SPRINTS_PAR_SEANCE : plan.blocs.length;
@@ -603,7 +644,9 @@ for (const morceau of ["avec le laurier", "créé par Napoléon en 1808", "amour
       h("button", { class: "btn grand", type: "button", onclick: () => lancerSoiree({ bonus: true }) }, icone("lecture"), "Un sprint bonus, si tu veux"));
   }
 //== mieux-qu-hier
-  // carnet de BTS : la journée compte avec ses deux séances ; « mieux qu'hier » le rappelle, sans proposer de faire moins
-  if (!fh) return fa ? `${Hier} : rien. Aujourd’hui : déjà ${pluriel(fa, mot)}. Termine tes deux séances : ta journée comptera.` : `${Hier} : rien. Aujourd’hui, tes deux séances, et ta journée compte.`;
+  // carnet de BTS : la journée compte avec ses deux séances ; « mieux qu'hier » le rappelle, sans proposer de faire moins.
+  // Le jour d'avant est dit juste : « rien » seulement s'il n'a rien travaillé du tout, ses sprints comptés sur ceux de ce jour-là.
+  const avant = fh ? `${pluriel(fh, mot)} sur ${blocsRequisLe(hier)}` : minutesDuJour(hier) ? `pas de séance (${fmtMin(minutesDuJour(hier))} de révisions)` : "rien";
+  if (!fh) return fa ? `${Hier} : ${avant}. Aujourd’hui : déjà ${pluriel(fa, mot)}. Termine tes deux séances : ta journée comptera.` : `${Hier} : ${avant}. Aujourd’hui, tes deux séances, et ta journée compte.`;
   if (!memeRythme) return fa ? `Aujourd’hui : déjà ${pluriel(fa, mot)}. Continue.` : "Aujourd’hui, commence par la séance 1 : c’est le plus dur.";
-  return fa > fh ? `${Hier} : ${pluriel(fh, mot)} sur ${nb}. Aujourd’hui : déjà ${fa}. Termine tes deux séances : ta journée comptera.` : `${Hier} : ${pluriel(fh, mot)} sur ${nb}. Aujourd’hui, tes deux séances, et ta journée compte.`;
+  return fa > fh ? `${Hier} : ${avant}. Aujourd’hui : déjà ${fa}. Termine tes deux séances : ta journée comptera.` : `${Hier} : ${avant}. Aujourd’hui, tes deux séances, et ta journée compte.`;

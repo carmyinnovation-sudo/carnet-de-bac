@@ -79,7 +79,7 @@ try:
         # Plus : elle voit son rythme, mais ne peut rien régler (pas de bouton, de case ni de choix)
         pg.evaluate("location.hash = '#plus'"); pg.wait_for_timeout(700)
         t = pg.inner_text("main") if pg.locator("main").count() else pg.inner_text("body")
-        assert "Réglé par Thomas pour toi" in t and "2 séances de 6 sprints de 8 min" in t.replace("\u00a0", " ") and "Elle avait choisi 15 min par soir" in t.replace("\u00a0", " "), t[:1500]
+        assert "Réglé par Thomas pour toi" in t and "2 séances de 6 sprints de 8 min" in t.replace("\u00a0", " ") and "Tu avais choisi 15 min par jour ; ton rythme est maintenant réglé par Thomas." in t.replace("\u00a0", " "), t[:1500]
         reglages = pg.evaluate("""() => [...document.querySelectorAll('section[aria-labelledby=t-profil], section[aria-labelledby=t-bts]')]
           .map((s) => s.querySelectorAll('button, input, select, textarea, [aria-pressed]').length)""")
         assert reglages == [0, 0], ("des réglages restent modifiables", reglages)

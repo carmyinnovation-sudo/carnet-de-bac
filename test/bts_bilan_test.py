@@ -58,7 +58,7 @@ try:
         b = pg.evaluate("""() => window.__carnet.bilanSemaine().lignes.map((l) => [l.cle, l.nom, l.t.etat, l.val])""")
         print(b)
         etats = {cle: etat for cle, _, etat, _ in b}
-        assert [x[1] for x in b] == ["SFD", "CEJM", "CGE", "Anglais", "Méthode", "Sérieux · soirs", "Sérieux · concentration"], b
+        assert [x[1] for x in b] == ["SFD", "CEJM", "CGE", "Anglais", "Méthode", "Sérieux · jours", "Sérieux · concentration"], b
         assert etats["sfd"] == "monte" and etats["anglais"] == "baisse" and etats["cejm"] == "stable" and etats["cge"] == "nouveau" and etats["methode"] == "monte", etats
         carte = pg.locator(".carte.bilan")
         assert carte.count() == 1, "le bilan n’est pas affiché en haut de Progrès"

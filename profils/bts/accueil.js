@@ -173,9 +173,11 @@ function carteReglagesBTS() {
   return h("section", { class: "carte", "aria-labelledby": "t-bts" }, h("h2", { id: "t-bts", class: "h2" }, "Mon BTS et mon rythme"),
     h("p", { class: "sous" }, "Réglé par Thomas pour toi. Pour changer quelque chose, demande-lui."),
     info("Tous les jours, week-end et fêtes compris", `2 séances de ${SPRINTS_PAR_SEANCE} sprints de ${RYTHME_COURT.bloc} min (${fmtMin(SPRINTS_PAR_SEANCE * RYTHME_COURT.bloc)} de travail chacune), ${RYTHME_COURT.pause} min de pause entre chaque sprint`),
-    info("Du lundi au vendredi", `Séance 1 : ${matieresSeance("2026-12-21", 1)} · Séance 2 : ${matieresSeance("2026-12-21", 2)}`),
-    info("Le week-end", `${majuscule(matieresSeance("2026-12-26", 1))}, aux deux séances`),
+    info("Du lundi au vendredi", `Séance 1 : ${libelleSeance(SEANCES_BASE("2026-12-21")[0])} · Séance 2 : ${libelleSeance(SEANCES_BASE("2026-12-21")[1])}`),
+    info("Le week-end", `${majuscule(libelleSeance(SEANCES_BASE("2026-12-26")[0]))}, aux deux séances`),
     info("Pour que la journée compte", "Les deux séances. La séance 2 se lance quand tu veux."),
+    info("Les 7 jours avant un DS", "Sa matière prend toute sa séance (le week-end, la séance 2) ; tout redevient normal après le DS."),
+    info("Pendant le BTS", `Pas de séance les jours d’épreuve. Une matière passée laisse sa place à la SFD. Plus rien d’obligatoire après le ${fmtDateCourte(finDuBTS())}.`),
     c.adaptation && c.adaptation.minutes ? resumeAdaptation() : null,
     h("p", { class: "champ", style: "margin-top:14px" }, h("b", null, "Mes épreuves écrites de mai 2027")),
     h("div", null, Object.values(MATIERES).filter((m) => c.epreuves[m.id] !== false).map((m) => h("div", { class: "case" },
@@ -216,4 +218,4 @@ async function initIA() {
 
 // Accès réservé aux tests automatisés (navigateur piloté) : rien n’est exposé sur un vrai téléphone
 if (navigator.webdriver) window.__bts = { DOCS, DOCUMENTS, CHAPITRES, MISSIONS, poidsMatiere, classementChapitres, besoinAccueil, bilanDS, series, planSeance,
-  typeMission, matiereDSProche, missionDuJour, choisirContenu };
+  typeMission, matiereDSProche, missionDuJour, choisirContenu, soirPrevu, soirPrevuAvant, SEANCES_DU_JOUR, matiereDSLe, epreuveDuJour, apresBTS };

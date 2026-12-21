@@ -37,10 +37,17 @@ const leconARevoir = (id) => (suiviLecon(id) || {}).comprise === false;
 const leconAPasser = (l) => !leconVue(l.id) || (leconARevoir(l.id) && String(suiviLecon(l.id).last || "") < todayKey());
 // « calcul » si la leçon fait calculer, sinon « exercice » (leçons de méthode : des choix)
 const motExercice = (L) => (L.ecrans.some((e) => e.question && !e.choix) ? "calcul" : "exercice");
-const phraseAvantLecon = (L, avant, sujet) => leconVue(L.id) && leconARevoir(L.id)
+// ses étapes (les écrans, puis « à retenir ») ; une leçon arrêtée en route (fin d'un sprint, appli fermée) garde son étape :
+// progres « lecon.<id> ».reprise = { k, d }, k = l'étape la plus loin atteinte (0 = la première), effacée à la fin de la leçon
+const etapesLecon = (L) => L.ecrans.length + 1;
+const etapeReprise = (L) => { const r = (suiviLecon(L.id) || {}).reprise; return r && r.k > 0 && r.k < etapesLecon(L) ? r.k : 0; };
+const phraseAvantLecon = (L, avant, sujet) => etapeReprise(L)
+  ? `${avant} : on reprend la leçon « ${L.court} » là où tu t’étais arrêtée, à l’étape ${etapeReprise(L) + 1} sur ${etapesLecon(L)}.`
+  : leconVue(L.id) && leconARevoir(L.id)
   ? `${avant} : on reprend la leçon « ${L.court} ». La dernière fois, un ${motExercice(L)} t’a posé problème : refais-le pour vérifier que c’est acquis.`
-  : `${avant} : la leçon, en ${L.duree} minutes. Elle explique ce que ${sujet}.`;
-const etatLecon = (id) => leconComprise(id) ? "comprise" : leconARevoir(id) ? "à revoir" : leconVue(id) ? "déjà vue" : "pas encore vue";
+  : `${avant} : la leçon, en ${etapesLecon(L)} étapes. Elle explique ce que ${sujet}.`;
+const etatLecon = (id) => leconComprise(id) ? "comprise" : leconARevoir(id) ? "à revoir" : leconVue(id) ? "déjà vue"
+  : etapeReprise(LECON[id]) ? `commencée (étape ${etapeReprise(LECON[id]) + 1} sur ${etapesLecon(LECON[id])})` : "pas encore vue";
 function noterLeconVue(id) {
   if (leconVue(id)) return;
   majConfig({ lecons: Object.assign({}, S.config.lecons || {}, { [id]: todayKey() }) });
@@ -122,10 +129,20 @@ function exerciceLecon(E, suivant, noter) {
 // la leçon, écran par écran, dans une zone ; opts : { fin, libelleFin, avant }
 function montrerLecon(zone, L, opts) {
   const ecrans = [...L.ecrans, { titre: "À retenir", retenir: L.retenir }];
-  let k = 0;
+  // une leçon arrêtée en route reprend à son étape ; ses exercices déjà faits gardent leur note (la passe continue)
+  const kReprise = etapeReprise(L);
+  let k = kReprise, plusLoin = kReprise, premier = true;
   // la note de cette leçon-ci : la première réponse à chaque exercice compte (revenir en arrière ne la change pas)
   const exos = L.ecrans.map((e, i) => (e.question ? i : -1)).filter((i) => i >= 0);
-  let passe = null;
+  const derniere = ((suiviLecon(L.id) || {}).passes || []).slice(-1)[0];
+  let passe = kReprise && derniere && String(derniere.r).includes("-") ? derniere : null;
+  // le suivi s'écrit sans perdre ses autres champs (passes, note, étape en cours) ; lire une étape compte comme du travail
+  const ecrireSuivi = (champs) => {
+    const prec = Object.assign({}, suiviLecon(L.id) || {});
+    delete prec.id;
+    return Store.ecrire("progres", "lecon." + L.id, Object.assign(prec, { lecon: true, chap: L.chap, last: todayKey() }, champs));
+  };
+  const garderEtape = () => { if (k > plusLoin) { plusLoin = k; ecrireSuivi({ reprise: { k, d: todayKey() } }); } };
   const noter = (i) => (code) => {
     const r = (passe ? passe.r : exos.map(() => "-").join("")).split(""), j = exos.indexOf(i);
     if (j < 0 || r[j] !== "-") return;
@@ -134,8 +151,7 @@ function montrerLecon(zone, L, opts) {
     const passes = passe ? (prec.passes || []).slice(0, -1).concat([nouvelle]) : (prec.passes || []).slice(-4).concat([nouvelle]);
     passe = nouvelle;
     const complete = !nouvelle.r.includes("-");
-    Store.ecrire("progres", "lecon." + L.id, { lecon: true, chap: L.chap, last: todayKey(), passes,
-      comprise: complete ? !nouvelle.r.includes("0") : (prec.comprise ?? null) });
+    ecrireSuivi({ passes, comprise: complete ? !nouvelle.r.includes("0") : (prec.comprise ?? null) });
   };
   const bilanLecon = () => {
     if (!passe || passe.r.includes("-")) return null;
@@ -146,11 +162,13 @@ function montrerLecon(zone, L, opts) {
   const rendre = () => {
     const E = ecrans[k], dernier = k === ecrans.length - 1;
     const suivant = h("button", { class: "btn grand primaire", type: "button", onclick: () => {
-      if (dernier) { noterLeconVue(L.id); opts.fin(); return; }
-      k++; rendre(); if (zone.scrollIntoView) zone.scrollIntoView({ block: "start" });
+      if (dernier) { if (plusLoin) ecrireSuivi({ reprise: null }); noterLeconVue(L.id); opts.fin(); return; }
+      k++; garderEtape(); rendre(); if (zone.scrollIntoView) zone.scrollIntoView({ block: "start" });
     } }, dernier ? (opts.libelleFin || "Terminer") : "Suivant");
+    const entete = premier ? opts.avant || (kReprise ? `On reprend la leçon là où tu t’étais arrêtée, à l’étape ${kReprise + 1} sur ${ecrans.length}. « Revenir » remonte aux étapes d’avant.` : null) : null;
+    premier = false;
     vider(zone).append(h("div", { class: "lecon" },
-      opts.avant && k === 0 ? bandeau("info", opts.avant) : null,
+      entete ? bandeau("info", entete) : null,
       h("p", { class: "petit" }, `${L.titre} · `, h("span", { style: "white-space:nowrap" }, `étape ${k + 1} sur ${ecrans.length}`)),
       h("h3", null, E.titre),
       ...(E.texte || []).map((t) => h("p", null, t)),
@@ -216,7 +234,7 @@ function boutonLeconSurPlace(L) {
     montrerLecon(zl, L, { libelleFin: "J’ai fini la leçon", fin: () => vider(z).append(h("p", null, h("b", null, "Leçon revue : "), L.court, ". Tu peux la retrouver dans Réviser.")) });
   };
   z.append(h("p", null, h("b", null, "Une leçon explique cette notion pas à pas")),
-    h("button", { class: "btn primaire", type: "button", onclick: ouvrir }, `Voir la leçon « ${L.court} » (${L.duree} min)`));
+    h("button", { class: "btn primaire", type: "button", onclick: ouvrir }, `Voir la leçon « ${L.court} » (${etapesLecon(L)} étapes)`));
   return z;
 }
 
@@ -228,7 +246,7 @@ function carteLecons() {
     h("div", { class: "carte-titre" }, h("h2", { id: "t-lecons" }, "Comprendre d’abord")),
     h("p", { class: "sous" }, "Des leçons courtes, avec un exemple et un exercice à faire toi-même. Commence par là si un quiz te bloque."),
     h("div", { class: "pile" }, lecons.map((l) => h("button", { class: "btn", type: "button", onclick: () => ouvrirActivite("lecon", { lecon: l.id, chap: l.chap }) },
-      h("span", null, h("b", null, l.court), h("span", { class: "petit", style: "display:block" }, `${MATIERES[CHAP[l.chap].mat].nom} · ${l.duree} min · ${etatLecon(l.id)}`)), icone("fleche")))),
+      h("span", null, h("b", null, l.court), h("span", { class: "petit", style: "display:block" }, `${MATIERES[CHAP[l.chap].mat].nom} · ${etapesLecon(l)} étapes · ${etatLecon(l.id)}`)), icone("fleche")))),
     h("button", { class: "btn grand primaire", type: "button", onclick: ouvrirFiche }, "Ma fiche à retenir"));
 }
 function ouvrirFiche() {

@@ -1,0 +1,161 @@
+"""Le carnet de BTS parle de journées, pas de soirées (rythme réglé par Thomas : deux séances par jour depuis le 21 déc. 2026 ;
+elle travaille le matin). Balayage de tout ce qu'elle peut lire : les quatre onglets, le détail du sérieux et d'un jour du planning,
+la récré, une journée entière (séance 1, pauses, fin de séance 1, séance 2, bilan, sprint bonus), le lendemain d'une journée validée,
+un jour d'épreuve et l'après-BTS.
+- plus aucun « soir », « soirée » (sauf « Bonsoir » le soir, et le contenu des cas et des anecdotes, qui parlent d'autre chose) ;
+- plus aucune règle périmée : mission obligatoire pour valider la journée, « Séance du soir », « 2 h 09 », « en 4 minutes » ;
+- les textes du nouveau rythme : onglet « Aujourd'hui », Plus (séances, DS, BTS), l'épreuve d'anglais avec ses oraux.
+Le carnet est reconstruit juste avant le test (test/construire.py)."""
+import json, re, subprocess, sys, time, uuid
+from playwright.sync_api import sync_playwright
+from construire import construire
+SITE = construire("bts"); PORT = 8808
+erreurs_js = []
+def horloge(iso):
+    return """(() => { const cible = new Date('%s').getTime(), off0 = cible - Date.now(), R = Date;
+      window.__off = 0; const pn = performance.now.bind(performance); performance.now = () => pn() + window.__off;
+      class F extends R { constructor(...a) { if (a.length === 0) super(R.now() + off0 + window.__off); else super(...a); } static now() { return R.now() + off0 + window.__off; } }
+      window.Date = F; })();""" % iso
+LECONS = ("tresorerie", "sig", "caf", "independance", "raisonnement", "compte-rendu", "epreuve-cge")
+config = {"prenom": "Louise", "joursTravail": [1, 2, 3, 4, 5], "sprint": 8, "travail": 30, "cible": 10, "programme": {"debut": "2026-12-08"},
+          "epreuves": {"sfd": True, "cejm": True, "cge": True, "anglais": True}, "echeances": [{"date": "2027-03-11", "titre": "DS de CEJM"}],
+          "accueil": {"date": "2026-12-08", "concentration": 5},
+          "adaptation": {"date": "2026-12-20", "minutes": 30, "moment": "matin", "comprendre": "etapes", "textes": {"arret": "quand je ne comprends pas"}},
+          "lecons": {l: "2026-12-19" for l in LECONS}}
+def journee(jour):
+    """une journée validée : ses deux séances de 6 sprints"""
+    return {("sessions", f"s-{jour}-{k}"): {"date": jour, "debut": k, "fin": k + 1, "minutes": 48, "format": "blocs", "origine": "soiree",
+                                             "blocs": {"prevus": 6, "faits": 6, "bonus": False}, "sorties": 0, "decroches": 0, "pauses": [], "etapes": []} for k in (1, 2)}
+def faux(docs):
+    def route(r, req):
+        nom = req.url.rsplit("/", 1)[-1]; b = json.loads(req.post_data or "{}")
+        if nom == "carnet_lire":
+            return r.fulfill(status=200, content_type="application/json", body=json.dumps([{"coll": c, "doc_id": d, "data": v, "supprime": False, "maj": "2026-12-27T18:00:00+00:00"} for (c, d), v in docs.items()]))
+        if nom == "carnet_ecrire": docs[(b["p_coll"], b["p_doc"])] = b["p_data"]
+        return r.fulfill(status=200, content_type="application/json", body=json.dumps("2026-12-28T12:00:00+00:00"))
+    return route
+lus = []  # (où, texte) : tout ce qu'elle peut lire
+def lu(ou):
+    return "\n".join(t for o, t in lus if o == ou)
+def noter(ou, loc):
+    lus.append((ou, loc.inner_text().replace("\u00a0", " ").replace("\u202f", " ")))
+srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--directory", str(SITE)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
+try:
+    with sync_playwright() as p:
+        nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+        def ouvrir(docs, iso, ancre="#ce-soir"):
+            c = nav.new_context(viewport={"width": 390, "height": 844}, locale="fr-FR", timezone_id="Europe/Paris", reduced_motion="reduce")
+            c.add_init_script(horloge(iso)); c.route("https://sgpfwpsuqgtbpauzadxl.supabase.co/**", faux(docs))
+            pg = c.new_page(); pg.on("pageerror", lambda e: erreurs_js.append(str(e)))
+            pg.goto(f"http://localhost:{PORT}/?k={uuid.uuid4()}{ancre}"); pg.wait_for_timeout(1600)
+            return c, pg
+        V = lambda pg: pg.locator(".voile").last
+        def onglets(pg, ou):
+            for ong in ("ce-soir", "reviser", "progres", "plus"):
+                pg.evaluate(f"location.hash = '#{ong}'"); pg.wait_for_timeout(500)
+                noter(f"{ou} · {ong}", pg.locator("main"))
+            noter(f"{ou} · barre d’onglets", pg.locator("nav").first)
+        def sprints(pg, n, ou):
+            for k in range(n):
+                pg.evaluate("window.__off += 8.2 * 60000"); pg.wait_for_timeout(1200)
+                noter(f"{ou} · fin du sprint {k + 1}", V(pg))
+                V(pg).get_by_role("button", name="Bilan maintenant" if k == n - 1 else "Pause maintenant").first.click(); pg.wait_for_timeout(450)
+                if k < n - 1:
+                    noter(f"{ou} · pause {k + 1}", V(pg))
+                    V(pg).get_by_role("button", name="Reprendre maintenant").click(); pg.wait_for_timeout(450)
+                    noter(f"{ou} · sprint {k + 2}", V(pg))
+        # 1) un lundi ordinaire (28 déc.), dimanche pas fait : les onglets, le détail du sérieux et d'un jour, la récré
+        # l'ancien rythme le lundi 15 déc. (1 sprint sur 4) : le planning commence ce jour-là, ses week-ends sont du repos
+        docs = {("app", "config"): dict(config), **journee("2026-12-26"),
+                ("sessions", "s-15"): {"date": "2026-12-15", "debut": 1, "fin": 2, "minutes": 8, "format": "blocs", "origine": "soiree",
+                                       "blocs": {"prevus": 4, "faits": 1, "bonus": False}, "sorties": 0, "decroches": 0, "pauses": [], "etapes": []}}
+        c, pg = ouvrir(docs, "2026-12-28T09:00:00+01:00")
+        onglets(pg, "lundi")
+        pg.evaluate("location.hash = '#progres'"); pg.wait_for_timeout(500)
+        pg.get_by_text("Sérieux · jours").first.click(); pg.wait_for_timeout(300)
+        noter("lundi · détail du sérieux", pg.locator("main"))
+        # le détail de trois jours du planning : une journée validée (26), un jour de repos (19) et un jour raté (18) de l'ancien rythme
+        for n in ("26", "19", "18"):
+            jour = pg.locator(".planning button.pc", has=pg.locator(".pn", has_text=re.compile(rf"^{n}$")))
+            assert jour.count() == 1, (f"jour {n} introuvable dans le planning", pg.locator(".planning button.pc .pn").all_inner_texts())
+            jour.click(); pg.wait_for_timeout(300); noter(f"lundi · détail du {n}", pg.locator("section[aria-labelledby=t-planning]"))
+        assert "Pas de séance prévue ce jour-là." in lu("lundi · détail du 19"), lu("lundi · détail du 19")[-300:]
+        pg.evaluate("location.hash = '#ce-soir'"); pg.wait_for_timeout(500)
+        recre = pg.get_by_role("button", name=re.compile("Ouvrir la récré"))
+        assert recre.count() == 1, "le bouton de la récré manque"
+        assert "tes séances passent avant" in recre.inner_text(), recre.inner_text()
+        recre.click(); pg.wait_for_timeout(400); noter("lundi · récré", V(pg))
+        assert "Tes séances du jour ne sont pas faites" in lu("lundi · récré"), lu("lundi · récré")[:400]
+        V(pg).locator("button[aria-label=Fermer], .feuille-fermer, button:has-text('Fermer')").first.click(); pg.wait_for_timeout(300)
+        # 2) la journée entière : séance 1, fin de séance 1, séance 2, bilan, journée faite, sprint bonus
+        pg.get_by_role("button", name="Commencer la séance 1").click(); pg.wait_for_timeout(300)
+        noter("séance 1 · avant", V(pg))
+        V(pg).get_by_role("button", name="C’est parti").click(); pg.wait_for_timeout(600)
+        noter("séance 1 · sprint 1", V(pg))
+        sprints(pg, 6, "séance 1")
+        noter("séance 1 · fin", V(pg))
+        V(pg).locator(".btn.grand", has_text="Fermer").click(); pg.wait_for_timeout(500)
+        noter("accueil entre les séances", pg.locator("main"))
+        pg.get_by_role("button", name="Commencer la séance 2").click(); pg.wait_for_timeout(300)
+        V(pg).get_by_role("button", name="C’est parti").click(); pg.wait_for_timeout(600)
+        sprints(pg, 6, "séance 2")
+        noter("séance 2 · bilan", V(pg))
+        t = V(pg).inner_text()
+        assert "Bilan de ta journée" in t and "Ta concentration aujourd’hui" in t, t[:300]
+        V(pg).get_by_role("button", name="Enregistrer ma journée").click(); pg.wait_for_timeout(600)
+        noter("séance 2 · bilan enregistré", V(pg))
+        V(pg).locator(".btn.grand", has_text="Fermer").click(); pg.wait_for_timeout(500)
+        onglets(pg, "journée faite")
+        pg.evaluate("location.hash = '#ce-soir'"); pg.wait_for_timeout(500)
+        pg.get_by_role("button", name="Un sprint bonus, si tu veux").click(); pg.wait_for_timeout(300)
+        noter("bonus · avant", V(pg))
+        V(pg).get_by_role("button", name="C’est parti").click(); pg.wait_for_timeout(600)
+        sprints(pg, 1, "bonus")
+        noter("bonus · bilan", V(pg))
+        c.close()
+        # 3) le lendemain d'une journée validée
+        c, pg = ouvrir({("app", "config"): dict(config), **journee("2026-12-28")}, "2026-12-29T09:00:00+01:00")
+        noter("mardi après une journée validée", pg.locator("main"))
+        t = lus[-1][1]
+        assert "Hier, journée validée. Aujourd’hui, refais-le : ta série passe à 2." in t, t[:900]
+        c.close()
+        # 4) un jour d'épreuve (11 mai 2027), une semaine de DS (8 mars), l'après-BTS (24 mai)
+        for iso, ou in (("2027-05-11T07:30:00+02:00", "jour d’épreuve"), ("2027-03-08T09:00:00+01:00", "semaine de DS"), ("2027-05-24T09:00:00+02:00", "après le BTS")):
+            c, pg = ouvrir({("app", "config"): dict(config)}, iso)
+            onglets(pg, ou)
+            c.close()
+        nav.close()
+finally:
+    srv.terminate()
+assert not erreurs_js, erreurs_js
+
+# A) plus aucun « soir » : ni « soir(s) », ni « soirée(s) » (« Bonsoir » n'apparaît qu'après 18 h : jamais dans ces captures)
+for ou, t in lus:
+    for ligne in t.split("\n"):
+        if re.search(r"\b[Ss]oir(s|ée|ées)?\b", ligne):
+            raise AssertionError(f"« soir » encore lu ({ou}) : {ligne[:200]}")
+# B) plus aucune règle périmée
+PERIMES = ["séance + mission", "la mission sont faits", "Séance du soir", "2 h 09", "en 4 minutes", "min · pas encore vue", "Elle a écrit", "Elle avait choisi",
+           "Communication en langue vivante", "Ce soir", "repos prévu", "Repos ce soir", "Triste et affamé : il n’a pas mangé hier soir"]
+for ou, t in lus:
+    for x in PERIMES:
+        assert x not in t, f"texte périmé « {x} » ({ou}) : …{t[max(0, t.find(x) - 120):t.find(x) + 120]}…"
+# C) les textes du nouveau rythme
+assert "Aujourd’hui" in lu("lundi · barre d’onglets"), lu("lundi · barre d’onglets")
+plus = lu("lundi · plus")
+for x in ["Tes séances", "2 par jour, de 6 sprints de 8 min · 2 h 06 avec les pauses", "Les 7 jours avant un DS", "Pendant le BTS", "Pas de séance les jours d’épreuve",
+          "Chaque jour, deux séances de 48 minutes de travail", "La série compte les jours où les deux séances sont faites", "Une journée ratée",
+          "Langue vivante étrangère 1 (anglais) · coef. 3", "Ce carnet ne prépare que l’écrit", "Tu as écrit : « quand je ne comprends pas »",
+          "Tu avais choisi 30 min par jour ; ton rythme est maintenant réglé par Thomas."]:
+    assert x in plus, f"Plus : « {x} » absent"
+progres = lu("lundi · progres")
+assert "Sérieux · jours" in progres and "jours complets" in progres and "journée complète (depuis le 21 déc. : les 2 séances" in progres, progres[:1500]
+accueil = lu("lundi · ce-soir")
+assert "Aujourd’hui avec Coco" in accueil and "jour validé d’affilée" in accueil, accueil[:1500]
+assert "Triste et affamé : il n’a pas mangé hier." in accueil, accueil[:1500]
+assert "Jour d’épreuve : pas de séance aujourd’hui" in lu("jour d’épreuve · ce-soir"), lu("jour d’épreuve · ce-soir")[:800]
+assert "BTS passé : plus de séance à faire" in lu("après le BTS · ce-soir"), lu("après le BTS · ce-soir")[:800]
+assert "Séance 1 sur 2" in lu("semaine de DS · ce-soir") and "SFD puis anglais" in lu("semaine de DS · ce-soir"), lu("semaine de DS · ce-soir")[:800]
+assert "Fini pour la SFD. Après la pause, place à l’anglais" in lu("séance 1 · pause 3"), lu("séance 1 · pause 3")[-400:]
+print(f"Vocabulaire du carnet de BTS : {len(lus)} écrans lus (onglets, détail du sérieux, récré, journée entière, bilan, sprint bonus, lendemain validé, "
+      "jour d’épreuve, semaine de DS, après le BTS) ; plus aucun « soir » ni règle périmée ; onglet « Aujourd’hui », Plus et Progrès au nouveau rythme.")

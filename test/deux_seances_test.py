@@ -94,8 +94,8 @@ try:
         sprints(pg, 6, pauses)
         assert "Fini pour la CEJM. Après la pause, place à la culture générale" in pauses[2], pauses[2][-400:]
         t = V(pg).inner_text()
-        assert "Bilan de la soirée" in t and "Ta concentration" in t, t[:300]
-        V(pg).get_by_role("button", name="Enregistrer ma soirée").click(); pg.wait_for_timeout(600)
+        assert "Bilan de ta journée" in t and "Ta concentration" in t, t[:300]
+        V(pg).get_by_role("button", name="Enregistrer ma journée").click(); pg.wait_for_timeout(600)
         assert "VALIDÉ" in V(pg).inner_text().upper() and "12 sprints sur 12" in V(pg).inner_text(), V(pg).inner_text()[:400]
         V(pg).locator(".btn.grand", has_text="Fermer").click(); pg.wait_for_timeout(500)
         assert pg.evaluate("window.__carnet.jourValide('2026-12-21')") is True, "les deux séances faites : la journée compte"
@@ -118,7 +118,7 @@ try:
         c, pg = ouvrir({("app", "config"): dict(config)}, "2026-12-21T08:30:00+01:00", "#plus")
         t = pg.locator("section[aria-labelledby=t-bts]").inner_text().replace("\u00a0", " ")
         assert "2 séances de 6 sprints de 8 min" in t and "Séance 1 : SFD puis anglais · Séance 2 : CEJM puis culture générale" in t and "SFD puis CEJM, aux deux séances" in t, t
-        assert "le rythme est maintenant réglé par Thomas" in t and "+5 min par semaine" not in t, t
+        assert "ton rythme est maintenant réglé par Thomas" in t and "+5 min par semaine" not in t, t
         c.close()
         nav.close()
 finally:

@@ -78,7 +78,8 @@ try:
         assert feuille(pg).get_by_role("textbox", name="Ta réponse", exact=True).is_disabled(), "pas de deuxième essai sur les mêmes chiffres"
         t = variante(pg, "26000 €")
         assert "Juste ! 26 000 €. Tu as compris la méthode." in t, t[-300:]
-        assert suivi(docs, "sig") == {"lecon": True, "chap": "sfd-sig", "last": AUJ, "passes": [{"d": AUJ, "r": "2"}], "comprise": True}, suivi(docs, "sig")
+        # la leçon est encore ouverte (étape 6 sur 7) : son étape est gardée, au cas où le sprint s'arrêterait (test/lecon_reprise_test.py)
+        assert suivi(docs, "sig") == {"lecon": True, "chap": "sfd-sig", "last": AUJ, "reprise": {"k": 5, "d": AUJ}, "passes": [{"d": AUJ, "r": "2"}], "comprise": True}, suivi(docs, "sig")
         suivant(pg)
         t = feuille(pg).inner_text(); assert "À retenir" in t and "étape 7 sur 7" in t and "EBE = valeur ajoutée + subventions" in t, t[:600]
         assert "Leçon comprise : tes calculs sont justes." in t, t[-400:]
@@ -150,7 +151,7 @@ try:
         carte = pg.locator("section[aria-labelledby=t-lecons]")
         t = carte.inner_text()
         assert "Comprendre d’abord" in t and t.count("pas encore vue") == 6 and t.count("déjà vue") == 1, t
-        assert "CEJM · 4 min" in t and "Anglais · 4 min" in t and "CGE · 4 min" in t, t
+        assert "CEJM · 7 étapes" in t and "Anglais · 8 étapes" in t and "CGE · 7 étapes" in t and " min · " not in t, t
         carte.get_by_role("button", name="Ma fiche à retenir").click(); pg.wait_for_timeout(400)
         assert feuille(pg).locator(".retenir li").count() == 32, feuille(pg).locator(".retenir li").count()
         feuille(pg).locator(".btn.grand", has_text="Fermer").click(); pg.wait_for_timeout(300)
@@ -166,15 +167,15 @@ try:
         # ---------- D) après un « pas compris » : la bonne leçon, sur place ----------
         c, pg = ouvrir({("app", "config"): config()})
         lecon_de = lambda x: pg.evaluate("(x) => window.__lecons.expliquer(x).map((n) => n.textContent).join(' | ')", x)
-        assert "Voir la leçon « La CAF » (3 min)" in lecon_de({"chap": "sfd-sig", "q": "À quoi sert la CAF ?", "r": "À financer", "e": "La CAF est la ressource interne dégagée par l’activité."})
-        assert "Voir la leçon « Les soldes de gestion » (4 min)" in lecon_de({"chap": "sfd-sig", "q": "Comment passe-t-on de la valeur ajoutée à l’EBE ?", "r": "VA − impôts − personnel", "e": "On retire les dotations ensuite pour la CAF."})
+        assert "Voir la leçon « La CAF » (6 étapes)" in lecon_de({"chap": "sfd-sig", "q": "À quoi sert la CAF ?", "r": "À financer", "e": "La CAF est la ressource interne dégagée par l’activité."})
+        assert "Voir la leçon « Les soldes de gestion » (7 étapes)" in lecon_de({"chap": "sfd-sig", "q": "Comment passe-t-on de la valeur ajoutée à l’EBE ?", "r": "VA − impôts − personnel", "e": "On retire les dotations ensuite pour la CAF."})
         assert "Voir la leçon « FRNG, BFR, trésorerie »" in lecon_de({"chap": "sfd-bilan", "q": "La trésorerie nette est négative. Qu’est-ce que cela veut dire ?", "r": "…", "e": "…"})
         assert "Voir la leçon « L’indépendance financière »" in lecon_de({"chap": "sfd-ratios", "q": "Le ratio d’indépendance financière vaut 0,74. Que conclure ?", "r": "…", "e": "…"})
         assert "Voir la leçon" not in lecon_de({"chap": "cejm-contrat", "q": "Qu’est-ce qu’un contrat ?", "r": "…", "e": "…"}), "pas de leçon pour ce chapitre"
-        assert "Voir la leçon « Le raisonnement juridique » (4 min)" in lecon_de({"chap": "cejm-methode", "q": "Quel problème juridique est bien formulé ?", "r": "…", "e": "…"})
+        assert "Voir la leçon « Le raisonnement juridique » (7 étapes)" in lecon_de({"chap": "cejm-methode", "q": "Quel problème juridique est bien formulé ?", "r": "…", "e": "…"})
         pg.evaluate("""() => { const z = document.createElement('div'); z.id = 'essai'; document.body.prepend(z);
           z.append(...window.__lecons.expliquer({ chap: 'sfd-sig', q: 'À quoi sert la CAF ?', r: 'À financer', e: '…' })); }""")
-        pg.locator("#essai").get_by_role("button", name="Voir la leçon « La CAF » (3 min)").click(); pg.wait_for_timeout(200)
+        pg.locator("#essai").get_by_role("button", name="Voir la leçon « La CAF » (6 étapes)").click(); pg.wait_for_timeout(200)
         assert "étape 1 sur 6" in pg.locator("#essai").inner_text()
         for _ in range(3): pg.locator("#essai").get_by_role("button", name="Suivant", exact=True).click()
         pg.locator("#essai").get_by_role("textbox", name="Ta réponse").fill("33 000"); pg.locator("#essai").get_by_role("button", name="Vérifier").click()
@@ -189,7 +190,7 @@ try:
         pg.get_by_role("button", name="Commencer la séance").click(); pg.wait_for_timeout(300)
         pg.locator(".voile").last.get_by_role("button", name="C’est parti").click(); pg.wait_for_timeout(500)
         t = feuille(pg).inner_text()
-        assert "Avant ta mission : la leçon, en 4 minutes" in t and "FRNG, BFR, trésorerie : l’argent de l’entreprise en 3 tiroirs · étape 1 sur 8" in t, t[:600]
+        assert "Avant ta mission : la leçon, en 8 étapes" in t and "FRNG, BFR, trésorerie : l’argent de l’entreprise en 3 tiroirs · étape 1 sur 8" in t, t[:600]
         suivant(pg, 5); assert "Juste ! 58 000 €" in repondre(pg, "58 000"); suivant(pg)
         f = feuille(pg); f.get_by_role("textbox", name="Ta réponse").fill("6000"); f.get_by_role("button", name="Mettre ou enlever le signe moins").click()
         f.get_by_role("button", name="Vérifier").click(); pg.wait_for_timeout(150); suivant(pg)
@@ -259,7 +260,7 @@ try:
         c, pg = ouvrir(docs5)
         pg.evaluate("window.__carnet.ouvrirActivite('cartes', { mode: 'chap', chap: 'cejm-methode' })"); pg.wait_for_timeout(500)
         t = feuille(pg).inner_text().replace("\u00a0", " ")
-        assert "Avant les cartes : la leçon, en 4 minutes" in t and "Le raisonnement juridique : 5 étapes, toujours dans le même ordre · étape 1 sur 7" in t, t[:400]
+        assert "Avant les cartes : la leçon, en 7 étapes" in t and "Le raisonnement juridique : 5 étapes, toujours dans le même ordre · étape 1 sur 7" in t, t[:400]
         suivant(pg, 3)
         f = feuille(pg); f.get_by_role("button", name="Sam va-t-il être remboursé par le magasin Confort Plus ?").click(); pg.wait_for_timeout(150)
         t = f.inner_text().replace("\u00a0", " "); assert "Pas encore" in t and "On remplace les noms par la qualité des personnes" in t and "M. Dupont a-t-il eu raison de licencier Karim ?" in t, t[-500:]

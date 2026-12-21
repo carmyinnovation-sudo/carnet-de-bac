@@ -14,8 +14,10 @@ const MATIERES = {
              epreuve: "Écrit de 4 h · mercredi 12 mai 2027, 8 h 30 – 12 h 30" },
   cge:     { id: "cge",     nom: "CGE",     long: "Culture générale et expression", coef: 4,
              epreuve: "Écrit de 3 h · mardi 11 mai 2027, 9 h – 12 h" },
-  anglais: { id: "anglais", nom: "Anglais", long: "Communication en langue vivante étrangère (anglais)", coef: 3,
-             epreuve: "Écrit de 2 h · jeudi 13 mai 2027, 10 h 30 – 12 h 30" }
+  // E2 du BTS GPME (règlement d'examen) : coef. 3 en tout ; E21 = l'écrit de 2 h puis un oral de 20 min sur son compte rendu de stage
+  // rédigé en anglais (coef. 2), E22 = compréhension de l'oral, 20 à 25 min (coef. 1). Le carnet ne prépare que l'écrit.
+  anglais: { id: "anglais", nom: "Anglais", long: "Langue vivante étrangère 1 (anglais)", coef: 3,
+             epreuve: "Écrit de 2 h · jeudi 13 mai 2027, 10 h 30 – 12 h 30. Aussi deux oraux, aux dates que donnera ton établissement : ton compte rendu de stage en anglais présenté en 20 min (compté avec l’écrit, coef. 2) et la compréhension de l’oral, 20 à 25 min (coef. 1). Ce carnet ne prépare que l’écrit." }
 };
 
 /* Épreuves écrites que le carnet ne fait pas (encore) réviser : affichées dans Plus avec les autres */
