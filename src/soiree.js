@@ -303,7 +303,7 @@ function lancerSoiree(opts) {
     const b = blocActuel();
     const zone = vider(f.corps);
     f.corps.scrollTop = 0;
-    const numero = h("span", { class: "sr" }, `${Mot} ${etat.iBloc + 1} sur ${etat.plan.nb} · `);
+    const numero = h("span", { class: "sr-ligne" }, `${Mot} ${etat.iBloc + 1} sur ${etat.plan.nb} · `);
     zone.append(d.type === "mission"
       ? h("div", { class: "bloc-tete sr" }, numero, `${titreDuBloc(b, etat.date)} · ${d.titre}`)
       : h("div", { class: "bloc-tete" }, h("div", { class: "petit" }, numero, titreDuBloc(b, etat.date)), h("b", null, d.titre)));

@@ -116,7 +116,15 @@ try:
         v = V(pg)
         assert v.get_by_role("button", name="Passer").count() == 0, "plus de bouton Passer dans la séance"
         t = v.inner_text()
-        assert "Mission imposée" in t and "La Charte des Nations unies" in t and "1. Identifier" in t and "4. L’œil critique" in t and "5. Corrigé" in t, t[:800]
+        assert "Mission imposée" in t and "La Charte des Nations unies" in t, t[:800]
+        # un seul repère (« Indice 1 sur 4 · Identifier »), le titre une seule fois, plus de pastilles d'étapes ni de sprints
+        assert v.locator(".mission-tete .repere").inner_text() == "Indice 1 sur 4 · Identifier", v.locator(".mission-tete .repere").inner_text()
+        assert v.locator(".mission-tete h3").inner_text() == "Mission · Étude de documents", v.locator(".mission-tete h3").inner_text()
+        assert not v.locator(".etapes-mission, .etapes").count() and v.locator(".segments i").count() == NB, "barre à segments, sans pastilles"
+        vis = v.evaluate("""(el) => [...el.querySelectorAll('h1,h2,h3,b,.petit,.repere')].filter((e) => e.checkVisibility() && !e.closest('.sr, .sr-ligne') && e.getBoundingClientRect().width > 2).map((e) => e.innerText)""")
+        assert sum("Étude de documents" in x for x in vis) == 1, vis
+        assert not any("Sprint 1 sur" in x or "Étape 1 sur" in x for x in vis), vis
+        assert "Environ 4 min. Ton brouillon est gardé" in t, t[:800]
         assert "On mène l’enquête" in t, "Coco doit lancer l’enquête"
         # indice 1 : rien de rempli → 4 champs signalés ; une date sans année est refusée
         v.get_by_role("button", name=re.compile("Étape suivante")).click(); pg.wait_for_timeout(200)
@@ -129,7 +137,7 @@ try:
         m = docs[("progres", "mission.0")]
         assert m["reponses"]["nature"] == "Texte officiel" and m["contenu"]["doc"] == "doc-charte-onu" and m["avecIntro"] is False, m
         v.get_by_role("button", name=re.compile("Étape suivante")).click(); pg.wait_for_timeout(300)
-        assert "Étape 2 sur 4" in v.inner_text() and "Premier indice trouvé" in v.inner_text(), v.inner_text()[:600]
+        assert v.locator(".mission-tete .repere").inner_text() == "Indice 2 sur 4 · Le message" and "Premier indice trouvé" in v.inner_text(), v.inner_text()[:600]
         # indice 2 : la question doit en être une
         remplir(pg, {"message": "les États veulent organiser la paix ensemble avec des règles et un conseil qui décide", "question": "La Charte organise la paix entre les États"})
         v.get_by_role("button", name=re.compile("Étape suivante")).click(); pg.wait_for_timeout(150)
@@ -162,7 +170,7 @@ try:
                      "p2cours": "en 1950 en Corée l’ONU est intervenue sans l’URSS"})
         v.get_by_role("button", name=re.compile("Étape suivante")).click(); pg.wait_for_timeout(300)
         # indice 4 : un angle et un « Mais… »
-        assert "Dernier indice" in v.inner_text()
+        assert "Dernier indice" in v.inner_text() and v.locator(".mission-tete .repere").inner_text() == "Indice 4 sur 4 · L’œil critique"
         v.get_by_role("button", name=re.compile("Voir le corrigé")).click(); pg.wait_for_timeout(200)
         assert v.locator(".champ-mission.ko").count() == 2, "angle et critique obligatoires"
         v.get_by_role("button", name="Ce qui s’est passé ensuite").click()
@@ -171,6 +179,7 @@ try:
         t = v.inner_text()
         assert "Indice 1 · Identifier" in t and "Ce qu’il fallait voir" in t and "Indice 3 · Les preuves" in t and "Ce que tu pouvais ajouter de ton cours" in t and "Les limites possibles" in t, t[:1200]
         assert "Ton auto-correction" in t and "Ton intro" not in t, t[:1200]
+        assert v.locator(".mission-tete .repere").inner_text() == "Corrigé", v.locator(".mission-tete .repere").inner_text()
         pg.screenshot(path=str(ROOT / "test" / "mission-corrige.png"), full_page=True)
         cases = v.locator(".carte .case input")
         assert cases.count() == 5, cases.count()
@@ -208,7 +217,7 @@ try:
         pg.get_by_role("button", name="Commencer la séance").click(); pg.wait_for_timeout(200)
         V(pg).get_by_role("button", name="C’est parti").click(); pg.wait_for_timeout(400)
         v = V(pg)
-        assert "5. L’intro" in v.inner_text() and "6. Corrigé" in v.inner_text(), v.inner_text()[:600]
+        assert v.locator(".mission-tete .repere").inner_text() == "Indice 1 sur 4 · Identifier", v.inner_text()[:600]
         v.get_by_role("button", name="Discours").click()
         remplir(pg, {"auteur": "le président Eisenhower", "date": "17 janvier 1961", "contexte": "En pleine guerre froide, les États-Unis et l’URSS font la course aux armements."})
         v.get_by_role("button", name=re.compile("Étape suivante")).click(); pg.wait_for_timeout(300)
@@ -223,6 +232,7 @@ try:
         intro = pg.locator("#m-intro").input_value()
         assert intro.startswith("Ce document est un discours du président Eisenhower (17 janvier 1961).") and "Pourquoi Eisenhower" in intro and "Nous verrons d’abord" in intro, intro
         assert "Ton intro est déjà à moitié écrite" in v.inner_text()
+        assert v.locator(".mission-tete .repere").inner_text() == "Dernière étape · L’intro", v.locator(".mission-tete .repere").inner_text()
         c.close()
 
         # ---------- B) Retard + mission quiz : erreurs à relire, questions ratées, quiz ----------
@@ -243,7 +253,8 @@ try:
             pg.get_by_role("button", name="Commencer la séance").click(); pg.wait_for_timeout(200)
             V(pg).get_by_role("button", name="C’est parti").click(); pg.wait_for_timeout(400)
             v = V(pg)
-            assert "1. Relire tes erreurs" in v.inner_text() and "2. Les questions que tu as ratées" in v.inner_text(), v.inner_text()[:700]
+            n_sous = v.locator(".mission-tete .repere").inner_text()
+            assert n_sous.startswith("Étape 1 sur ") and n_sous.endswith(" · Relire tes erreurs") and v.locator(".mission-tete h3").count() == 1, n_sous
             suite = v.get_by_role("button", name="Étape suivante")
             assert suite.is_disabled(), "il faut relire toutes les erreurs avant de continuer"
             for _ in range(2): v.get_by_role("button", name="Relue, je retiens").first.click(); pg.wait_for_timeout(80)
@@ -262,7 +273,7 @@ try:
                         if v.get_by_role("button", name=l2).count(): v.get_by_role("button", name=l2).click(); pg.wait_for_timeout(60); break
                 raise AssertionError("quiz sans fin")
             finir_quiz("Étape suivante")
-            assert "3. Quiz à pièges" in v.inner_text()
+            assert v.locator(".mission-tete .repere").inner_text().startswith("Étape 3 sur 3 · Quiz à pièges"), v.locator(".mission-tete .repere").inner_text()
             finir_quiz("Terminer la mission")
             assert "mission accomplie" in v.inner_text().lower(), v.inner_text()[:500]
             v.get_by_role("button", name="Continuer").click(); pg.wait_for_timeout(300)
@@ -282,6 +293,7 @@ try:
         V(pg).get_by_role("button", name="C’est parti").click(); pg.wait_for_timeout(400)
         v = V(pg)
         assert "sujet imposé" in v.inner_text() and "Les mots du sujet" in v.inner_text()
+        assert v.locator(".mission-tete .repere").inner_text() == "Étape 1 sur 2 · Analyser le sujet", v.locator(".mission-tete .repere").inner_text()
         remplir(pg, {"termes": PHRASE, "bornes": "De 1945 à nos jours, à l’échelle du monde entier, car l’ONU est née en 1945.", "problematique": "La paix peut-elle reposer seulement sur les traités ?"})
         v.get_by_role("button", name=re.compile("Étape suivante")).click(); pg.wait_for_timeout(300)
         remplir(pg, {"partie1": PHRASE + " Exemple : la Charte de 1945.", "partie2": PHRASE + " Exemple : Srebrenica en 1995."})

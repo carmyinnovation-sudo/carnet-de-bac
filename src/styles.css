@@ -704,3 +704,5 @@ input[type="text"], input[type="number"], input[type="date"], select, textarea {
 body { text-shadow: 0 0 2px rgba(5, 14, 10, .95), 0 0 6px rgba(5, 14, 10, .9), 0 0 12px rgba(5, 14, 10, .6); }
 button, .btn, .puce, input, textarea, select, .coco-mini, .nid-jour, .perchoir-etat, .barre-nav, nav, .onglets, .bilan-tend, .bilan-resume span { text-shadow: none; }
 .date-du-jour, .etat-sync, .page-titre p, .compte-sous { color: var(--encre-2); }
+/* masqué à l'écran mais lu par les lecteurs d'écran, sans couper la ligne (le numéro du sprint, porté par la barre) */
+.sr-ligne { display: inline-block; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: pre; margin: -1px; }
