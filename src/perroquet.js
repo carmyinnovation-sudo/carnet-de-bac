@@ -128,12 +128,13 @@ const cocoDit = (cle) => { const l = COCO_REPLIQUES[cle] || [""]; return l[Math.
 const COCO_IMG = "__COCO_IMG__";
 const COCO_NID = `<svg class="coco-nid" viewBox="0 0 100 40" aria-hidden="true"><path d="M2 6 Q50 62 98 6 Z" fill="#9A6B3A"/><path d="M4 8 Q50 44 96 8" stroke="#6E4823" stroke-width="3" fill="none"/><path d="M10 13 Q50 38 90 13" stroke="#C08A4F" stroke-width="2" fill="none"/><path d="M2 6 Q50 18 98 6" stroke="#6E4823" stroke-width="3" fill="none"/></svg>`;
 const COCO_BOL = `<svg class="coco-bol" viewBox="0 0 40 20" aria-hidden="true"><path d="M2 4 H38 Q36 18 20 18 Q4 18 2 4 Z" fill="#C9CED8" stroke="#8A93A6" stroke-width="1.5"/></svg>`;
+const COCO_BOL_PLEIN = `<svg class="coco-bol" viewBox="0 0 40 20" aria-hidden="true"><ellipse cx="14" cy="5" rx="3" ry="2" fill="#E8C77A"/><ellipse cx="21" cy="4" rx="3" ry="2" fill="#D9A441"/><ellipse cx="27" cy="5.5" rx="3" ry="2" fill="#E8C77A"/><path d="M2 5 H38 Q36 18 20 18 Q4 18 2 5 Z" fill="#F4EEDF" stroke="#C9A85A" stroke-width="1.5"/></svg>`;
 const COCO_ZZ = `<svg class="coco-zz" viewBox="0 0 30 26" aria-hidden="true"><text x="2" y="22" font-size="14" font-weight="700" fill="currentColor" font-family="sans-serif">z</text><text x="15" y="11" font-size="10" font-weight="700" fill="currentColor" font-family="sans-serif">z</text></svg>`;
 // etat : "triste", "nid", "vol" ou rien
 function avatarCoco(taille, etat) {
   const t = taille || 40;
   const el = h("span", { class: `coco-avatar${etat ? " " + etat : ""}`, style: `width:${t}px;height:${t}px` });
-  el.innerHTML = `<img class="coco-img" src="${COCO_IMG}" alt="" width="${Math.round(t * 0.8)}" height="${t}" decoding="async" draggable="false">${etat === "nid" ? COCO_NID + COCO_ZZ : ""}${etat === "triste" ? COCO_BOL : ""}`;
+  el.innerHTML = `<img class="coco-img" src="${COCO_IMG}" alt="" width="${Math.round(t * 0.8)}" height="${t}" decoding="async" draggable="false">${etat === "nid" ? COCO_NID + COCO_ZZ : ""}${etat === "triste" ? COCO_BOL : ""}${etat === "mange" ? COCO_BOL_PLEIN : ""}`;
   return el;
 }
 // le trajet du soir : graines → arbre à fruits → nid, et Coco dessus

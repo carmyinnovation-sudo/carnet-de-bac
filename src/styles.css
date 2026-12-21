@@ -1,61 +1,37 @@
-/* Direction : une copie double — grands carreaux Seyès en fond, marge rouge, compte à rebours écrit au stylo bleu. */
+/* Direction (21 déc. 2026) : marbre vert sombre à veines dorées en fond, le même de jour comme de nuit ; cartes vert sobre
+   presque opaques à filet doré fin, texte crème, or pour ce qui compte ; titres en Playfair Display, texte en Atkinson Hyperlegible. */
 :root {
-  --papier: #f6f8fc;
-  --feuille: #ffffff;
-  --encre: #18233f;
-  --encre-2: #4c5875;
-  --encre-3: #66718c;
-  --ligne: #e4eaf5;
-  --ligne-forte: #cfd9ec;
-  --marge: #ee95a4;
-  --bic: #1f4fd8;
-  --sur-bic: #ffffff;
-  --bic-doux: #e9effd;
-  --rouge: #c8243a;
-  --rouge-doux: #fdecef;
-  --vert: #1e7a4c;
-  --vert-doux: #e6f4ec;
-  --orange: #a65e00;
-  --orange-doux: #fdf1dc;
-  --ombre: 0 1px 0 rgba(24, 35, 63, .04), 0 10px 28px -18px rgba(24, 35, 63, .35);
+  --papier: #0a1d15;
+  --feuille: rgba(11, 30, 22, .94);
+  --encre: #efe7d2;
+  --encre-2: #cbc3ad;
+  --encre-3: #a8a18d;
+  --ligne: rgba(214, 178, 94, .16);
+  --ligne-forte: rgba(214, 178, 94, .38);
+  --marge: #d6b25e;
+  --or: #d6b25e;
+  --bic: #d6b25e;
+  --sur-bic: #10241a;
+  --bic-doux: rgba(214, 178, 94, .14);
+  --rouge: #ff8f8f;
+  --rouge-doux: rgba(255, 143, 143, .13);
+  --vert: #86d9ae;
+  --vert-doux: rgba(134, 217, 174, .13);
+  --orange: #f2b866;
+  --orange-doux: rgba(242, 184, 102, .14);
+  --ombre: 0 14px 34px -22px rgba(0, 0, 0, .85);
 
-  /* graphiques (palette validée) */
-  --s-ses: #2a78d6; --s-hggsp: #eb6834; --s-philo: #1baf7a;
-  --barre: #2a78d6; --barre-part: #86b6ef;
-  --tk1: #ec9979; --tk2: #db754b; --tk3: #c5521c; --tk4: #a43700; --tk5: #7d2600;
-  --st-bon: #0ca30c; --st-moyen: #fab219; --st-faible: #d03b3b; --st-aucun: #c3cad8;
-  --grille: #e6eaf2; --axe: #c6cddb;
+  /* graphiques (palette validée, version sombre) */
+  --s-ses: #3987e5; --s-hggsp: #d95926; --s-philo: #199e70;
+  --barre: #d6b25e; --barre-part: #8a7440;
+  --tk1: #824121; --tk2: #ae5528; --tk3: #d86d38; --tk4: #f19266; --tk5: #ffbc9d;
+  --st-bon: #2fbf71; --st-moyen: #f2b866; --st-faible: #ff7a7a; --st-aucun: #2b4438;
+  --grille: rgba(239, 231, 210, .08); --axe: rgba(239, 231, 210, .22);
 
-  --f-display: "Kalam", "Segoe Print", "Bradley Hand", cursive;
+  --f-display: "Playfair Display", Georgia, "Times New Roman", serif;
   --f-body: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --t-xs: .8125rem; --t-s: .875rem; --t-m: 1rem; --t-l: 1.1875rem; --t-xl: 1.5rem; --t-xxl: 2.125rem;
-  --r: 14px; --r-s: 10px;
-  color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --papier: #0c1220; --feuille: #141d31; --encre: #e6ecf8; --encre-2: #b5bfd5; --encre-3: #929db6;
-    --ligne: #172036; --ligne-forte: #26324d; --marge: #6e2f3d;
-    --bic: #7fa2ff; --sur-bic: #0c1220; --bic-doux: #1b2848;
-    --rouge: #ff7a88; --rouge-doux: #3a1a24; --vert: #4cc38a; --vert-doux: #14301f; --orange: #f0a040; --orange-doux: #35270f;
-    --ombre: 0 1px 0 rgba(0,0,0,.3), 0 12px 30px -18px rgba(0,0,0,.8);
-    --s-ses: #3987e5; --s-hggsp: #d95926; --s-philo: #199e70;
-    --barre: #5598e7; --barre-part: #1f5cab;
-    --tk1: #824121; --tk2: #ae5528; --tk3: #d86d38; --tk4: #f19266; --tk5: #ffbc9d;
-    --st-aucun: #3a4560; --grille: #1f2940; --axe: #334061;
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --papier: #0c1220; --feuille: #141d31; --encre: #e6ecf8; --encre-2: #b5bfd5; --encre-3: #929db6;
-  --ligne: #172036; --ligne-forte: #26324d; --marge: #6e2f3d;
-  --bic: #7fa2ff; --sur-bic: #0c1220; --bic-doux: #1b2848;
-  --rouge: #ff7a88; --rouge-doux: #3a1a24; --vert: #4cc38a; --vert-doux: #14301f; --orange: #f0a040; --orange-doux: #35270f;
-  --ombre: 0 1px 0 rgba(0,0,0,.3), 0 12px 30px -18px rgba(0,0,0,.8);
-  --s-ses: #3987e5; --s-hggsp: #d95926; --s-philo: #199e70;
-  --barre: #5598e7; --barre-part: #1f5cab;
-  --tk1: #824121; --tk2: #ae5528; --tk3: #d86d38; --tk4: #f19266; --tk5: #ffbc9d;
-  --st-aucun: #3a4560; --grille: #1f2940; --axe: #334061;
+  --r: 18px; --r-s: 12px;
   color-scheme: dark;
 }
 
@@ -67,14 +43,12 @@ body {
   line-height: 1.45;
   color: var(--encre);
   background-color: var(--papier);
-  background-image:
-    repeating-linear-gradient(to bottom, transparent 0 31px, var(--ligne-forte) 31px 32px),
-    repeating-linear-gradient(to bottom, transparent 0 7px, var(--ligne) 7px 8px),
-    repeating-linear-gradient(to right, transparent 0 31px, var(--ligne) 31px 32px);
-  background-attachment: fixed;
   -webkit-text-size-adjust: 100%;
 }
-.marge-rouge { position: fixed; top: 0; bottom: 0; left: 9px; width: 2px; background: var(--marge); opacity: .75; pointer-events: none; z-index: 0; }
+/* le marbre : un calque fixe derrière le contenu, jamais répété (iOS ignore background-attachment: fixed) */
+/* le haut de l’écran, où du texte est posé sur le marbre (en-tête, devise, compte à rebours, titre de séance), est assombri */
+body::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(to bottom, rgba(5, 14, 10, .56) 0, rgba(5, 14, 10, .56) 500px, rgba(5, 14, 10, .22) 780px, rgba(5, 14, 10, .22) 100%), var(--fond-marbre) center / cover no-repeat, var(--papier); }
+.marge-rouge { display: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
 h1, h2, h3 { text-wrap: balance; margin: 0; line-height: 1.2; }
 p { margin: 0; }
@@ -144,9 +118,7 @@ a { color: var(--bic); }
 .btn.fantome { background: transparent; border-color: transparent; color: var(--bic); }
 .btn.fantome:hover { background: var(--bic-doux); }
 .btn.danger { color: var(--rouge); }
-.btn.ok { background: var(--vert); border-color: var(--vert); color: #fff; }
-:root[data-theme="dark"] .btn.ok { color: #0c1220; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.ok { color: #0c1220; } }
+.btn.ok { background: var(--vert); border-color: var(--vert); color: var(--sur-bic); }
 .btn.non { color: var(--rouge); border-color: color-mix(in srgb, var(--rouge) 45%, var(--ligne-forte)); }
 .btn[disabled] { opacity: .5; cursor: not-allowed; }
 .btn.petit-btn { min-height: 36px; padding: 6px 12px; font-size: var(--t-s); }
@@ -209,6 +181,7 @@ textarea.copie {
 .etat-sync.ok .pt { background: var(--st-bon); }
 .etat-sync.lent .pt { background: var(--st-moyen); }
 
+.trait path { stroke: var(--or); }
 .hero { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 4px 0 0; }
 .compte {
   font-family: var(--f-display); font-weight: 700; color: var(--bic);
@@ -642,22 +615,92 @@ table.tab td.n { text-align: right; font-variant-numeric: tabular-nums; }
 .test-chiffre { text-align: right; font-variant-numeric: tabular-nums; color: var(--encre-2); font-size: var(--t-xs); }
 @media (max-width: 420px) { .test-ligne { grid-template-columns: minmax(0, 1fr) 4.4em; } .test-barre { grid-column: 1 / -1; grid-row: 2; } }
 
+/* ============================================================
+   Thème marbre vert : la peau des écrans (mêmes écrans, mêmes textes, mêmes boutons)
+   ============================================================ */
+h1, h2, .carte-titre h2, .feuille-tete h2 { font-family: var(--f-display); font-weight: 600; letter-spacing: .005em; }
+.carte-titre h2, .h2 { font-size: 1.35rem; }
+.carte { border-color: var(--ligne-forte); }
+.nav { background: rgba(8, 24, 17, .92); border-color: var(--ligne-forte); }
+@media (min-width: 960px) { .nav { background: rgba(8, 24, 17, .9); } }
+.btn { background: rgba(9, 26, 19, .9); border-color: var(--ligne-forte); color: var(--encre); }
+.btn.primaire { background: var(--or); border-color: var(--or); color: var(--sur-bic); }
+.btn.fantome { background: transparent; border-color: transparent; color: var(--or); }
+.btn.petit-btn { border-radius: 999px; }
+.choix button { background: rgba(9, 26, 19, .9); color: var(--encre); }
+.puce { background: rgba(9, 26, 19, .9); }
+.puce.bac { background: var(--vert-doux); color: var(--vert); border: 1px solid color-mix(in srgb, var(--vert) 55%, transparent); }
+.puce.retard { background: var(--bic-doux); color: var(--or); border: 1px solid color-mix(in srgb, var(--or) 60%, transparent); }
+input[type="text"], input[type="number"], input[type="date"], select, textarea { background: rgba(6, 19, 13, .9); }
+::placeholder { color: var(--encre-3); opacity: 1; }
+.coco-bulle { background: var(--feuille); border: 1px solid var(--ligne-forte); }
+.mot { border: 1px solid var(--ligne-forte); border-left: 4px solid var(--or); }
+
+/* les feuilles (séance, activités) : le marbre derrière, des cartes dessus */
+.voile { background: linear-gradient(to bottom, rgba(5, 14, 10, .56) 0, rgba(5, 14, 10, .56) 500px, rgba(5, 14, 10, .22) 780px, rgba(5, 14, 10, .22) 100%), var(--fond-marbre) center / cover no-repeat, var(--papier); }
+.feuille { background: transparent; background-image: none; }
+@media (min-width: 760px) { .feuille { background: rgba(7, 21, 15, .55); border: 1px solid var(--ligne-forte); } }
+.feuille-tete { background: transparent; border-bottom: 0; padding: 16px 14px 6px 20px; }
+.feuille-tete h2 { font-size: 1.75rem; }
+.feuille-tete .fermer { border-radius: 50%; border-color: var(--ligne-forte); background: rgba(9, 26, 19, .7); color: var(--encre); }
+.feuille-pied { background: rgba(7, 21, 15, .92); }
+
+/* Écran de séance : une seule barre, un segment doré par sprint ; les chiffres seulement la dernière minute et en dépassement */
+.chrono-barre { background: transparent; border-bottom: 0; padding: 6px 20px 4px; gap: 10px; }
+.segments { flex: 1; display: flex; gap: 6px; }
+.segments > i { flex: 1; height: 6px; border-radius: 3px; background: rgba(239, 231, 210, .16); overflow: hidden; position: relative; }
+.segments > i > b { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--or); border-radius: 3px; transition: width .5s linear; }
+.segments > i.fini > b { width: 100%; }
+.chrono-barre .temps-fin { font-weight: 700; color: var(--or); font-variant-numeric: tabular-nums; }
+.chrono-barre .temps-fin.depasse { color: var(--rouge); }
+.coco-ligne { padding: 6px 20px 0; display: flex; }
+.coco-ligne .coco-mini { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px 3px 4px; border-radius: 999px; border: 1px solid var(--or); color: var(--or); background: rgba(9, 26, 19, .85); font-size: var(--t-s); }
+.coco-ligne .coco-mini.e-manger { border-color: var(--or); color: var(--or); }
+.bloc-tete .reperes, .mission-tete .repere { color: var(--or); font-weight: 700; font-size: var(--t-s); }
+.bloc-tete b { display: block; font-family: var(--f-display); font-weight: 600; font-size: 1.45rem; line-height: 1.2; margin-top: 2px; }
+.mission-tete { background: var(--feuille); border: 1px solid var(--ligne-forte); border-radius: var(--r); padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.mission-tete h3 { font-family: var(--f-display); font-weight: 600; font-size: 1.6rem; line-height: 1.2; margin: 0; }
+.sujet { border-color: var(--ligne-forte); border-left-color: var(--or); }
+@media (prefers-reduced-motion: reduce) { .segments > i > b { transition: none; } }
+
 /* ---------- Le perchoir (carnets reliés) et le miroir ---------- */
-.perchoir-reste { margin: 0; font-weight: 600; }
-.perchoir-rang { display: flex; flex-wrap: wrap; gap: 14px 22px; justify-content: center; }
-.perchoir-coco { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 88px; text-align: center; }
-.perchoir-coco .coco-avatar { margin-bottom: 4px; }
-.perchoir-coco.affame .coco-avatar { filter: grayscale(1); opacity: .75; }
-.perchoir-qui { font-size: .9rem; color: var(--encre-2); }
-.perchoir-qui.toi { color: var(--bic); font-weight: 700; }
-.perchoir-etat { font-size: .8rem; color: var(--encre-2); }
-.perchoir-nids { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-.nid-jour { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 2px; border-radius: 12px; border: 1px solid var(--ligne-forte); min-height: 58px; }
-.nid-jour.auj { border-width: 2px; border-color: var(--bic); }
-.nid-jour.dore { background: color-mix(in srgb, #d4af37 22%, transparent); border-color: #d4af37; }
-.nid-jour.a-venir { opacity: .5; }
-.nid-oeufs { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; min-height: 22px; }
-.oeuf { width: 12px; height: 16px; border-radius: 50% 50% 46% 46% / 60% 60% 40% 40%; background: #f3ead7; border: 1px solid #c9b48a; }
-.nid-jour.dore .oeuf { background: #e9c75c; border-color: #b8901f; }
-.nid-j { font-size: .75rem; color: var(--encre-2); font-weight: 600; }
-.miroir-q { margin: 0; font-weight: 600; }
+.perchoir-reste { margin: 0; color: var(--encre-2); }
+.perchoir-scene { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 6px 0 0; }
+.perchoir-scene::after { content: ""; position: absolute; left: -16px; right: -16px; bottom: 0; height: 34px; z-index: 0;
+  border-top: 3px solid var(--or); background: linear-gradient(to bottom, rgba(214, 178, 94, .1), rgba(0, 0, 0, .35)); }
+.perchoir-scene::before { content: ""; position: absolute; left: 2px; bottom: -6px; width: 14px; height: 32px; border-radius: 7px; z-index: 1;
+  background: linear-gradient(to right, #b8913d, #e7c873, #b8913d); }
+.perchoir-place { position: relative; z-index: 1; display: flex; justify-content: center; padding-bottom: 31px; }
+.perchoir-place .coco-avatar { filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .35)); }
+.perchoir-place.affame .coco-img { filter: saturate(.35) brightness(.9); }
+.perchoir-noms { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; text-align: center; }
+.perchoir-noms > div { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.perchoir-noms b { font-family: var(--f-display); font-weight: 600; font-size: 1.45rem; line-height: 1.1; }
+.perchoir-qui { color: var(--encre-2); }
+.perchoir-qui.toi { color: var(--or); font-weight: 700; }
+.perchoir-etat { margin-top: 6px; font-size: var(--t-s); font-weight: 700; padding: 3px 14px; border-radius: 999px; border: 1px solid var(--ligne-forte); color: var(--encre-2); background: rgba(239, 231, 210, .05); }
+.perchoir-etat.mange { color: var(--vert); border-color: color-mix(in srgb, var(--vert) 55%, transparent); background: var(--vert-doux); }
+.perchoir-nids { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; padding-top: 14px; border-top: 1px solid var(--ligne); }
+.nid-jour { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 7px 2px 6px; border-radius: 12px; border: 1px solid var(--ligne-forte); background: rgba(214, 178, 94, .06); }
+.nid-jour.auj { border: 2px solid var(--or); background: transparent; }
+.nid-jour.dore { border-color: var(--or); background: rgba(214, 178, 94, .2); box-shadow: inset 0 0 0 1px rgba(214, 178, 94, .35); }
+.nid-jour.a-venir { border-style: dashed; border-color: rgba(239, 231, 210, .2); background: transparent; }
+.nid-j { font-size: var(--t-s); color: var(--or); }
+.nid-jour.auj .nid-j { color: var(--encre); }
+.nid-jour.a-venir .nid-j { color: var(--encre-3); }
+.nid-bol { position: relative; width: 40px; height: 22px; display: flex; justify-content: center; align-items: flex-end; gap: 2px; padding-bottom: 6px; }
+.nid-bol svg { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--or); }
+.nid-bol .fond { fill: transparent; }
+.nid-bol.plein .fond { fill: #6b4423; }
+.nid-jour.a-venir .nid-bol svg { color: rgba(239, 231, 210, .3); }
+.nid-jour.auj .nid-bol svg { color: var(--encre); }
+.nid-bol .oeuf { position: relative; z-index: 1; width: 9px; height: 11px; border-radius: 50% 50% 46% 46% / 60% 60% 40% 40%; background: #f5efe0; box-shadow: 0 0 0 1px rgba(0, 0, 0, .15); }
+.perchoir-regle { text-align: center; }
+.miroir-q { font-weight: 700; font-size: var(--t-l); line-height: 1.35; }
+/* pistes de barres : vides en crème très léger, pour qu'une barre vide ne se lise pas comme une barre pleine */
+.bilan-barre, .route-barre { background: rgba(239, 231, 210, .1); }
+/* texte posé directement sur le marbre (titres de page, compte à rebours, devise, en-tête de séance) : un halo sombre
+   serré derrière les lettres garde le contraste au-dessus de 4,5:1 même sur les veines dorées les plus claires */
+body { text-shadow: 0 0 2px rgba(5, 14, 10, .95), 0 0 6px rgba(5, 14, 10, .9), 0 0 12px rgba(5, 14, 10, .6); }
+button, .btn, .puce, input, textarea, select, .coco-mini, .nid-jour, .perchoir-etat, .barre-nav, nav, .onglets, .bilan-tend, .bilan-resume span { text-shadow: none; }
+.date-du-jour, .etat-sync, .page-titre p, .compte-sous { color: var(--encre-2); }

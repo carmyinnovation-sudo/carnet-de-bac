@@ -202,12 +202,20 @@ function actMission(zone, p, ctx) {
   const chap = chapitreMission(etat);
   const mat = (CHAP[chap] || {}).mat || def.mat;
 
+  // un seul repère par mission, et son titre une seule fois : l’enquête (étude de documents) compte ses 4 indices,
+  // puis « Dernière étape » pour l’intro ; les autres missions, « Étape n sur N »
+  const repere = (etapes, k) => {
+    if (k >= etapes.length) return "Corrigé";
+    if (M.type === "etude") return k < 4 ? `Indice ${k + 1} sur 4 · ${etapes[k].titre}` : `Dernière étape · ${etapes[k].titre}`;
+    return `Étape ${k + 1} sur ${etapes.length} · ${etapes[k].titre}`;
+  };
   const entete = (etapes, k) => h("div", { class: "mission-tete" },
+    h("div", { class: "repere" }, repere(etapes, k)),
+    h("h3", null, `Mission · ${titreMission(M)}`),
 //<<mission-puces
     h("div", { class: "puces" }, h("span", { class: "puce bac" }, "Mission imposée"), M.retard ? h("span", { class: "puce retard" }, "En retard : passe en premier") : null),
 //>>
-    h("ol", { class: "etapes-mission" }, [...etapes.map((e) => e.titre), "Corrigé"].map((t, j) => h("li", { class: j < k ? "fini" : j === k ? "encours" : "" }, `${j + 1}. ${t}`))),
-    k < etapes.length ? h("p", { class: "petit" }, `Étape ${k + 1} sur ${etapes.length} · ${etapes[k].duree}. Ton brouillon est gardé à chaque mot : si le ${motDuJour(jour)} se termine, tu reprendras ici. Astuce : le micro de ton clavier permet de dicter.`) : null);
+    k < etapes.length ? h("p", { class: "petit" }, `${etapes[k].duree.replace(/^./, (c) => c.toUpperCase())}. Ton brouillon est gardé à chaque mot : si le ${motDuJour(jour)} se termine, tu reprendras ici. Astuce : le micro de ton clavier permet de dicter.`) : null);
 
   const celebrer = (note, resume, nbErr) => {
     const suivante = typeMission(M.n + 1);
@@ -474,10 +482,12 @@ function actMission(zone, p, ctx) {
       if ((etat.etape || 0) >= sous.length) return terminer({ note: null, erreurs: [], exo: null });
       const s = sous[etat.etape];
       vider(zone).append(h("div", { class: "mission-tete" },
+        h("div", { class: "repere" }, `Étape ${etat.etape + 1} sur ${sous.length} · ${s.titre}`),
+        h("h3", null, `Mission · ${titreMission(M)}`),
 //<<mission-puces-etapes
         h("div", { class: "puces" }, h("span", { class: "puce bac" }, "Mission imposée"), M.retard ? h("span", { class: "puce retard" }, "En retard : passe en premier") : null),
 //>>
-        h("ol", { class: "etapes-mission" }, sous.map((x, j) => h("li", { class: j < etat.etape ? "fini" : j === etat.etape ? "encours" : "" }, `${j + 1}. ${x.titre}`)))));
+      ));
       const zoneSous = h("div", { class: "pile", style: "gap:14px" });
       zone.append(zoneSous);
       const sousCtx = { chrono: ctx.chrono, libelleSuite: etat.etape + 1 < sous.length ? "Étape suivante" : "Terminer la mission",

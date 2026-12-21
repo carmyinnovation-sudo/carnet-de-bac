@@ -46,6 +46,7 @@ function participantsPerchoir() {
   return d && d.lundi === lundiDe(todayKey()) && Array.isArray(d.liste) && d.liste.length > 1 ? d.liste : null;
 }
 
+const NID_SVG = `<svg viewBox="0 0 40 22" aria-hidden="true"><path class="fond" d="M2 6 Q20 30 38 6"/><path d="M2 6 Q20 26 38 6" stroke="currentColor" stroke-width="2" fill="none"/></svg>`;
 function cartePerchoir() {
   noterPerchoir();
   chargerPerchoir();
@@ -55,22 +56,26 @@ function cartePerchoir() {
   // « toi » : son propre carnet fait foi tout de suite, sans attendre que le serveur l’ait reçu
   const perroquets = liste.map((p) => ({ p, j: p.toi ? JOURS_SEMAINE.map((_, i) => addDays(lundi, i) <= auj && jourValide(addDays(lundi, i))) : p.jours }));
   const affames = perroquets.filter((x) => !x.j[k]).length;
+  const nid = (i) => {
+    const n = i > k ? 0 : perroquets.filter((x) => x.j[i]).length, tous = n === perroquets.length;
+    const bol = h("span", { class: n ? "nid-bol plein" : "nid-bol", "aria-hidden": "true" }, ...Array.from({ length: n }, () => h("span", { class: "oeuf" })));
+    bol.insertAdjacentHTML("afterbegin", NID_SVG);
+    return h("div", { class: "nid-jour" + (tous ? " dore" : "") + (i > k ? " a-venir" : "") + (i === k ? " auj" : ""), role: "listitem",
+      "aria-label": `${JOURS_SEMAINE[i]} : ${i > k ? "à venir" : pluriel(n, "œuf")}${tous ? ", tous ont mangé" : ""}` },
+      h("span", { class: "nid-j", "aria-hidden": "true" }, JOURS_SEMAINE[i].slice(0, 3).replace(/^./, (c) => c.toUpperCase())), bol);
+  };
   return h("section", { class: "carte perchoir", "aria-labelledby": "t-perchoir" },
     h("div", { class: "carte-titre" }, h("h2", { id: "t-perchoir" }, "Le perchoir")),
     h("p", { class: "perchoir-reste" }, affames ? `Encore ${pluriel(affames, "perroquet")} à nourrir aujourd’hui.` : "Tous les perroquets ont mangé aujourd’hui."),
-    h("div", { class: "perchoir-rang", role: "list" }, perroquets.map(({ p, j }) =>
+    h("div", { class: "perchoir-scene", "aria-hidden": "true" }, perroquets.map(({ j }) =>
+      h("div", { class: "perchoir-place" + (j[k] ? "" : " affame") }, avatarCoco(104, j[k] ? "mange" : "triste")))),
+    h("div", { class: "perchoir-noms", role: "list" }, perroquets.map(({ p, j }) =>
       h("div", { class: "perchoir-coco" + (j[k] ? "" : " affame"), role: "listitem" },
-        avatarCoco(56, j[k] ? null : "triste"),
         h("b", null, "Coco"),
         h("span", { class: "perchoir-qui" + (p.toi ? " toi" : "") }, p.toi ? "toi" : p.prenom),
-        h("span", { class: "perchoir-etat" }, j[k] ? "a bien mangé" : "attend son repas")))),
-    h("div", { class: "perchoir-nids", role: "list", "aria-label": "Les nids de la semaine" }, JOURS_SEMAINE.map((nom, i) => {
-      const n = i > k ? 0 : perroquets.filter((x) => x.j[i]).length, tous = n === perroquets.length;
-      const cls = "nid-jour" + (tous ? " dore" : "") + (i > k ? " a-venir" : "") + (i === k ? " auj" : "");
-      return h("div", { class: cls, role: "listitem", "aria-label": `${nom} : ${i > k ? "à venir" : pluriel(n, "œuf")}${tous ? ", tous ont mangé" : ""}` },
-        h("span", { class: "nid-oeufs", "aria-hidden": "true" }, ...Array.from({ length: n }, () => h("span", { class: "oeuf" }))),
-        h("span", { class: "nid-j", "aria-hidden": "true" }, "LMMJVSD"[i]));
-    })));
+        h("span", { class: "perchoir-etat" + (j[k] ? " mange" : "") }, j[k] ? "a bien mangé" : "attend son repas")))),
+    h("div", { class: "perchoir-nids", role: "list", "aria-label": "Les nids de la semaine" }, JOURS_SEMAINE.map((_, i) => nid(i))),
+    h("p", { class: "petit perchoir-regle" }, "Un œuf dans le nid pour chaque perroquet qui a mangé ; le nid devient doré le jour où tous ont mangé."));
 }
 
 /* ---------- Le miroir ----------

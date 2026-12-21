@@ -156,11 +156,27 @@ function lancerSoiree(opts) {
     pastille.dataset.t = t; pastille.className = "coco-mini e-" + v.etape;
     pastille.lastChild.textContent = t;
   };
+  // sous la barre, seulement Coco (les pastilles de sprints sont remplacées par les segments de la barre)
   const majChips = () => {
     if (!chips) return;
-    if (!pastille) pastille = h("span", { class: "coco-mini", role: "status" }, avatarCoco(18), h("b", null, ""));
-    vider(chips).append(...etat.plan.blocs.map((b, k) => h("span", { class: k < etat.msBlocs.length ? "fini" : k === etat.iBloc && etat.phase === "bloc" ? "encours" : "" }, `${k + 1}. ${ROLES_BLOC[b.role].court}`)), pastille);
+    if (!pastille) { pastille = h("span", { class: "coco-mini", role: "status" }, avatarCoco(20), h("b", null, "")); chips.append(pastille); }
+    majSegments();
     majPastille();
+  };
+  // un segment par sprint : doré quand il est fini, qui se remplit pendant le sprint en cours
+  const majSegments = (pct) => {
+    if (!barre) return;
+    [...barre.segs.children].forEach((s, k) => {
+      const fini = k < etat.msBlocs.length;
+      s.classList.toggle("fini", fini);
+      s.firstChild.style.width = fini ? "" : k === etat.iBloc && etat.phase === "bloc" && pct != null ? `${pct}%` : "0%";
+    });
+  };
+  // les chiffres du temps : seulement la dernière minute et en dépassement
+  const majFin = (r) => {
+    const montrer = r != null && r <= 60000;
+    barre.fin.hidden = !montrer;
+    if (montrer) { barre.fin.textContent = r >= 0 ? fmtChrono(r) : "+" + fmtChrono(-r); barre.fin.classList.toggle("depasse", r < 0); }
   };
   function tick() {
     if (!barre) return;
@@ -168,17 +184,19 @@ function lancerSoiree(opts) {
       const r = reste();
       barre.lab.textContent = `${Mot} ${etat.iBloc + 1}/${etat.plan.nb}`;
       barre.temps.textContent = r >= 0 ? fmtChrono(r) : "+" + fmtChrono(-r);
-      barre.jauge.style.width = `${clamp(msBloc() / (dureeBloc() * 60000) * 100, 0, 100)}%`;
+      majSegments(clamp(msBloc() / (dureeBloc() * 60000) * 100, 0, 100));
+      majFin(r);
       if (r <= 0 && chronoLance && !alerte) { alerte = true; bip(2); montrerFinBloc(); }
     } else if (etat.phase === "pause" && etat.pauseDebut) {
       const r = dureePause() * 60000 - (Date.now() - etat.pauseDebut);
       barre.lab.textContent = "Pause";
       barre.temps.textContent = r >= 0 ? fmtChrono(r) : "+" + fmtChrono(-r);
-      barre.jauge.style.width = `${clamp(100 - r / (dureePause() * 60000) * 100, 0, 100)}%`;
+      majSegments(); majFin(r);
       majPause();
     } else {
       barre.lab.textContent = etat.phase === "bilan" ? "Bilan" : `${Mot} ${Math.min(etat.iBloc + 1, etat.plan.nb)}/${etat.plan.nb}`;
       barre.temps.textContent = etat.phase === "bilan" ? fmtMin(Math.round(somme(etat.msBlocs) / 60000)) : fmtChrono(dureeBloc() * 60000);
+      majSegments(); majFin(null);
     }
     tours++;
     if (tours % 4 === 0) majPastille();
@@ -285,8 +303,10 @@ function lancerSoiree(opts) {
     const b = blocActuel();
     const zone = vider(f.corps);
     f.corps.scrollTop = 0;
-    zone.append(h("div", { class: "bloc-tete" },
-      h("div", { class: "petit" }, `${Mot} ${etat.iBloc + 1} sur ${etat.plan.nb} · ${titreDuBloc(b, etat.date)}`), h("b", null, d.titre)));
+    const numero = h("span", { class: "sr" }, `${Mot} ${etat.iBloc + 1} sur ${etat.plan.nb} · `);
+    zone.append(d.type === "mission"
+      ? h("div", { class: "bloc-tete sr" }, numero, `${titreDuBloc(b, etat.date)} · ${d.titre}`)
+      : h("div", { class: "bloc-tete" }, h("div", { class: "petit" }, numero, titreDuBloc(b, etat.date)), h("b", null, d.titre)));
     const sousZone = h("div", { class: "pile", style: "gap:14px" });
     zone.append(sousZone);
     if (alerte) montrerFinBloc();
@@ -439,9 +459,11 @@ function lancerSoiree(opts) {
     avantFermeture: arreter,
     construire: (feuille) => {
       f = feuille;
-      barre = { lab: h("span", { class: "temps" }, `${Mot} ${etat.iBloc + 1}/${etat.plan.nb}`), jauge: h("i", { style: "width:0%" }), temps: h("span", { class: "tnum", style: "font-weight:700" }, fmtChrono(dureeBloc() * 60000)) };
-      const el = h("div", { class: "chrono-barre" }, barre.lab, h("div", { class: "barre" }, barre.jauge), barre.temps);
-      chips = h("div", { class: "etapes", style: "padding:8px 20px 0" });
+      // une seule barre : un segment par sprint ; le numéro et le temps restent lisibles par les lecteurs d’écran
+      barre = { lab: h("span", { class: "sr" }, `${Mot} ${etat.iBloc + 1}/${etat.plan.nb}`), temps: h("span", { class: "sr tnum" }, fmtChrono(dureeBloc() * 60000)),
+        segs: h("div", { class: "segments", "aria-hidden": "true" }, ...etat.plan.blocs.map(() => h("i", null, h("b")))), fin: h("span", { class: "temps-fin", hidden: true }) };
+      const el = h("div", { class: "chrono-barre" }, barre.lab, barre.segs, barre.fin, barre.temps);
+      chips = h("div", { class: "coco-ligne" });
       f.feuille.insertBefore(el, f.corps);
       f.feuille.insertBefore(chips, f.corps);
       majChips();
