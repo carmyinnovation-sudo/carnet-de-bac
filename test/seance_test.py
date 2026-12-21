@@ -127,7 +127,7 @@ try:
         assert "sur 6 sprints" in t, "l'anneau doit compter les sprints du soir"
         assert "Coco · poussin" in t and "0 plume · encore 10 pour devenir petit perroquet" in t, t[:1200]
         assert "Ce soir avec Coco" in t and "Il mange : 0 / 10 graines pour décoller. 1 réponse = 1 graine." in t, t[:1200]
-        assert "Comment gagner des plumes" not in t and not pg.locator("#nom-coco").count(), "carte de Coco : une seule règle, le nom derrière un bouton"
+        assert "Comment gagner des plumes" not in t and not pg.locator("#nom-coco").count(), "carte de Coco : une seule règle, pas de champ de nom"
         assert "Triste et affamé" not in t, "un carnet tout neuf ne doit pas rendre Coco triste"
         assert pg.locator(".coco-carte .voyage-piste").count() == 1 and pg.locator(".coco-carte .v-graines .v-lab").inner_text() == "0/10", "le trajet du soir manque"
         assert "Tu n’as pas besoin d’être exceptionnel aujourd’hui, tu dois simplement faire mieux qu’hier." in t, "la phrase du frère doit être en haut"
@@ -340,22 +340,18 @@ try:
         pg.locator(".coco-carte").screenshot(path=str(ROOT / "test" / "seance-coco-vol.png"))
         c.close()
 
-        # ---------- D) Un nom pour Coco ; le rythme est fixe et expliqué dans Plus ----------
-        docs = {("app", "config"): {"programme": {"debut": "2099-01-01"}}}; cle = str(uuid.uuid4()); c, pg = ouvrir(docs, cle)
-        pg.get_by_role("button", name="Lui donner un nom").click(); pg.wait_for_timeout(200)
-        pg.get_by_role("button", name="Valider").click(); pg.wait_for_timeout(200)
-        assert ("progres", "perroquet") not in docs, "nom vide accepté"
-        pg.locator("#nom-coco").fill("  Rico  "); pg.get_by_role("button", name="Valider").click(); pg.wait_for_timeout(400)
-        assert coco(docs).get("nom") == "Rico" and not coco(docs).get("plumes"), coco(docs)
+        # ---------- D) Il s’appelle Coco partout (un nom donné avant reste en base sans s’afficher) ; le rythme est fixe et expliqué dans Plus ----------
+        docs = {("app", "config"): {"programme": {"debut": "2099-01-01"}}, ("progres", "perroquet"): {"nom": "Rico", "plumes": 0}}; cle = str(uuid.uuid4()); c, pg = ouvrir(docs, cle)
         t = pg.inner_text("body")
-        assert "Rico · poussin" in t and not pg.locator("#nom-coco").count(), t[:900]
+        assert "Coco · poussin" in t and "Rico" not in t and pg.get_by_role("button", name="Lui donner un nom").count() == 0 and not pg.locator("#nom-coco").count(), t[:900]
+        assert coco(docs).get("nom") == "Rico", "le nom déjà donné reste en base"
         pg.get_by_role("button", name="Commencer la séance").click(); pg.wait_for_timeout(200)
-        assert "Rico :" in V(pg).inner_text()
+        assert "Coco :" in V(pg).inner_text() and "Rico" not in V(pg).inner_text()
         V(pg).locator(".fermer").click(); pg.wait_for_timeout(200)
         pg.goto(f"http://localhost:{PORT}/?k={cle}#plus"); pg.wait_for_timeout(700)
         t = pg.inner_text("body")
         assert "6 sprints de 8 min · 1 h avec les pauses" in t and "montée" not in t, t[:1500]
-        assert "Rico, le perroquet" in t
+        assert "Coco, le perroquet" in t and "Rico" not in t
         avant_cfg = json.dumps(docs[("app", "config")], sort_keys=True)
         assert pg.locator(".ligne, .rangee").filter(has_text="Séance du soir").get_by_role("button", name="Modifier").count() == 0, "rien à modifier : le bouton doit dire « Voir »"
         pg.locator(".ligne, .rangee").filter(has_text="Séance du soir").get_by_role("button", name="Voir").click(); pg.wait_for_timeout(200)
@@ -413,4 +409,4 @@ finally:
     srv.terminate()
 if problemes: print("Textes cassés :", problemes); sys.exit(1)
 if erreurs_js: print("Erreurs JS :", erreurs_js); sys.exit(1)
-print("Séance 8/3 : 6 sprints, 45 min, pauses, reprise après fermeture, arrêt ; Coco : graines, décollage, vol, nid, triste et affamé puis nourri, plumes, nom : OK")
+print("Séance 8/3 : 6 sprints, 45 min, pauses, reprise après fermeture, arrêt ; Coco : graines, décollage, vol, nid, triste et affamé puis nourri, plumes, toujours appelé Coco : OK")

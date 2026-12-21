@@ -126,6 +126,7 @@ function lancerSoiree(opts) {
     //<<bilan-acquis-soiree
     noterAcquis(); // la photo du jour de ce qui est sûr, pour le bilan par domaine
     //>>
+    noterPerchoir(); // journée faite : son perroquet a mangé, les autres participants le voient
   };
   const garderEcran = async () => {
     try { if (navigator.wakeLock && !verrou && !document.hidden) { verrou = await navigator.wakeLock.request("screen"); verrou.addEventListener("release", () => { verrou = null; }); } } catch (e) { verrou = null; }

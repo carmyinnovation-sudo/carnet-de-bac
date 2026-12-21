@@ -135,7 +135,10 @@ function vueCeSoir() {
     out.push(h("section", { class: "carte mot" }, h("div", { class: "petit" }, "Le mot de ton frère", S.config.mot.date ? ` · ${fmtDateCourte(S.config.mot.date)}` : ""), h("p", { class: "mot-txt" }, S.config.mot.texte)));
   }
 
-  /* Coco, puis la mission imposée et la séance du soir */
+  /* Le perchoir des carnets reliés et le miroir de la semaine, puis Coco, la mission imposée et la séance du soir */
+  const perchoir = cartePerchoir(), miroir = carteMiroir();
+  if (perchoir) out.push(perchoir);
+  if (miroir) out.push(miroir);
   out.push(carteCoco());
   out.push(carteMission());
 //<<seance-place

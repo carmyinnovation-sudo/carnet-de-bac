@@ -16,7 +16,8 @@ const COCO_NIVEAUX = [[0, "Poussin"], [10, "Petit perroquet"], [40, "Perroquet"]
 const COCO_PLAFONDS = { bloc: 8, seance: 3, mission: 5, transformee: 10, incompris: 3 }; // plumes par jour, au plus (« pas compris » : 3, pour qu’il ne se farme pas)
 const COCO_MOTIFS = { bloc: "sprint fini", seance: "séance complète", mission: "mission accomplie", transformee: "ancienne erreur maîtrisée", incompris: "« pas compris » expliqué" };
 const etatCoco = () => Object.assign({ plumes: 0, mots: [], journal: [] }, S.progres.get("perroquet") || {});
-const nomCoco = () => (etatCoco().nom || "Coco").slice(0, 20);
+// le perroquet s’appelle Coco dans tous les carnets (décision du 21 déc. 2026) : un nom déjà donné reste en base, sans s’afficher
+const nomCoco = () => "Coco";
 function niveauCoco(plumes) {
   let k = 0;
   COCO_NIVEAUX.forEach(([seuil], i) => { if (plumes >= seuil) k = i; });
@@ -165,19 +166,6 @@ function carteCoco() {
   const e = etatCoco(), niv = niveauCoco(e.plumes || 0), v = voyageDuSoir(), triste = cocoTriste();
   const reste = niv.suivant ? niv.suivant.seuil - (e.plumes || 0) : 0;
   const mots = (e.mots || []).length;
-  const zoneNom = h("div", { class: "coco-nom" });
-  const ouvrirNom = () => {
-    const champNom = h("input", { type: "text", id: "nom-coco", maxlength: "20", placeholder: "Coco", autocomplete: "off", "aria-label": "Son nom" });
-    const valider = () => {
-      const nom = champNom.value.trim().replace(/\s+/g, " ").slice(0, 20);
-      if (!nom) { toast("Écris un nom d’abord."); champNom.focus(); return; }
-      Store.ecrire("progres", "perroquet", Object.assign(etatCoco(), { nom })); toast(`🦜 ${nom}, enchanté.`); rendre();
-    };
-    champNom.addEventListener("keydown", (ev) => { if (ev.key === "Enter") valider(); });
-    vider(zoneNom).append(h("div", { class: "rangee", style: "gap:8px" }, champNom, h("button", { class: "btn", type: "button", onclick: valider }, "Valider")));
-    champNom.focus();
-  };
-  if (!e.nom) zoneNom.append(h("button", { class: "btn fantome petit-btn", type: "button", onclick: ouvrirNom }, "Lui donner un nom"));
   const etatAvatar = triste ? "triste" : v.etape === "nid" ? "nid" : null;
   return h("section", { class: "carte coco-carte", "aria-labelledby": "titre-coco" },
     h("div", { class: "coco-tete" }, avatarCoco(88, etatAvatar),
@@ -187,8 +175,7 @@ function carteCoco() {
         h("p", { class: "petit" }, `${pluriel(e.plumes || 0, "plume")}${niv.suivant ? ` · encore ${reste} pour devenir ${niv.suivant.nom.toLowerCase()}` : " · le plus haut niveau"}`))),
     h("p", { class: "petit", style: "margin:2px 0 -4px" }, "Ce soir avec " + nomCoco()),
     voyageCoco(v, { texte: true, triste }),
-    mots ? h("p", { class: "petit" }, `Il connaît ${pluriel(mots, "mot")} : tes anciennes erreurs, maintenant sues.`) : null,
-    e.nom ? null : zoneNom);
+    mots ? h("p", { class: "petit" }, `Il connaît ${pluriel(mots, "mot")} : tes anciennes erreurs, maintenant sues.`) : null);
 }
 // pour le grand frère (Progrès) : plumes, niveau, mots appris
 function carteCocoSuivi() {

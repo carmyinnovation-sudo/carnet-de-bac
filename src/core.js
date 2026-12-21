@@ -100,7 +100,7 @@ const DEFAUTS = {
 //>>
 // points d’accroche des modules qu’un profil ajoute (test d’entrée…) : vides par défaut, rien ne change sans eux
 const CROCHETS = {};
-const COLLECTIONS = ["sessions", "jours", "notes", "erreurs", "cartes", "progres", "chapitres", "exercices"];
+const COLLECTIONS = ["sessions", "jours", "notes", "erreurs", "cartes", "progres", "chapitres", "exercices", "perchoir"];
 const S = {
   config: structuredClone(DEFAUTS),
   sync: "chargement",   // chargement | ok | lent | local
