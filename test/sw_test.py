@@ -30,16 +30,16 @@ try:
         # un autre carnet du site a déjà son cache, et un vieux cache du carnet de bac traîne
         pg.goto(f"http://localhost:{PORT}/bts/"); pg.wait_for_timeout(300)
         pg.evaluate("""async () => { await (await caches.open('carnet-bts-v1')).put('/bts/', new Response('bts'));
-                                     await (await caches.open('carnet-v5')).put('/vieux', new Response('vieux')); }""")
+                                     await (await caches.open('carnet-v6')).put('/vieux', new Response('vieux')); }""")
         pg.goto(f"http://localhost:{PORT}/?k={uuid.uuid4()}"); pg.wait_for_timeout(1500)
         pg.evaluate("navigator.serviceWorker.ready"); pg.wait_for_timeout(800)
         cles = pg.evaluate("caches.keys()")
         assert "carnet-bts-v1" in cles, f"le cache du carnet BTS a été supprimé : {cles}"
-        assert "carnet-v6" in cles and "carnet-v5" not in cles, f"le vieux cache du carnet de bac doit partir : {cles}"
+        assert "carnet-v7" in cles and "carnet-v6" not in cles, f"le vieux cache du carnet de bac doit partir : {cles}"
         # la page du carnet BTS n'est pas prise en charge ni mise en cache à la place du carnet de bac
         pg.goto(f"http://localhost:{PORT}/bts/"); pg.wait_for_timeout(500)
         assert "Page du carnet BTS" in pg.inner_text("body")
-        garde = pg.evaluate("async () => { const r = await (await caches.open('carnet-v6')).match(location.origin + '/index.html'); return r ? (await r.text()).slice(0, 4000) : ''; }")
+        garde = pg.evaluate("async () => { const r = await (await caches.open('carnet-v7')).match(location.origin + '/index.html'); return r ? (await r.text()).slice(0, 4000) : ''; }")
         assert "Carnet de bac" in garde and "Page du carnet BTS" not in garde, "le carnet BTS a écrasé la page du carnet de bac"
         # hors ligne : le carnet de bac s'ouvre depuis son cache
         c.set_offline(True)

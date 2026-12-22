@@ -191,7 +191,7 @@ function lancerSoiree(opts) {
       const r = dureePause() * 60000 - (Date.now() - etat.pauseDebut);
       barre.lab.textContent = "Pause";
       barre.temps.textContent = r >= 0 ? fmtChrono(r) : "+" + fmtChrono(-r);
-      majSegments(); majFin(r);
+      majSegments(); majFin(null); // le grand minuteur de la pause affiche déjà le temps : pas deux fois les mêmes chiffres
       majPause();
     } else {
       barre.lab.textContent = etat.phase === "bilan" ? "Bilan" : `${Mot} ${Math.min(etat.iBloc + 1, etat.plan.nb)}/${etat.plan.nb}`;
