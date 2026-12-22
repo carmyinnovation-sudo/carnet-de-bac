@@ -3,7 +3,7 @@
    Le site héberge d'autres carnets dans des sous-dossiers (bts/…) : ce service worker ne touche
    ni à leurs pages ni à leurs caches. Il ne garde que la page du carnet de bac et n'efface que ses
    propres anciens caches (carnet-v…). */
-const CACHE = "carnet-v6";
+const CACHE = "carnet-v7";
 const RACINE = new URL("./", self.location).pathname;
 const FICHIERS = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./favicon.png"];
 self.addEventListener("install", (e) => {

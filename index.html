@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Carnet de bac 2027</title>
 <meta name="description" content="Révisions du soir, cartes mémoire, exercices type bac et suivi de progression.">
-<meta name="theme-color" content="#1f4fd8">
+<meta name="theme-color" content="#0a1d15">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Carnet de bac">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="robots" content="noindex, nofollow">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -35,13 +35,18 @@
   --or: #d6b25e;
   --bic: #d6b25e;
   --sur-bic: #10241a;
-  --bic-doux: rgba(214, 178, 94, .14);
+  /* les teintes douces sont pleines (déjà mélangées à la couleur des cartes) : un bandeau, une pastille ou une
+     réponse juste/fausse posés sur le marbre gardent le même fond, donc le même contraste, qu'en carte */
+  --bic-doux: #273320;
   --rouge: #ff8f8f;
-  --rouge-doux: rgba(255, 143, 143, .13);
+  --rouge-doux: #2b2d26;
   --vert: #86d9ae;
-  --vert-doux: rgba(134, 217, 174, .13);
+  --vert-doux: #1b362a;
   --orange: #f2b866;
-  --orange-doux: rgba(242, 184, 102, .14);
+  --orange-doux: #2b3421;
+  --bleu: var(--or);              /* le cadre des exercices des leçons (module des leçons) : doré, comme le reste */
+  --fond-2: rgba(239, 231, 210, .07); /* la ligne « total » des calculs des leçons */
+  --halo: 0 0 2px rgba(5, 14, 10, .95), 0 0 6px rgba(5, 14, 10, .9), 0 0 12px rgba(5, 14, 10, .6);
   --ombre: 0 14px 34px -22px rgba(0, 0, 0, .85);
 
   /* graphiques (palette validée, version sombre) */
@@ -724,8 +729,17 @@ input[type="text"], input[type="number"], input[type="date"], select, textarea {
 .bilan-barre, .route-barre { background: rgba(239, 231, 210, .1); }
 /* texte posé directement sur le marbre (titres de page, compte à rebours, devise, en-tête de séance) : un halo sombre
    serré derrière les lettres garde le contraste au-dessus de 4,5:1 même sur les veines dorées les plus claires */
-body { text-shadow: 0 0 2px rgba(5, 14, 10, .95), 0 0 6px rgba(5, 14, 10, .9), 0 0 12px rgba(5, 14, 10, .6); }
-button, .btn, .puce, input, textarea, select, .coco-mini, .nid-jour, .perchoir-etat, .barre-nav, nav, .onglets, .bilan-tend, .bilan-resume span { text-shadow: none; }
+body { text-shadow: var(--halo); }
+/* pas de halo sur ce qui a son propre fond (boutons, pastilles, champs) ni, surtout, sur un fond clair (un halo sombre y ferait une tache) */
+button, .btn, .puce, input, textarea, select, .coco-mini, .nid-jour, .perchoir-etat, .barre-nav, nav, .onglets, .bilan-tend, .bilan-resume span,
+.toast, .etapes > span, .plan .ico, .etapes-mission li { text-shadow: none; }
+/* les boutons « fantômes » (Revenir…) n'ont pas de fond : ils gardent le halo */
+.btn.fantome { text-shadow: var(--halo); }
+/* des cartes là où le texte de travail était posé sur la feuille : les cases d'une mission (comme sur la maquette),
+   le cadre « À toi » des leçons, et les lignes de choix d'un chapitre */
+.champ-mission { background: var(--feuille); border: 1px solid var(--ligne-forte); border-radius: var(--r); padding: 14px 16px; }
+.lecon-exo { background: var(--feuille); }
+.chap { background: rgba(9, 26, 19, .9); padding-left: 10px; padding-right: 10px; }
 .date-du-jour, .etat-sync, .page-titre p, .compte-sous { color: var(--encre-2); }
 /* masqué à l'écran mais lu par les lecteurs d'écran, sans couper la ligne (le numéro du sprint, porté par la barre) */
 .sr-ligne { display: inline-block; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: pre; margin: -1px; }
@@ -4837,7 +4851,7 @@ function lancerSoiree(opts) {
       const r = dureePause() * 60000 - (Date.now() - etat.pauseDebut);
       barre.lab.textContent = "Pause";
       barre.temps.textContent = r >= 0 ? fmtChrono(r) : "+" + fmtChrono(-r);
-      majSegments(); majFin(r);
+      majSegments(); majFin(null); // le grand minuteur de la pause affiche déjà le temps : pas deux fois les mêmes chiffres
       majPause();
     } else {
       barre.lab.textContent = etat.phase === "bilan" ? "Bilan" : `${Mot} ${Math.min(etat.iBloc + 1, etat.plan.nb)}/${etat.plan.nb}`;
