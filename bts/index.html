@@ -3387,7 +3387,7 @@ function actCartes(zone, p, ctx) {
     };
     actions.append(h("button", { class: "btn grand primaire", type: "button", onclick: retourner }, "Voir la réponse"));
     vider(zone).append(
-      h("div", { class: "compteur" }, h("span", null, rattrapage ? `Deuxième passage · ${i + 1}/${paquet.length}` : `Carte ${i + 1} sur ${paquet.length}`), h("span", { class: "tnum" }, `${ok} sues · ${ko} à revoir`)),
+      h("div", { class: "compteur" }, h("span", null, rattrapage ? `Deuxième passage · ${i + 1}/${paquet.length}` : `Carte ${i + 1} sur ${paquet.length}`), h("span", { class: "tnum" }, `${ok} ${ok > 1 ? "sues" : "sue"} · ${ko} à revoir`)),
       flash, actions,
       h("p", { class: "petit" }, "Réponds dans ta tête (ou à voix haute) avant de retourner la carte.")
     );
@@ -3403,8 +3403,8 @@ function actCartes(zone, p, ctx) {
   function finir() {
     const n = ok + ko;
     vider(zone).append(
-      h("div", { class: "tampon-zone" }, h("div", { class: "tampon bleu" }, `${ok} / ${n}`), h("p", null, ko ? `${pluriel(ko, "carte")} reviendra demain.` : "Sans faute. Elles reviendront dans quelques jours.")),
-      h("button", { class: "btn grand primaire", type: "button", onclick: () => ctx.fini({ type: "cartes", chap: p.chap || null, n, ok, ko, resume: `${n} cartes · ${ok} sues` }) }, ctx.libelleSuite || "Terminer")
+      h("div", { class: "tampon-zone" }, h("div", { class: "tampon bleu" }, `${ok} / ${n}`), h("p", null, ko ? `${pluriel(ko, "carte")} ${ko > 1 ? "reviendront" : "reviendra"} demain.` : "Sans faute. Elles reviendront dans quelques jours.")),
+      h("button", { class: "btn grand primaire", type: "button", onclick: () => ctx.fini({ type: "cartes", chap: p.chap || null, n, ok, ko, resume: `${pluriel(n, "carte")} · ${ok} ${ok > 1 ? "sues" : "sue"}` }) }, ctx.libelleSuite || "Terminer")
     );
   }
   afficher();
