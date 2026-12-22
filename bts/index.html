@@ -3000,6 +3000,11 @@ const epreuvePassee = (mat, d) => { const e = epreuveDe(mat); return !!e && d > 
 const epreuveDuJour = (d) => EPREUVES_DATEES.find((e) => MATIERES[e.mat] && d >= e.date && d <= e.fin) || null;
 const finDuBTS = () => EPREUVES_DATEES.filter((e) => MATIERES[e.mat]).reduce((f, e) => (e.fin > f ? e.fin : f), "");
 const apresBTS = (d) => !!finDuBTS() && d > finDuBTS();
+// Une mission pas finie le jour d reprend-elle à la prochaine séance ? Non le 10 mai : le programme de missions s'arrête à la
+// première épreuve (finProgramme), et la prochaine séance (le 14) vient après. Les textes ne lui promettent alors pas « demain ».
+const suiteMissionDemain = (d) => { const s = soirPrevuApres(d); return soirPrevu(s) && s < finProgramme(); };
+// Les jours d'épreuve, une séance reste-t-elle avant la fin du BTS ? Non les 20 et 21 mai : ce sont ses dernières épreuves.
+const seanceAVenir = (d) => soirPrevu(soirPrevuApres(d));
 // Les matières des deux séances du jour d. Les 7 jours avant un DS (et son jour), sa matière prend toute sa séance :
 // « CEJM puis CEJM » au lieu de « CEJM puis culture générale » ; le week-end, la séance 2 (choix de Will du 21 déc. 2026).
 function SEANCES_DU_JOUR(d) {
@@ -5366,7 +5371,7 @@ function lancerSoiree(opts) {
       // les cartes ou le quiz, ou ouverte après un « pas compris ») est gardée à son étape (src/lecons.js) : elle reprendra là.
       h("b", null, `${dureeBloc()} minutes : ${MOT} terminé.`), " ", f.corps.querySelector(".lecon")
         ? `Ta leçon est gardée à l’étape où tu en es : elle reprendra là la prochaine fois${enMission ? ", avant ta mission" : ""}. Finis-la si tu veux, sinon ${dernier ? "c’est fini pour cette séance." : "pause, puis la suite."}`
-        : enMission ? (dernier ? `Ta mission est gardée telle quelle : tu la reprendras demain.` : "Ta mission est gardée telle quelle : tu la reprendras demain. Pause, puis la suite.") : dernier ? "Termine ce que tu fais, puis c’est fini pour cette séance." : "Termine ce que tu fais, puis pause.",
+        : enMission ? `Ta mission est gardée telle quelle${suiteMissionDemain(etat.date) ? " : tu la reprendras demain." : ", mais seulement aujourd’hui : c’est la dernière avant le BTS."}${dernier ? "" : " Pause, puis la suite."}` : dernier ? "Termine ce que tu fais, puis c’est fini pour cette séance." : "Termine ce que tu fais, puis pause.",
       h("div", { style: "margin-top:8px" }, h("button", { class: "btn petit-btn primaire", type: "button", onclick: async () => {
         const d = etat.encours;
         if (d && (d.type === "exercice" || d.type === "explique")) {
@@ -5504,7 +5509,7 @@ function lancerSoiree(opts) {
       h("div", { class: "tampon-zone" },
         h("div", { class: "tampon" + (ok ? "" : " bleu") }, ok ? "Validé" : `${faits}/${prevus}`),
         h("p", null, etat.bonus ? `${Mot} bonus : ${fmtMin(minutes)} de plus, ${fmtMin(auj)} aujourd’hui.` : `${pluriel(faits, MOT)} sur ${prevus} · ${fmtMin(auj)} de travail aujourd’hui.`),
-        M ? h("p", { class: M.faite ? "" : "sous" }, M.faite ? `Mission accomplie : ${titreMission(M)}.` : `Mission pas finie : ${titreMission(M)}. Ton brouillon est gardé ; elle passe en premier ${faits >= prevus ? `dans un ${MOT} bonus ou ` : ""}demain.`) : null,
+        M ? h("p", { class: M.faite ? "" : "sous" }, M.faite ? `Mission accomplie : ${titreMission(M)}.` : (suiteMissionDemain(etat.date) ? `Mission pas finie : ${titreMission(M)}. Ton brouillon est gardé ; elle passe en premier ${faits >= prevus ? `dans un ${MOT} bonus ou ` : ""}demain.` : `Mission pas finie : ${titreMission(M)}. C’est la dernière avant le BTS : ${faits >= prevus ? `un ${MOT} bonus peut encore la finir aujourd’hui, sinon elle s’arrête là` : "elle s’arrête après aujourd’hui"}.`)) : null,
         etat.pauses.length ? h("p", { class: "sous" }, dep ? `Pauses dépassées de ${fmtMin(dep)} au total. Demain, tiens-les.` : "Toutes les pauses tenues.") : null,
         chrono.decroches ? h("p", { class: "sous" }, `${pluriel(chrono.decroches, "décrochage")} pendant la séance. Fais mieux demain.`) : null),
       h("button", { class: "btn grand primaire", type: "button", onclick: () => f.fermer(true) }, "Fermer"));
@@ -5742,7 +5747,7 @@ function ligneMieuxQuHier() {
     const suivant = NOMS_JOURS[parseKey(soirPrevuApres(auj)).getDay()], M = missionDuJour(auj);
     if (okAuj) return "Séance bonus validée aujourd’hui : elle compte en plus.";
     if (M && !M.faite && M.retard) return `Repos prévu ce soir, mais une mission est en retard : la rattraper ce soir te remet à jour. Sinon, elle passe en premier ${suivant}.`;
-    return fa ? `Pas de séance demandée aujourd’hui, et déjà ${pluriel(fa, mot)} en plus. Bien joué.` : (apresBTS(auj) ? "BTS passé : plus de séance à faire." : `Jour d’épreuve : pas de séance aujourd’hui. Prochaine séance : ${suivant}.`);
+    return fa ? `Pas de séance demandée aujourd’hui, et déjà ${pluriel(fa, mot)} en plus. Bien joué.` : (apresBTS(auj) ? "BTS passé : plus de séance à faire." : seanceAVenir(auj) ? `Jour d’épreuve : pas de séance aujourd’hui. Prochaine séance : ${suivant}.` : "Jour d’épreuve : pas de séance aujourd’hui. Plus aucune séance ensuite : ce sont tes dernières épreuves.");
   }
   const fh = blocsFaitsDuJour(hier), memeRythme = enRythmeCourt(hier) === enRythmeCourt(auj);
   // le soir prévu d’avant tombe avant le premier jour de travail : rien à comparer (même plancher que Coco, cocoTriste)
@@ -5776,7 +5781,8 @@ function carteMission() {
   else {
     titre = `Ta mission · ${titreMission(M)}`;
     // carnet de BTS : la mission n'occupe qu'un sprint par jour ; elle avance sur son brouillon d'un jour à l'autre
-    texte = `${MISSIONS[M.type].detail}. Elle passe en premier dans tes sprints de ${NOM_SEANCE[(CHAP[chapitreMission(M)] || {}).mat || MISSIONS[M.type].mat] || "sa matière"}, un sprint par jour : si elle n’est pas finie, tu la reprends le lendemain, là où tu t’es arrêtée. Imposée : elle ne se saute pas et ne se change pas.`;
+    // relecture du 22 déc. 2026 : la phrase commence par une majuscule ; le 10 mai (dernière mission avant le BTS), pas de « lendemain »
+    texte = `${majuscule(MISSIONS[M.type].detail)}. Elle passe en premier dans tes sprints de ${NOM_SEANCE[(CHAP[chapitreMission(M)] || {}).mat || MISSIONS[M.type].mat] || "sa matière"}, un sprint par jour : ${suiteMissionDemain(auj) ? "si elle n’est pas finie, tu la reprends le lendemain, là où tu t’es arrêtée" : "c’est la dernière avant le BTS, elle s’arrête après aujourd’hui"}. Imposée : elle ne se saute pas et ne se change pas.`;
   }
   return h("section", { class: "carte mission-carte" + (M && !M.faite ? " a-faire" : ""), "aria-labelledby": "titre-mission" },
     h("div", { class: "carte-titre" }, h("h2", { id: "titre-mission" }, titre), M && !M.faite ? h("span", { class: "puce bac" }, "Imposée") : null),
@@ -5800,12 +5806,12 @@ function carteSeance(fait) {
       h("p", { class: "sous" }, enCours.phase === "bilan" ? `Tous les ${motEC}s sont faits : remplis le bilan pour finir.` : `${pluriel(enCours.msBlocs.length, motEC)} fait${enCours.msBlocs.length > 1 ? "s" : ""}. Prochain : ${titreDuBloc(b, enCours.date)}${CHAP[b.chap] && b.role !== "mission" ? ` (${CHAP[b.chap].court})` : ""}.`),
       h("button", { class: "btn grand primaire", type: "button", onclick: () => lancerSoiree({ reprise: lireSeanceEnCours() || enCours }) }, icone("lecture"), "Reprendre la séance"));
   }
-  // carnet de BTS : les deux séances faites, la journée compte (la mission, un sprint par jour, continue demain)
+  // carnet de BTS : les deux séances faites, la journée compte (la mission, un sprint par jour, continue demain, sauf le 10 mai)
   if (faits >= nb) {
     const M = missionDuJour(auj), aFinir = M && !M.faite;
     return h("section", { class: "carte", "aria-labelledby": "titre-plan" },
       h("div", { class: "carte-titre" }, h("h2", { id: "titre-plan" }, "Journée faite : tes 2 séances sont faites")),
-      h("p", { class: "sous" }, `${pluriel(faits, "sprint")} · ${fmtMin(fait)} de travail aujourd’hui.${aFinir ? " Ta mission continue demain, sur ton brouillon." : ""}`),
+      h("p", { class: "sous" }, `${pluriel(faits, "sprint")} · ${fmtMin(fait)} de travail aujourd’hui.${!aFinir ? "" : suiteMissionDemain(auj) ? " Ta mission continue demain, sur ton brouillon." : " Ta mission, la dernière avant le BTS, s’arrête aujourd’hui : un sprint bonus peut encore la finir."}`),
       h("button", { class: "btn grand", type: "button", onclick: () => lancerSoiree({ bonus: true }) }, icone("lecture"), "Un sprint bonus, si tu veux"));
   }
   const plan = planSeance(nb);
@@ -7419,7 +7425,7 @@ for (const type of ["cartes", "quiz"]) {
     const L = p && p.chap ? leconsDuChap(p.chap).find(leconAPasser) : null;
     if (!L) return avant(zone, p, ctx);
     montrerLecon(zone, L, {
-      avant: phraseAvantLecon(L, `Avant ${type === "quiz" ? "le quiz" : "les cartes"}`, "les questions demandent"),
+      avant: phraseAvantLecon(L, `Avant ${type === "quiz" ? "le quiz" : "les cartes"}`, type === "quiz" ? "les questions demandent" : "les cartes demandent"),
       libelleFin: type === "quiz" ? "Passer au quiz" : "Passer aux cartes",
       fin: () => avant(zone, p, ctx)
     });

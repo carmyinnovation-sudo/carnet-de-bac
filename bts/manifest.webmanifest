@@ -1,7 +1,7 @@
 {
   "name": "Carnet de BTS 2027",
   "short_name": "Vas-y Coco",
-  "description": "Révisions du soir pour le BTS GPME : missions, cartes mémoire, quiz et corrections.",
+  "description": "Révisions de chaque jour pour le BTS GPME : missions, cartes mémoire, quiz et corrections.",
   "lang": "fr",
   "dir": "ltr",
   "display": "standalone",
