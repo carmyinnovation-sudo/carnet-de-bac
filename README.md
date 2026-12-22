@@ -201,11 +201,16 @@ entre chaque sprint, soit 12 sprints (96 min) par jour.
 - Calendrier (choix de Will du 21 déc. 2026) : les 7 jours avant un DS (et son jour), sa matière prend toute sa séance
   (« CEJM puis CEJM » ; le week-end, la séance 2) ; pas de séance un jour d’épreuve du BTS ni après le BTS (`soir-prevu`,
   carte `seance-carte`) ; une matière dont l’épreuve est passée laisse sa place à la SFD (du 14 au 19 mai, il ne reste qu’elle).
+- Bords du calendrier (relecture du 22 déc. 2026) : les jours d’épreuve, Coco annonce la prochaine séance, et dit qu’il n’y
+  en a plus les 20 et 21 mai (`seanceAVenir`) ; le 10 mai, dernier jour de mission (le programme s’arrête à la première
+  épreuve), la carte, la fin du sprint et la fin de journée ne promettent plus « demain » à une mission pas finie
+  (`suiteMissionDemain`).
 - Le passé garde son rythme : avant le 21 déc. 2026 (`DEBUT_DEUX_SEANCES`), ses soirs de travail (lundi → vendredi), la
   durée de l’époque (palier daté dans `RYTHME_COURT`) et la règle « séance et mission » ; planning, sérieux, Coco et « mieux
   qu’hier » ne recomptent pas ses anciens week-ends. « Mieux qu’hier » dit juste la veille (« rien », « pas de séance (21 min
   de révisions) », « 6 sprints sur 12 »).
-- Vocabulaire : le carnet parle de journées (onglet « Aujourd’hui », Coco, Progrès, Plus, bilan), par `profils/bts/textes.json`.
+- Vocabulaire : le carnet parle de journées (onglet « Aujourd’hui », Coco, Progrès, Plus, bilan), par `profils/bts/textes.json`,
+  jusqu’à la description du manifeste de l’appli (`profils/bts/pwa/manifest.webmanifest`, cache `carnet-bts-v5`).
 
 Par défaut, ces régions gardent le texte du carnet de bac, identique octet pour octet. Tests : `test/deux_seances_test.py`,
 `test/calendrier_bts_test.py`, `test/vocabulaire_bts_test.py`.

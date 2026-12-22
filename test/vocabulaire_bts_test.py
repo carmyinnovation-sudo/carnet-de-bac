@@ -70,6 +70,7 @@ try:
                 ("sessions", "s-15"): {"date": "2026-12-15", "debut": 1, "fin": 2, "minutes": 8, "format": "blocs", "origine": "soiree",
                                        "blocs": {"prevus": 4, "faits": 1, "bonus": False}, "sorties": 0, "decroches": 0, "pauses": [], "etapes": []}}
         c, pg = ouvrir(docs, "2026-12-28T09:00:00+01:00")
+        noter("lundi · phrase de la mission", pg.locator("section[aria-labelledby=titre-mission] p.sous").first)
         onglets(pg, "lundi")
         pg.evaluate("location.hash = '#progres'"); pg.wait_for_timeout(500)
         pg.get_by_text("Sérieux · jours").first.click(); pg.wait_for_timeout(300)
@@ -157,5 +158,11 @@ assert "Jour d’épreuve : pas de séance aujourd’hui" in lu("jour d’épreu
 assert "BTS passé : plus de séance à faire" in lu("après le BTS · ce-soir"), lu("après le BTS · ce-soir")[:800]
 assert "Séance 1 sur 2" in lu("semaine de DS · ce-soir") and "SFD puis anglais" in lu("semaine de DS · ce-soir"), lu("semaine de DS · ce-soir")[:800]
 assert "Fini pour la SFD. Après la pause, place à l’anglais" in lu("séance 1 · pause 3"), lu("séance 1 · pause 3")[-400:]
+# D) relecture du 22 déc. 2026 : la phrase de la carte « Ta mission » commence par une majuscule ; le manifeste de l'appli
+# (la description qu'Android peut montrer à l'installation) ne parle plus de soir
+phrase = lu("lundi · phrase de la mission")
+assert phrase[:1].isupper() and "Elle passe en premier dans tes sprints de" in phrase, phrase
+manifeste = json.loads((SITE / "manifest.webmanifest").read_text(encoding="utf-8"))
+assert not re.search(r"\b[Ss]oir", manifeste["description"]) and manifeste["description"].startswith("Révisions de chaque jour"), manifeste["description"]
 print(f"Vocabulaire du carnet de BTS : {len(lus)} écrans lus (onglets, détail du sérieux, récré, journée entière, bilan, sprint bonus, lendemain validé, "
       "jour d’épreuve, semaine de DS, après le BTS) ; plus aucun « soir » ni règle périmée ; onglet « Aujourd’hui », Plus et Progrès au nouveau rythme.")

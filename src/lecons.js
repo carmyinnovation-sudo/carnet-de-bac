@@ -197,7 +197,7 @@ for (const type of ["cartes", "quiz"]) {
     const L = p && p.chap ? leconsDuChap(p.chap).find(leconAPasser) : null;
     if (!L) return avant(zone, p, ctx);
     montrerLecon(zone, L, {
-      avant: phraseAvantLecon(L, `Avant ${type === "quiz" ? "le quiz" : "les cartes"}`, "les questions demandent"),
+      avant: phraseAvantLecon(L, `Avant ${type === "quiz" ? "le quiz" : "les cartes"}`, type === "quiz" ? "les questions demandent" : "les cartes demandent"),
       libelleFin: type === "quiz" ? "Passer au quiz" : "Passer aux cartes",
       fin: () => avant(zone, p, ctx)
     });

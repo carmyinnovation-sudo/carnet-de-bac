@@ -6,6 +6,9 @@ B) Les épreuves de mai : pas de séance les jours d'épreuve (11, 12, 13, 20 et
 C) Avant le 21 déc. 2026, l'ancien rythme : ses soirs de travail (lundi → vendredi), la durée de l'époque (4 sprints pour 30 min),
    la séance et la mission ; le planning, le sérieux, Coco et « mieux qu'hier » le disent sans recompter le passé.
 D) « Mieux qu'hier » dit juste le jour d'avant : « rien » seulement s'il n'y a rien eu ; des révisions hors séance sont comptées.
+   Les jours d'épreuve, Coco annonce la prochaine séance (vendredi 14 mai) ; les 20 et 21 mai, il n'y en a plus : il le dit.
+E) Le 10 mai, dernier jour de mission (le programme s'arrête à la première épreuve) : ni la carte, ni la fin du sprint, ni la fin
+   de la journée ne promettent que la mission reprend demain ; le 9 mai, si (relecture du 22 déc. 2026).
 Le carnet est reconstruit juste avant le test (test/construire.py)."""
 import json, subprocess, sys, time, uuid
 from playwright.sync_api import sync_playwright
@@ -14,7 +17,8 @@ SITE = construire("bts"); PORT = 8809
 erreurs_js = []
 def horloge(iso):
     return """(() => { const cible = new Date('%s').getTime(), off0 = cible - Date.now(), R = Date;
-      window.__off = 0; class F extends R { constructor(...a) { if (a.length === 0) super(R.now() + off0 + window.__off); else super(...a); } static now() { return R.now() + off0 + window.__off; } }
+      window.__off = 0; const pn = performance.now.bind(performance); performance.now = () => pn() + window.__off;
+      class F extends R { constructor(...a) { if (a.length === 0) super(R.now() + off0 + window.__off); else super(...a); } static now() { return R.now() + off0 + window.__off; } }
       window.Date = F; })();""" % iso
 LECONS = ("tresorerie", "sig", "caf", "independance", "raisonnement", "compte-rendu", "epreuve-cge")
 def conf(**extra):
@@ -85,6 +89,12 @@ try:
             else:
                 assert ("Jour d’épreuve : pas de séance aujourd’hui" if jour <= "2027-05-21" else "BTS passé : plus de séance à faire") in t, (jour, t)
                 assert "Commencer" not in t, (jour, "pas de bouton de séance", t)
+                # ce que dit Coco : la prochaine séance (vendredi 14) ; les 20 et 21 mai, il n'y en a plus
+                m = pg.locator("main").inner_text().replace("\u00a0", " ")
+                if jour in ("2027-05-11", "2027-05-12", "2027-05-13"):
+                    assert "Jour d’épreuve : pas de séance aujourd’hui. Prochaine séance : vendredi." in m, (jour, m[:1200])
+                if jour in ("2027-05-20", "2027-05-21"):
+                    assert "Prochaine séance" not in m and "Jour d’épreuve : pas de séance aujourd’hui. Plus aucune séance ensuite : ce sont tes dernières épreuves." in m, (jour, m[:1200])
             if jour == "2027-05-14":
                 assert "SFD · 48 min de travail" in t, ("une séance d'une seule matière : « SFD »", t)
             c.close()
@@ -124,6 +134,48 @@ try:
         t = pg.locator("main").inner_text().replace("\u00a0", " ")
         assert "Hier : 6 sprints sur 12. Aujourd’hui, tes deux séances, et ta journée compte." in t, t[:900]
         c.close()
+        # E) la mission la veille du BTS : le programme de missions s'arrête à la première épreuve (11 mai). Le dimanche 9,
+        # une mission pas finie reprend le lendemain ; le lundi 10, c'est la dernière : aucun texte ne promet « demain ».
+        mis = {("app", "config"): conf(), ("progres", "mission.0"): {"mission": True, "n": 0, "type": "calcul", "contenu": {"doc": "cas-lemaire-bilan"}}}
+        V = lambda pg: pg.locator(".voile").last
+        lit = lambda loc: loc.inner_text().replace("\u00a0", " ").replace("\u202f", " ")
+        def fin_premier_sprint(iso):
+            c, pg = ouvrir(dict(mis), iso)
+            carte_m = lit(pg.locator("section[aria-labelledby=titre-mission] p.sous").first)
+            assert pg.evaluate(PLAN)[0].startswith("sfd*"), ("la mission ouvre la séance 1", pg.evaluate(PLAN))
+            pg.get_by_role("button", name="Commencer la séance 1").click(); pg.wait_for_timeout(300)
+            V(pg).get_by_role("button", name="C’est parti").click(); pg.wait_for_timeout(600)
+            pg.evaluate("window.__off += 8.2 * 60000"); pg.wait_for_timeout(1200)
+            t = lit(V(pg)); c.close()
+            return carte_m, t
+        def fin_de_journee(jour, iso):
+            c, pg = ouvrir({**mis, **seance(jour, 1, 6)}, iso)
+            pg.get_by_role("button", name="Commencer la séance 2").click(); pg.wait_for_timeout(300)
+            V(pg).get_by_role("button", name="C’est parti").click(); pg.wait_for_timeout(600)
+            for k in range(6):
+                pg.evaluate("window.__off += 8.2 * 60000"); pg.wait_for_timeout(1200)
+                V(pg).get_by_role("button", name="Bilan maintenant" if k == 5 else "Pause maintenant").first.click(); pg.wait_for_timeout(450)
+                if k < 5:
+                    V(pg).get_by_role("button", name="Reprendre maintenant").click(); pg.wait_for_timeout(450)
+            V(pg).get_by_role("button", name="Enregistrer ma journée").click(); pg.wait_for_timeout(600)
+            fin = [l for l in lit(V(pg)).split("\n") if l.startswith("Mission pas finie")]
+            V(pg).locator(".btn.grand", has_text="Fermer").click(); pg.wait_for_timeout(500)
+            faite = lit(pg.locator("section[aria-labelledby=titre-plan]")); c.close()
+            return fin, faite
+        carte9, sprint9 = fin_premier_sprint("2027-05-09T10:00:00+02:00")
+        carte10, sprint10 = fin_premier_sprint("2027-05-10T10:00:00+02:00")
+        fin9, faite9 = fin_de_journee("2027-05-09", "2027-05-09T16:00:00+02:00")
+        fin10, faite10 = fin_de_journee("2027-05-10", "2027-05-10T16:00:00+02:00")
+        assert carte9.startswith("Des calculs vérifiés") and "si elle n’est pas finie, tu la reprends le lendemain, là où tu t’es arrêtée." in carte9, carte9
+        assert carte10.startswith("Des calculs vérifiés") and "un sprint par jour : c’est la dernière avant le BTS, elle s’arrête après aujourd’hui." in carte10 \
+            and "lendemain" not in carte10, carte10
+        assert "Ta mission est gardée telle quelle : tu la reprendras demain. Pause, puis la suite." in sprint9, sprint9
+        assert "Ta mission est gardée telle quelle, mais seulement aujourd’hui : c’est la dernière avant le BTS. Pause, puis la suite." in sprint10 \
+            and "demain" not in sprint10, sprint10
+        assert fin9 == ["Mission pas finie : Calculs · Boulangerie Lemaire : un FRNG négatif. Ton brouillon est gardé ; elle passe en premier dans un sprint bonus ou demain."], fin9
+        assert fin10 == ["Mission pas finie : Calculs · Boulangerie Lemaire : un FRNG négatif. C’est la dernière avant le BTS : un sprint bonus peut encore la finir aujourd’hui, sinon elle s’arrête là."], fin10
+        assert "Ta mission continue demain, sur ton brouillon." in faite9, faite9
+        assert "Ta mission, la dernière avant le BTS, s’arrête aujourd’hui : un sprint bonus peut encore la finir." in faite10 and "demain" not in faite10, faite10
         nav.close()
 finally:
     srv.terminate()

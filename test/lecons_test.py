@@ -67,7 +67,7 @@ try:
         c, pg = ouvrir(docs)
         pg.evaluate("window.__carnet.ouvrirActivite('quiz', { chap: 'sfd-sig' })"); pg.wait_for_timeout(500)
         t = feuille(pg).inner_text()
-        assert "Avant le quiz : la leçon" in t and "Les soldes de gestion : un escalier qui descend · étape 1 sur 7" in t, t[:400]
+        assert "Avant le quiz : la leçon, en 7 étapes. Elle explique ce que les questions demandent." in t and "Les soldes de gestion : un escalier qui descend · étape 1 sur 7" in t, t[:400]
         suivant(pg, 5)
         t = feuille(pg).inner_text(); assert "étape 6 sur 7" in t and "Quel est l’EBE ?" in t, t[:300]
         assert feuille(pg).get_by_role("button", name="Suivant", exact=True).count() == 0, "le calcul d’abord"
@@ -260,7 +260,7 @@ try:
         c, pg = ouvrir(docs5)
         pg.evaluate("window.__carnet.ouvrirActivite('cartes', { mode: 'chap', chap: 'cejm-methode' })"); pg.wait_for_timeout(500)
         t = feuille(pg).inner_text().replace("\u00a0", " ")
-        assert "Avant les cartes : la leçon, en 7 étapes" in t and "Le raisonnement juridique : 5 étapes, toujours dans le même ordre · étape 1 sur 7" in t, t[:400]
+        assert "Avant les cartes : la leçon, en 7 étapes. Elle explique ce que les cartes demandent." in t and "Le raisonnement juridique : 5 étapes, toujours dans le même ordre · étape 1 sur 7" in t, t[:400]
         suivant(pg, 3)
         f = feuille(pg); f.get_by_role("button", name="Sam va-t-il être remboursé par le magasin Confort Plus ?").click(); pg.wait_for_timeout(150)
         t = f.inner_text().replace("\u00a0", " "); assert "Pas encore" in t and "On remplace les noms par la qualité des personnes" in t and "M. Dupont a-t-il eu raison de licencier Karim ?" in t, t[-500:]
