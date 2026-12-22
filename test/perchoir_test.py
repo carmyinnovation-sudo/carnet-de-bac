@@ -1,6 +1,6 @@
 """Le perchoir des carnets reliés, le miroir et Coco pour tout le monde, sur les deux carnets (Mathieu et Louise).
-Le perchoir : les perroquets des participants (liste du serveur, fonction carnet_perchoir simulée ici), tous appelés
-Coco, « toi » pour celui qui regarde ; « a bien mangé » ou « attend son repas » ; 7 nids, un œuf par perroquet nourri,
+Le perchoir : les perroquets des participants (liste du serveur, fonction carnet_perchoir simulée ici), chacun au
+prénom de son propriétaire, le sien en or pour celui qui regarde (sans « toi » à l’écran) ; « a bien mangé » ou « attend son repas » ; 7 nids, un œuf par perroquet nourri,
 le nid doré quand tous ont mangé ; son propre carnet fait foi tout de suite et écrit ses jours nourris (perchoir/<date>) ;
 rien pour un carnet qui n’est pas participant ou quand le serveur ne répond pas. Le miroir : une fois par semaine, une
 question ratée il y a au moins 3 semaines et réussie cette semaine. Coco : toujours « Coco », plus de bouton pour le nommer."""
@@ -41,6 +41,9 @@ def controle(pg, ou):
 def soir(jour, faits=8, objectif=61):
     return {"date": jour, "debut": 1, "fin": 2, "minutes": objectif, "objectif": objectif, "format": "blocs", "origine": "soiree", "etapes": [],
             "blocs": {"prevus": faits, "faits": faits, "bonus": False}}
+def visible(loc):
+    """Le texte affiché, sans ce qui n'est dit qu'aux lecteurs d'écran (.sr)."""
+    return loc.evaluate("(e) => { const c = e.cloneNode(true); c.querySelectorAll('.sr, .sr-ligne').forEach((x) => x.remove()); return c.textContent.replace(/\\s+/g, ' ').trim(); }")
 SEPT = lambda *jours: [k in jours for k in range(7)]
 
 srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--directory", str(SITE)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -69,8 +72,11 @@ try:
         t = carte.inner_text()
         assert "Le perchoir" in t and "Encore 2 perroquets à nourrir aujourd’hui." in t, t
         cocos = carte.locator(".perchoir-coco")
-        assert cocos.count() == 2 and cocos.nth(0).locator(".perchoir-qui.toi").inner_text() == "toi" and cocos.nth(1).locator(".perchoir-qui").inner_text() == "Louise"
-        assert all(cocos.nth(i).locator("b").inner_text() == "Coco" for i in range(2))
+        noms = [cocos.nth(i).locator("b.perchoir-nom") for i in range(2)]
+        assert cocos.count() == 2 and visible(noms[0]) == "Mathieu" and visible(noms[1]) == "Louise", [visible(n) for n in noms]
+        assert "toi" in noms[0].get_attribute("class") and "toi" not in noms[1].get_attribute("class"), "son prénom en or"
+        assert "Coco" not in visible(carte) and not re.search(r"\btoi\b", visible(carte)), f"sur le perchoir, seulement les prénoms : {visible(carte)}"
+        assert noms[0].locator(".sr").inner_text().strip() == "(toi)", "« toi » reste dit aux lecteurs d’écran"
         assert carte.locator(".perchoir-coco.affame").count() == 2 and "attend son repas" in cocos.nth(0).inner_text()
         nids = carte.locator(".nid-jour")
         assert nids.count() == 7
@@ -147,8 +153,9 @@ try:
         carte = pg.locator(CARTE)
         assert carte.count() == 1, "le perchoir manque chez Louise"
         cocos = carte.locator(".perchoir-coco")
-        assert cocos.nth(0).locator(".perchoir-qui").inner_text() == "Mathieu" and "a bien mangé" in cocos.nth(0).inner_text()
-        assert cocos.nth(1).locator(".perchoir-qui.toi").inner_text() == "toi" and "attend son repas" in cocos.nth(1).inner_text()
+        assert visible(cocos.nth(0).locator("b.perchoir-nom")) == "Mathieu" and "toi" not in cocos.nth(0).locator("b.perchoir-nom").get_attribute("class") and "a bien mangé" in cocos.nth(0).inner_text()
+        assert visible(cocos.nth(1).locator("b.perchoir-nom.toi")) == "Louise" and "attend son repas" in cocos.nth(1).inner_text()
+        assert "Coco" not in visible(carte) and not re.search(r"\btoi\b", visible(carte)), visible(carte)
         assert "Encore 1 perroquet à nourrir aujourd’hui." in carte.inner_text()
         body = pg.inner_text("body")
         assert "Rio" not in body and pg.get_by_role("button", name="Lui donner un nom").count() == 0

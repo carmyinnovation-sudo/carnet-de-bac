@@ -623,7 +623,8 @@ table.tab td.n { text-align: right; font-variant-numeric: tabular-nums; }
 /* ============================================================
    Thème marbre vert : la peau des écrans (mêmes écrans, mêmes textes, mêmes boutons)
    ============================================================ */
-h1, h2, .carte-titre h2, .feuille-tete h2 { font-family: var(--f-display); font-weight: 600; letter-spacing: .005em; }
+h1, h2, .h2, .carte-titre h2, .feuille-tete h2, .doc-mission > summary { font-family: var(--f-display); font-weight: 600; letter-spacing: .005em; }
+.doc-mission > summary { font-size: 1.25rem; }
 .carte-titre h2, .h2 { font-size: 1.35rem; }
 .carte { border-color: var(--ligne-forte); }
 .nav { background: rgba(8, 24, 17, .92); border-color: var(--ligne-forte); }
@@ -664,7 +665,7 @@ input[type="text"], input[type="number"], input[type="date"], select, textarea {
 .bloc-tete .reperes, .mission-tete .repere { color: var(--or); font-weight: 700; font-size: var(--t-s); }
 .bloc-tete b { display: block; font-family: var(--f-display); font-weight: 600; font-size: 1.45rem; line-height: 1.2; margin-top: 2px; }
 .mission-tete { background: var(--feuille); border: 1px solid var(--ligne-forte); border-radius: var(--r); padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-.mission-tete h3 { font-family: var(--f-display); font-weight: 600; font-size: 1.6rem; line-height: 1.2; margin: 0; }
+.mission-tete h3 { font-family: var(--f-display); font-weight: 600; font-size: 1.35rem; line-height: 1.25; margin: 0; }
 .sujet { border-color: var(--ligne-forte); border-left-color: var(--or); }
 @media (prefers-reduced-motion: reduce) { .segments > i > b { transition: none; } }
 
@@ -681,8 +682,7 @@ input[type="text"], input[type="number"], input[type="date"], select, textarea {
 .perchoir-noms { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; text-align: center; }
 .perchoir-noms > div { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .perchoir-noms b { font-family: var(--f-display); font-weight: 600; font-size: 1.45rem; line-height: 1.1; }
-.perchoir-qui { color: var(--encre-2); }
-.perchoir-qui.toi { color: var(--or); font-weight: 700; }
+.perchoir-noms b.toi { color: var(--or); }
 .perchoir-etat { margin-top: 6px; font-size: var(--t-s); font-weight: 700; padding: 3px 14px; border-radius: 999px; border: 1px solid var(--ligne-forte); color: var(--encre-2); background: rgba(239, 231, 210, .05); }
 .perchoir-etat.mange { color: var(--vert); border-color: color-mix(in srgb, var(--vert) 55%, transparent); background: var(--vert-doux); }
 .perchoir-nids { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; padding-top: 14px; border-top: 1px solid var(--ligne); }
@@ -714,7 +714,10 @@ button, .btn, .puce, input, textarea, select, .coco-mini, .nid-jour, .perchoir-e
 .btn.fantome { text-shadow: var(--halo); }
 /* des cartes là où le texte de travail était posé sur la feuille : les cases d'une mission (comme sur la maquette),
    le cadre « À toi » des leçons, et les lignes de choix d'un chapitre */
-.champ-mission { background: var(--feuille); border: 1px solid var(--ligne-forte); border-radius: var(--r); padding: 14px 16px; }
+.champs-etape { background: var(--feuille); border: 1px solid var(--ligne-forte); border-radius: var(--r); padding: 16px; display: flex; flex-direction: column; gap: 18px; }
+/* les zones de réponse comme sur la maquette : sobres, sans les lignes ni la marge du cahier de l'ancien thème ; le compte de mots à droite */
+textarea.copie { background-image: none; padding: 12px 14px; line-height: 1.55; }
+.champ-mission .rangee > .tnum { margin-left: auto; }
 .lecon-exo { background: var(--feuille); }
 .chap { background: rgba(9, 26, 19, .9); padding-left: 10px; padding-right: 10px; }
 .date-du-jour, .etat-sync, .page-titre p, .compte-sous { color: var(--encre-2); }

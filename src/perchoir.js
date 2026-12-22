@@ -1,8 +1,9 @@
 /* ============================================================
    LE PERCHOIR (carnets reliés, depuis le 21 déc. 2026)
-   Sur l’accueil : les perroquets des participants côte à côte, tous appelés Coco, avec le
-   prénom de leur propriétaire (« toi » pour celui qui regarde) et un seul état : « a bien
-   mangé » (la journée est faite) ou « attend son repas ». Dessous, les 7 nids de la semaine :
+   Sur l’accueil : les perroquets des participants côte à côte, chacun au prénom de son
+   propriétaire (celui qui regarde voit le sien en or ; ailleurs dans le carnet, son perroquet
+   reste Coco) et un seul état : « a bien mangé » (la journée est faite) ou « attend son
+   repas ». Dessous, les 7 nids de la semaine :
    un œuf par perroquet nourri ce jour-là, le nid doré quand tous ont mangé.
    Les participants sont une liste explicite côté serveur (table carnet.perchoir) ; la fonction
    carnet_perchoir, protégée par la clé du carnet, ne renvoie que le prénom, « toi » et les 7
@@ -71,8 +72,8 @@ function cartePerchoir() {
       h("div", { class: "perchoir-place" + (j[k] ? "" : " affame") }, avatarCoco(104, j[k] ? "mange" : "triste")))),
     h("div", { class: "perchoir-noms", role: "list" }, perroquets.map(({ p, j }) =>
       h("div", { class: "perchoir-coco" + (j[k] ? "" : " affame"), role: "listitem" },
-        h("b", null, "Coco"),
-        h("span", { class: "perchoir-qui" + (p.toi ? " toi" : "") }, p.toi ? "toi" : p.prenom),
+        // le prénom du propriétaire ; le sien en or (et « toi » pour les lecteurs d’écran)
+        h("b", { class: "perchoir-nom" + (p.toi ? " toi" : "") }, p.prenom, p.toi ? h("span", { class: "sr" }, " (toi)") : null),
         h("span", { class: "perchoir-etat" + (j[k] ? " mange" : "") }, j[k] ? "a bien mangé" : "attend son repas")))),
     h("div", { class: "perchoir-nids", role: "list", "aria-label": "Les nids de la semaine" }, JOURS_SEMAINE.map((_, i) => nid(i))),
     h("p", { class: "petit perchoir-regle" }, "Un œuf dans le nid pour chaque perroquet qui a mangé ; le nid devient doré le jour où tous ont mangé."));

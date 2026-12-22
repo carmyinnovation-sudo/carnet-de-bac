@@ -286,7 +286,8 @@ function actMission(zone, p, ctx) {
         if (premier) { toast("Complète ce qui manque avant de continuer."); try { premier.el.scrollIntoView({ block: "center" }); } catch (e) { /* ignoré */ } premier.ta.focus({ preventScroll: true }); return; }
         etat.etape = k + 1; sauver(true); afficher(); vider2();
       } }, k + 1 < etapes.length ? `Étape suivante : ${etapes[k + 1].titre}` : "Voir le corrigé");
-      vider(zone).append(entete(etapes, k), ...(E.avant ? E.avant() : []), ...champs.map((x) => x.el), suite,
+      vider(zone).append(entete(etapes, k), ...(E.avant ? E.avant() : []),
+        champs.length ? h("div", { class: "champs-etape" }, ...champs.map((x) => x.el)) : null, suite, // les cases de l’étape : une seule carte, comme sur la maquette
         k > 0 ? h("button", { class: "btn fantome", type: "button", onclick: () => { etat.etape = k - 1; sauver(true, false); afficher(); vider2(); } }, "Revenir à l’étape précédente") : null);
     };
     afficher();
