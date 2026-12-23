@@ -1849,7 +1849,7 @@ const DOCUMENTS = [
       "Conclusion : entreprise saine, rentable et indépendante"
     ],
     corrige: "Le ratio d’indépendance financière est de 0,6 : les dettes financières ne représentent que 60 % des capitaux propres, moins que la moyenne du secteur (0,9). L’entreprise est indépendante et garde une capacité d’emprunt. Sa profitabilité (5 %) dépasse celle du secteur (4 %) : sur 100 € de ventes, elle garde 5 € de bénéfice. Ses clients la paient en 40 jours, plus vite que la moyenne du secteur (45 jours), ce qui limite son besoin en fonds de roulement. La situation financière est donc saine sur les trois points.",
-    conclure: {"question": "La situation de l’entreprise Vasseur est…", "choix": ["Saine", "Fragile", "Dangereuse"], "bonne": 0, "pourquoi": "Sur les trois ratios, elle fait mieux que le secteur. Elle est indépendante, plus rentable, et payée plus vite.", "conseil": ["Profiter de sa capacité d’emprunt pour un projet utile, par exemple un véhicule", "Laisser 90 jours à ses clients pour en attirer plus", "Rembourser tous ses emprunts d’un coup avec sa trésorerie"], "pourquoiConseil": "L’entreprise peut encore emprunter sans perdre son indépendance. Laisser 90 jours aux clients bloquerait de l’argent, et vider sa trésorerie la mettrait en difficulté.", "debut": "La situation de l’entreprise Vasseur est saine : "}
+    conclure: {"question": "La situation de l’entreprise Vasseur est…", "choix": ["Saine", "Fragile", "Dangereuse"], "bonne": 0, "pourquoi": "Sur les trois ratios, l’entreprise fait mieux que le secteur. Elle est indépendante, plus rentable, et payée plus vite.", "conseil": ["Profiter de sa capacité d’emprunt pour un projet utile, par exemple un véhicule", "Laisser 90 jours à ses clients pour en attirer plus", "Rembourser tous ses emprunts d’un coup avec sa trésorerie"], "pourquoiConseil": "L’entreprise peut encore emprunter sans perdre son indépendance. Laisser 90 jours aux clients bloquerait de l’argent, et vider sa trésorerie la mettrait en difficulté.", "debut": "La situation de l’entreprise Vasseur est saine : "}
   },
 
   /* ---------------- Rédaction professionnelle ---------------- */
@@ -4593,7 +4593,7 @@ Réponds uniquement avec un objet JSON valide : {"note":12,"points_forts":["..."
       const ph = phrase(id, li.debut, "④ Ta phrase", "Complète-la avec tes mots : ce que ça veut dire, puis la conséquence pour l’entreprise.", 4);
       const msg = h("p", { class: "petit", "aria-live": "polite" });
       const montrerRetour = (i) => {
-        q.marquer(i);
+        q.marquer(i); msg.textContent = "";  // « Choisis d’abord… » ne vaut plus une fois qu’elle a choisi
         retour.replaceChildren(
           h("p", null, h("b", null, i === bonne ? `Oui : c’est ${SIGNES[bonne][2]}. ` : `Pas tout à fait : c’est ${SIGNES[bonne][2]}. `), li.pourquoi),
           h("p", { class: "champ" }, h("b", null, "③ Et alors, pour le dirigeant ?")), h("p", null, li.alors));
@@ -4634,13 +4634,13 @@ Réponds uniquement avec un objet JSON valide : {"note":12,"points_forts":["..."
       const msg = h("p", { class: "petit", "aria-live": "polite" });
       const q1 = choixGuide(C.choix, C.bonne, "situation", (i, nouveau) => {
         if (nouveau) { if (i !== C.bonne) ajouterErreur({ mat, chap, type: "cours", source: "mission", description: `${doc.titre} : situation jugée « ${C.choix[i]} » au lieu de « ${C.choix[C.bonne]} »`, aRetenir: C.debut + minusculeDebut(C.pourquoi) }); sauver(true); }
-        q1.marquer(i);
+        q1.marquer(i); if (L.choix.conseil != null) msg.textContent = "";
         retour1.replaceChildren(h("p", null, h("b", null, i === C.bonne ? `Oui, « ${C.choix[C.bonne]} ». ` : `Pas tout à fait : la bonne réponse est « ${C.choix[C.bonne]} ». `), C.pourquoi));
         zoneConseil.hidden = false;
       }, C.question);
       const q2 = choixGuide(conseils, bonConseil, "conseil", (i, nouveau) => {
         if (nouveau) { if (i !== bonConseil) ajouterErreur({ mat, chap, type: "cours", source: "mission", description: `${doc.titre} : conseil choisi « ${conseils[i]} » au lieu de « ${C.conseil[0]} »`, aRetenir: `Le meilleur conseil : « ${C.conseil[0]} ». ${C.pourquoiConseil}` }); sauver(true); }
-        q2.marquer(i);
+        q2.marquer(i); msg.textContent = "";  // les deux questions ont leur réponse : « Réponds d’abord… » ne vaut plus
         retour2.replaceChildren(h("p", null, h("b", null, i === bonConseil ? "Oui. " : `Le meilleur conseil : « ${C.conseil[0]} ». `), C.pourquoiConseil));
         ph.montrer();
       }, "Quel conseil donner au dirigeant ?");
@@ -7620,8 +7620,15 @@ const leconComprise = (id) => (suiviLecon(id) || {}).comprise === true;
 const leconARevoir = (id) => (suiviLecon(id) || {}).comprise === false;
 // à passer avant une activité du chapitre : jamais vue, ou à revoir depuis un autre jour
 const leconAPasser = (l) => !leconVue(l.id) || (leconARevoir(l.id) && String(suiviLecon(l.id).last || "") < todayKey());
-// « calcul » si la leçon fait calculer, sinon « exercice » (leçons de méthode : des choix)
-const motExercice = (L) => (L.ecrans.some((e) => e.question && !e.choix) ? "calcul" : "exercice");
+// Le mot juste pour ses exercices : « calcul » s'ils demandent tous un résultat chiffré, sinon « exercice » (des choix). Une
+// leçon peut mêler les deux (trésorerie, 23 déc. 2026) : avec r (une passe, un caractère par exercice), on nomme ceux qu'elle a
+// ratés (« 0 ») ; « un calcul t'a posé problème » seulement si c'était bien un calcul.
+const motsExercice = (L, r) => {
+  const exos = L.ecrans.filter((e) => e.question), rates = r ? exos.filter((e, i) => String(r)[i] === "0") : [];
+  const vus = rates.length ? rates : exos, mot = vus.every((e) => !e.choix) ? "calcul" : "exercice";
+  return rates.length > 1 ? { un: `des ${mot}s`, le: "les", tous: `tes ${mot}s` } : { un: `un ${mot}`, le: "le", tous: `tes ${mot}s` };
+};
+const derniereRate = (id) => { const p = (suiviLecon(id) || {}).passes || []; return (p[p.length - 1] || {}).r; };
 // ses étapes (les écrans, puis « à retenir ») ; une leçon arrêtée en route (fin d'un sprint, appli fermée) garde son étape :
 // progres « lecon.<id> ».reprise = { k, d }, k = l'étape la plus loin atteinte (0 = la première), effacée à la fin de la leçon
 const etapesLecon = (L) => L.ecrans.length + 1;
@@ -7629,7 +7636,7 @@ const etapeReprise = (L) => { const r = (suiviLecon(L.id) || {}).reprise; return
 const phraseAvantLecon = (L, avant, sujet) => etapeReprise(L)
   ? `${avant} : on reprend la leçon « ${L.court} » là où tu t’étais arrêtée, à l’étape ${etapeReprise(L) + 1} sur ${etapesLecon(L)}.`
   : leconVue(L.id) && leconARevoir(L.id)
-  ? `${avant} : on reprend la leçon « ${L.court} ». La dernière fois, un ${motExercice(L)} t’a posé problème : refais-le pour vérifier que c’est acquis.`
+  ? (({ un, le }) => `${avant} : on reprend la leçon « ${L.court} ». La dernière fois, ${un} t’${/^des /.test(un) ? "ont" : "a"} posé problème : refais-${le} pour vérifier que c’est acquis.`)(motsExercice(L, derniereRate(L.id)))
   : `${avant} : la leçon, en ${etapesLecon(L)} étapes. Elle explique ce que ${sujet}.`;
 const etatLecon = (id) => leconComprise(id) ? "comprise" : leconARevoir(id) ? "à revoir" : leconVue(id) ? "déjà vue"
   : etapeReprise(LECON[id]) ? `commencée (étape ${etapeReprise(LECON[id]) + 1} sur ${etapesLecon(LECON[id])})` : "pas encore vue";
@@ -7741,8 +7748,8 @@ function montrerLecon(zone, L, opts) {
   const bilanLecon = () => {
     if (!passe || passe.r.includes("-")) return null;
     return passe.r.includes("0")
-      ? bandeau("info", `Un ${motExercice(L)} t’a posé problème : cette leçon reviendra à ta prochaine séance, pour vérifier que c’est acquis.`)
-      : h("p", { class: "lecon-bilan ok" }, h("b", null, "Leçon comprise : "), `tes ${motExercice(L)}s sont justes.`);
+      ? (({ un }) => bandeau("info", `${majuscule(un)} t’${/^des /.test(un) ? "ont" : "a"} posé problème : cette leçon reviendra à ta prochaine séance, pour vérifier que c’est acquis.`))(motsExercice(L, passe.r))
+      : h("p", { class: "lecon-bilan ok" }, h("b", null, "Leçon comprise : "), `${motsExercice(L).tous} sont justes.`);
   };
   const rendre = () => {
     const E = ecrans[k], dernier = k === ecrans.length - 1;
