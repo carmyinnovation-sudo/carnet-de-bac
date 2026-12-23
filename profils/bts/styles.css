@@ -11,3 +11,9 @@ table.tab.annexe th { font-size: var(--t-s); color: inherit; font-weight: 600; w
 .seance-simple .btn.grand { min-height: 76px; font-size: 1.3rem; }
 /* pause de la séance : la matière qui commence après la pause (rythme en deux séances) */
 .pause-matiere { font-weight: 700; margin: 8px 0; }
+
+/* Interpréter pas à pas (missions de calcul, 23 déc. 2026) : la phrase n'apparaît qu'après son choix ;
+   .champ-mission est en flex, l'attribut hidden seul ne la cacherait pas */
+.lire-phrase[hidden] { display: none; }
+.lire-indicateur .qcm { margin: 4px 0 2px; }
+.lire-retour p { margin: 8px 0 0; }

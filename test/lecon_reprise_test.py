@@ -1,11 +1,12 @@
 """Une leçon arrêtée en route reprend là où elle s'est arrêtée (carnet de BTS, src/lecons.js ; erreur relevée le 21 déc. 2026 :
 une leçon coupée par la fin du sprint repartait de l'étape 1 le lendemain, et la mission attendait encore).
-A) Lundi, sprint 1 : la leçon trésorerie avant la mission (« en 8 étapes », plus « en 4 minutes ») ; la fin du sprint tombe à l'étape 3 :
+A) Lundi, sprint 1 : la leçon trésorerie avant la mission (« en 10 étapes », plus « en 4 minutes ») ; la fin du sprint tombe à l'étape 3 :
    le bandeau dit que la leçon est gardée (pas « ta mission est gardée ») ; lire compte comme du travail pour Coco ; l'étape est
-   écrite (progres « lecon.tresorerie ».reprise), la leçon n'est pas notée « vue » ; Réviser la dit « commencée (étape 3 sur 8) ».
-B) Mardi, sprint 1 : elle reprend à l'étape 3 (phrase d'avant et « étape 3 sur 8 ») ; « Revenir » remonte à l'étape 2 ;
+   écrite (progres « lecon.tresorerie ».reprise), la leçon n'est pas notée « vue » ; Réviser la dit « commencée (étape 3 sur 10) ».
+B) Mardi, sprint 1 : elle reprend à l'étape 3 (phrase d'avant et « étape 3 sur 10 ») ; « Revenir » remonte à l'étape 2 ;
    le premier exercice juste, puis la fin du sprint : sa note est gardée.
-C) Mercredi : reprise au premier exercice (déjà noté : la première réponse compte), le second juste : une seule passe « 11 »,
+C) Mercredi : reprise au premier exercice (déjà noté : la première réponse compte), le deuxième juste, le troisième (lire le
+   résultat : bon signe ou signal d'alerte, ajouté le 23 déc. 2026) juste : une seule passe « 111 »,
    « Leçon comprise », la mission s'ouvre ; la leçon est vue, l'étape effacée ; jeudi, plus de leçon avant la mission.
 Le carnet est reconstruit juste avant le test (test/construire.py)."""
 import json, subprocess, sys, time, uuid
@@ -56,9 +57,9 @@ try:
         # A) lundi
         c, pg = ouvrir("2026-12-21T09:00:00+01:00")
         t = sprint1(pg)
-        assert "Avant ta mission : la leçon, en 8 étapes." in t and "étape 1 sur 8" in t and "minutes" not in t.split("\n")[0], t[:300]
+        assert "Avant ta mission : la leçon, en 10 étapes." in t and "étape 1 sur 10" in t and "minutes" not in t.split("\n")[0], t[:300]
         suivant(pg); suivant(pg)
-        assert "étape 3 sur 8" in T(V(pg).locator(".lecon")), T(V(pg).locator(".lecon"))[:200]
+        assert "étape 3 sur 10" in T(V(pg).locator(".lecon")), T(V(pg).locator(".lecon"))[:200]
         bandeau, pause = fin_du_sprint(pg)
         assert "Ta leçon est gardée à l’étape où tu en es : elle reprendra là la prochaine fois, avant ta mission." in bandeau and "Ta mission est gardée" not in bandeau, bandeau
         assert "Rien mangé ce sprint" not in pause, ("lire la leçon compte comme du travail", pause[:500])
@@ -66,44 +67,48 @@ try:
         c.close()
         c, pg = ouvrir("2026-12-21T10:00:00+01:00", "#reviser")
         t = T(pg.locator("main"))
-        assert "FRNG, BFR, trésorerie" in t and "8 étapes · commencée (étape 3 sur 8)" in t, t[:2000]
+        assert "FRNG, BFR, trésorerie" in t and "10 étapes · commencée (étape 3 sur 10)" in t, t[:2000]
         assert " min · " not in t.split("FRNG, BFR, trésorerie")[1][:60], t[:2000]
         c.close()
         # B) mardi : reprise à l'étape 3, « Revenir », premier exercice juste, fin du sprint
         c, pg = ouvrir("2026-12-22T09:00:00+01:00")
         t = sprint1(pg)
-        assert "Avant ta mission : on reprend la leçon « FRNG, BFR, trésorerie » là où tu t’étais arrêtée, à l’étape 3 sur 8." in t and "étape 3 sur 8" in t, t[:400]
+        assert "Avant ta mission : on reprend la leçon « FRNG, BFR, trésorerie » là où tu t’étais arrêtée, à l’étape 3 sur 10." in t and "étape 3 sur 10" in t, t[:400]
         V(pg).locator(".lecon").get_by_role("button", name="Revenir").click(); pg.wait_for_timeout(200)
-        assert "étape 2 sur 8" in T(V(pg).locator(".lecon")), T(V(pg).locator(".lecon"))[:200]
-        for _ in range(4): suivant(pg)
+        assert "étape 2 sur 10" in T(V(pg).locator(".lecon")), T(V(pg).locator(".lecon"))[:200]
+        for _ in range(5): suivant(pg)  # dont « Bon signe ou signal d’alerte ? » (étape 5)
         L = V(pg).locator(".lecon")
-        assert "étape 6 sur 8" in T(L) and "À toi (1/2)" in T(L), T(L)[:300]
+        assert "étape 7 sur 10" in T(L) and "À toi (1/3)" in T(L), T(L)[:300]
         L.get_by_role("textbox", name="Ta réponse", exact=True).fill("58 000"); L.get_by_role("button", name="Vérifier").first.click(); pg.wait_for_timeout(200)
-        assert (suivi().get("passes") or [{}])[-1].get("r") == "1-", suivi()
+        assert (suivi().get("passes") or [{}])[-1].get("r") == "1--", suivi()
         bandeau, _ = fin_du_sprint(pg)
         assert "Ta leçon est gardée" in bandeau, bandeau
-        assert suivi().get("reprise", {}).get("k") == 5, suivi()
+        assert suivi().get("reprise", {}).get("k") == 6, suivi()
         c.close()
         # C) mercredi : reprise au premier exercice (déjà noté), le second juste, « Leçon comprise », la mission
         c, pg = ouvrir("2026-12-23T09:00:00+01:00")
         t = sprint1(pg)
-        assert "à l’étape 6 sur 8" in t and "À toi (1/2)" in t, t[:400]
+        assert "à l’étape 7 sur 10" in t and "À toi (1/3)" in t, t[:400]
         L = V(pg).locator(".lecon")
         L.get_by_role("textbox", name="Ta réponse", exact=True).fill("58000"); L.get_by_role("button", name="Vérifier").first.click(); pg.wait_for_timeout(200)
-        assert (suivi().get("passes") or [{}])[-1].get("r") == "1-" and len(suivi().get("passes")) == 1, ("la passe de mardi continue, sa première réponse compte", suivi())
+        assert (suivi().get("passes") or [{}])[-1].get("r") == "1--" and len(suivi().get("passes")) == 1, ("la passe de mardi continue, sa première réponse compte", suivi())
         suivant(pg)
         L = V(pg).locator(".lecon")
-        assert "À toi (2/2)" in T(L), T(L)[:300]
+        assert "À toi (2/3)" in T(L), T(L)[:300]
         L.get_by_role("textbox", name="Ta réponse", exact=True).fill("6000")
         L.get_by_role("button", name="Mettre ou enlever le signe moins").click()
         L.get_by_role("button", name="Vérifier").first.click(); pg.wait_for_timeout(200)
         suivant(pg)
+        L = V(pg).locator(".lecon")
+        assert "À toi (3/3)" in T(L) and "Pour Sam, c’est…" in T(L), T(L)[:300]
+        L.get_by_role("button", name="Un signal d’alerte : il vit à découvert").click(); pg.wait_for_timeout(200)
+        suivant(pg)
         t = T(V(pg).locator(".lecon"))
-        assert "À retenir" in t and "Leçon comprise" in t, t[-400:]
+        assert "À retenir" in t and "Leçon comprise" in t and "bon signe ; trésorerie négative, signal d’alerte" in t, t[-600:]
         V(pg).locator(".lecon").get_by_role("button", name="Passer à la mission").click(); pg.wait_for_timeout(500)
         assert V(pg).locator(".lecon").count() == 0 and "Mission" in T(V(pg)), T(V(pg))[:300]
         s = suivi()
-        assert len(s.get("passes", [])) == 1 and s["passes"][0]["r"] == "11" and s.get("comprise") is True and not s.get("reprise"), s
+        assert len(s.get("passes", [])) == 1 and s["passes"][0]["r"] == "111" and s.get("comprise") is True and not s.get("reprise"), s
         assert docs[("app", "config")]["lecons"].get("tresorerie") == "2026-12-23", docs[("app", "config")].get("lecons")
         c.close()
         c, pg = ouvrir("2026-12-24T09:00:00+01:00")

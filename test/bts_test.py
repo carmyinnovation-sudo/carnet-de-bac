@@ -153,6 +153,11 @@ try:
         assert "Avant ta mission : la leçon" in v.inner_text(), v.inner_text()[:400]
         for _ in range(12):
             if v.get_by_role("button", name="Passer à la mission").count(): break
+            choix = v.locator(".lecon .pile button:enabled").filter(has_not_text=re.compile("Suivant|Revenir|Passer"))
+            if choix.count():  # un exercice à choix (lire le résultat, 23 déc. 2026) : la première réponse, puis l’autre exemple s’il vient
+                choix.first.click(); pg.wait_for_timeout(100)
+                autre = v.locator(".lecon-variante .pile button:enabled")
+                if autre.count(): autre.first.click(); pg.wait_for_timeout(100)
             if v.get_by_role("textbox", name="Ta réponse", exact=True).count():
                 v.get_by_role("textbox", name="Ta réponse", exact=True).fill("0"); v.get_by_role("button", name="Vérifier").first.click(); pg.wait_for_timeout(100)
                 if v.locator(".lecon-variante").count():  # faux : le même calcul avec d'autres chiffres (faux aussi)
@@ -179,7 +184,16 @@ try:
         assert len(err) == 1 and champs[-1]["label"] in err[0]["description"] and err[0]["aRetenir"] == champs[-1]["formule"], err
         V(pg).locator(".feuille").first.screenshot(path=str(ROOT / "test" / "bts-calculs.png"))
         v.get_by_role("button", name="Interpréter les résultats").click(); pg.wait_for_timeout(250)
-        remplir(pg, {"interpretation": LONG, "conclusion": "La situation financière est saine : je conseille au gérant de garder cette trésorerie pour financer un petit investissement l’an prochain."})
+        # interpréter pas à pas (23 déc. 2026, détaillé dans test/interpreter_calcul_test.py) : pour chaque résultat, le bon verdict et sa phrase
+        NOMS = {"bon": "Bon signe", "normal": "Normal", "alerte": "Signal d’alerte"}
+        for i, ch in enumerate(champs):
+            v.locator(".lire-choix").get_by_role("button", name=NOMS[ch["lire"]["signe"]], exact=True).click(); pg.wait_for_timeout(150)
+            v.locator(f"#m-lire-{ch['id']}").fill(ch["lire"]["debut"] + (LONG if i == 0 else "ce résultat montre ce que l’entreprise peut faire ensuite."))
+            v.get_by_role("button", name="Suivant : conclure" if i == len(champs) - 1 else f"Suivant : {champs[i + 1]['label'].split(' (')[0]}").click(); pg.wait_for_timeout(200)
+        C = doc["conclure"]
+        v.locator(".lire-choix").first.get_by_role("button", name=C["choix"][C["bonne"]], exact=True).click(); pg.wait_for_timeout(150)
+        v.locator(".lire-choix").nth(1).get_by_role("button", name=C["conseil"][0], exact=True).click(); pg.wait_for_timeout(150)
+        v.locator("#m-conclusion").fill(C["debut"] + "je conseille au gérant de garder cette trésorerie pour financer un petit investissement l’an prochain.")
         v.get_by_role("button", name="Voir le corrigé").click(); pg.wait_for_timeout(1200)
         t = v.inner_text()
         assert "13,5/20" in t and "Corrigé par Claude" in t and "Ajouter au carnet d’erreurs" in t, t[:900]

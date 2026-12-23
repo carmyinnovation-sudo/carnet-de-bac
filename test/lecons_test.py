@@ -108,7 +108,7 @@ try:
         c, pg = ouvrir(docs)
         pg.evaluate("window.__carnet.ouvrirActivite('cartes', { mode: 'chap', chap: 'sfd-bilan' })"); pg.wait_for_timeout(500)
         assert "Avant les cartes" in feuille(pg).inner_text()
-        suivant(pg, 5)
+        suivant(pg, 6)  # dont « Bon signe ou signal d’alerte ? » (23 déc. 2026)
         assert "Juste ! 58 000 €" in repondre(pg, "58 000")
         suivant(pg)
         t = repondre(pg, "6000"); assert "Pas encore" in t and "−6 000 €" in t and "FRNG = 15 000 € ; BFR = 24 000 €" in t, t[-400:]
@@ -118,7 +118,14 @@ try:
         signe.click(); assert champ.input_value() == "9 000", champ.input_value()
         signe.click(); v.get_by_role("button", name="Vérifier").click(); pg.wait_for_timeout(150)
         assert "Juste ! −9 000 €. Tu as compris la méthode." in feuille(pg).inner_text(), feuille(pg).inner_text()[-300:]
-        assert suivi(docs, "tresorerie")["passes"] == [{"d": AUJ, "r": "12"}] and suivi(docs, "tresorerie")["comprise"] is True, suivi(docs, "tresorerie")
+        assert suivi(docs, "tresorerie")["passes"] == [{"d": AUJ, "r": "12-"}], suivi(docs, "tresorerie")
+        # le troisième exercice : lire le résultat (bon signe ou signal d’alerte) ; faux, le pas à pas puis un autre exemple
+        suivant(pg)
+        f = feuille(pg); f.get_by_role("button", name="Un bon signe : il a un BFR").click(); pg.wait_for_timeout(150)
+        t = f.inner_text(); assert "Pas encore" in t and "c’est un signal d’alerte" in t, t[-500:]
+        f.locator(".lecon-variante").get_by_role("button", name="Un bon signe : elle a de l’argent d’avance").click(); pg.wait_for_timeout(150)
+        assert "Juste ! Un bon signe : elle a de l’argent d’avance. Tu as compris la méthode." in feuille(pg).inner_text(), feuille(pg).inner_text()[-300:]
+        assert suivi(docs, "tresorerie")["passes"] == [{"d": AUJ, "r": "122"}] and suivi(docs, "tresorerie")["comprise"] is True, suivi(docs, "tresorerie")
         suivant(pg)
         feuille(pg).get_by_role("button", name="Passer aux cartes").click(); pg.wait_for_timeout(500)
         assert pg.locator(".feuille .flash").count() >= 1 and pg.locator(".feuille .lecon").count() == 0, "les cartes doivent suivre"
@@ -153,7 +160,7 @@ try:
         assert "Comprendre d’abord" in t and t.count("pas encore vue") == 6 and t.count("déjà vue") == 1, t
         assert "CEJM · 7 étapes" in t and "Anglais · 8 étapes" in t and "CGE · 7 étapes" in t and " min · " not in t, t
         carte.get_by_role("button", name="Ma fiche à retenir").click(); pg.wait_for_timeout(400)
-        assert feuille(pg).locator(".retenir li").count() == 32, feuille(pg).locator(".retenir li").count()
+        assert feuille(pg).locator(".retenir li").count() == 33, feuille(pg).locator(".retenir li").count()  # + lire le résultat (trésorerie, 23 déc. 2026)
         feuille(pg).locator(".btn.grand", has_text="Fermer").click(); pg.wait_for_timeout(300)
         carte.get_by_role("button", name="La CAF").click(); pg.wait_for_timeout(400)
         assert "Comprendre · " in pg.locator(".feuille h2").last.inner_text()
@@ -190,10 +197,11 @@ try:
         pg.get_by_role("button", name="Commencer la séance").click(); pg.wait_for_timeout(300)
         pg.locator(".voile").last.get_by_role("button", name="C’est parti").click(); pg.wait_for_timeout(500)
         t = feuille(pg).inner_text()
-        assert "Avant ta mission : la leçon, en 8 étapes" in t and "FRNG, BFR, trésorerie : l’argent de l’entreprise en 3 tiroirs · étape 1 sur 8" in t, t[:600]
-        suivant(pg, 5); assert "Juste ! 58 000 €" in repondre(pg, "58 000"); suivant(pg)
+        assert "Avant ta mission : la leçon, en 10 étapes" in t and "FRNG, BFR, trésorerie : l’argent de l’entreprise en 3 tiroirs · étape 1 sur 10" in t, t[:600]
+        suivant(pg, 6); assert "Juste ! 58 000 €" in repondre(pg, "58 000"); suivant(pg)
         f = feuille(pg); f.get_by_role("textbox", name="Ta réponse").fill("6000"); f.get_by_role("button", name="Mettre ou enlever le signe moins").click()
         f.get_by_role("button", name="Vérifier").click(); pg.wait_for_timeout(150); suivant(pg)
+        feuille(pg).get_by_role("button", name="Un signal d’alerte : il vit à découvert").click(); pg.wait_for_timeout(150); suivant(pg)
         feuille(pg).get_by_role("button", name="Passer à la mission").click(); pg.wait_for_timeout(500)
         f = feuille(pg); t = f.inner_text()
         assert "Mission imposée" in t and "Tes calculs" in t, t[:600]

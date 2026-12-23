@@ -466,8 +466,116 @@ Réponds uniquement avec un objet JSON valide : {"note":12,"points_forts":["..."
     const etapesI = [{ titre: "Interpréter", duree: "environ 10 min", avant: () => [consigneCas(), resultatsCalc(), blocCas(false)], champs: [
       { id: "interpretation", label: "Ce que montrent ces chiffres", aide: "Pour chaque résultat : ce qu’il veut dire pour l’entreprise, en une phrase au moins.", min: 40, long: true },
       { id: "conclusion", label: "Ta conclusion", aide: "La situation est-elle saine ? Quel conseil donnes-tu au dirigeant ?", min: 15 }] }];
-    const affichage = [{ titre: "Calculer", duree: "environ 10 min" }, ...etapesI];
-    const interpreter = () => { assistant(etapesI, () => corrigeCas(etapesI)); vider2(); };
+    // Interpréter pas à pas (demande de Thomas, 23 déc. 2026 : elle calculait juste sans savoir ce que le résultat veut dire
+    // pour l’entreprise). Pour chaque résultat : à quoi il sert, bon signe / normal / signal d’alerte (elle choisit, le carnet
+    // explique), la conséquence pour le dirigeant, puis sa phrase ; enfin la situation, le conseil et sa conclusion.
+    // Ses phrases forment sa copie (« Ce que montrent ces chiffres »), corrigée comme avant. Sans contenu guidé : l’ancienne étape.
+    // le nom sans la précision d’unité (« Taux de profitabilité ») et la valeur avec son unité (72 000 €, 5 %, 40 jours, 0,6)
+    const nomIndicateur = (c) => c.label.replace(/\s*\([^)]*\)$/, "");
+    // (l’espace fine des milliers se voit à peine dans les titres : une espace insécable normale)
+    const valeurIndicateur = (c) => { const v = fmtNombre(c.valeur).replace(/\u202f/g, "\u00a0").replace(/^-/, "−"); return c.sansUnite ? v : /en %/.test(c.label) ? `${v} %` : /jours/.test(c.label) ? `${v} jours` : `${v} €`; };
+    // les conseils dans un ordre mélangé, mais toujours le même pour un cas : après un rechargement, rien ne bouge
+    const ordreStable = (arr, graine) => arr.map((x, i) => [x, (i * 7 + graine) % 11]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
+    const guide = doc.champs.every((c) => c.lire && SERT_INDICATEUR[c.id]) && !!doc.conclure;
+    const etapesG = [{ titre: "Calculer", duree: "environ 10 min" }, ...doc.champs.map((c) => ({ titre: nomIndicateur(c), duree: "environ 2 min" })), { titre: "Conclure", duree: "environ 3 min" }];
+    const affichage = guide ? etapesG : [{ titre: "Calculer", duree: "environ 10 min" }, ...etapesI];
+    const interpreter = () => { if (guide) lireGuide(); else assistant(etapesI, () => corrigeCas(etapesI)); vider2(); };
+    const lec = () => (etat.lecture = etat.lecture || { k: 0, choix: {} });
+    const lireGuide = () => {
+      const L = lec(), k = Math.min(L.k || 0, doc.champs.length);
+      if (L.fini) { R.interpretation = phrasesLues(); etat.etape = etapesI.length; corrigeCas(etapesI); return; }
+      if (k < doc.champs.length) ecranIndicateur(k); else ecranConclure();
+    };
+    const phrasesLues = () => doc.champs.map((c) => String(R["lire-" + c.id] || "").trim()).filter(Boolean).join("\n");
+    // ce qu’elle a ajouté au début de phrase donné : au moins 4 mots
+    const ajoutSuffisant = (txt, debut, min) => motsDe(String(txt || "").startsWith(debut) ? String(txt).slice(debut.length) : txt).length >= min;
+    const phrase = (id, debut, titre, aide, min) => {
+      const msg = h("p", { class: "erreur-champ", "aria-live": "polite" });
+      const ta = h("textarea", { id: "m-" + id, class: "copie courte", oninput: (e) => { R[id] = e.target.value; noterJourChamp(id); if (msg.textContent) { msg.textContent = ""; el.classList.remove("ko"); } sauver(); } });
+      const el = h("div", { class: "champ-mission lire-phrase", hidden: true },
+        h("label", { class: "champ", for: "m-" + id }, h("b", null, titre), h("span", { class: "aide" }, aide)), ta, msg);
+      return { el, ta, msg, montrer: () => { if (!R[id]) R[id] = debut; ta.value = R[id]; el.hidden = false; }, ok: () => ajoutSuffisant(R[id], debut, min) };
+    };
+    const choixGuide = (options, bonne, cle, surChoix) => {
+      const boutons = options.map((lab, i) => h("button", { type: "button", onclick: () => { if (lec().choix[cle] != null) return; lec().choix[cle] = i; surChoix(i, true); } }, lab));
+      const marquer = (i) => boutons.forEach((b, j) => { b.disabled = true; b.setAttribute("aria-pressed", String(j === i)); if (j === bonne) b.classList.add("bon"); else if (j === i) b.classList.add("mauvais"); });
+      return { el: h("div", { class: "qcm lire-choix", role: "group" }, ...boutons), marquer, rejouer: (i) => surChoix(i, false) };
+    };
+    const SIGNES = [["bon", "Bon signe"], ["normal", "Normal"], ["alerte", "Signal d’alerte"]];
+    const ecranIndicateur = (k) => {
+      const c = doc.champs[k], li = c.lire, id = "lire-" + c.id, L = lec();
+      const juste = ((etat.calc || {}).justes || []).includes(c.id);
+      const bonne = SIGNES.findIndex(([v]) => v === li.signe);
+      const retour = h("div", { class: "lire-retour", "aria-live": "polite" });
+      const ph = phrase(id, li.debut, "④ Ta phrase", "Complète-la avec tes mots : ce que ça veut dire, puis la conséquence pour l’entreprise.", 4);
+      const msg = h("p", { class: "petit", "aria-live": "polite" });
+      const montrerRetour = (i) => {
+        q.marquer(i);
+        retour.replaceChildren(
+          h("p", null, h("b", null, i === bonne ? `Oui : ${SIGNES[bonne][1].toLowerCase()}. ` : `Pas tout à fait : c’est « ${SIGNES[bonne][1].toLowerCase()} ». `), li.pourquoi),
+          h("p", { class: "champ" }, h("b", null, "③ Et alors, pour le dirigeant ?")), h("p", null, li.alors));
+        ph.montrer();
+      };
+      const q = choixGuide(SIGNES.map((x) => x[1]), bonne, c.id, (i, nouveau) => {
+        if (nouveau) {
+          noterJourChamp(id);
+          if (i !== bonne) ajouterErreur({ mat, chap, type: "cours", source: "mission", description: `${doc.titre} : ${nomIndicateur(c)} (${valeurIndicateur(c)}) : tu as dit « ${SIGNES[i][1]} » au lieu de « ${SIGNES[bonne][1]} »`, aRetenir: li.pourquoi });
+          sauver(true);
+        }
+        montrerRetour(i);
+      });
+      const suite = h("button", { class: "btn grand primaire", type: "button", onclick: () => {
+        if (L.choix[c.id] == null) { msg.textContent = "Choisis d’abord : bon signe, normal ou signal d’alerte."; return; }
+        if (!ph.ok()) { ph.msg.textContent = "Complète ta phrase : encore quelques mots, ce que ça veut dire puis la conséquence."; ph.el.classList.add("ko"); ph.ta.focus(); return; }
+        L.k = k + 1; sauver(true); lireGuide(); vider2();
+      } }, k + 1 < doc.champs.length ? `Suivant : ${nomIndicateur(doc.champs[k + 1])}` : "Suivant : conclure");
+      vider(zone).append(entete(etapesG, 1 + k),
+        h("div", { class: "carte lire-indicateur" },
+          h("h3", { class: "h2" }, `${nomIndicateur(c)} = ${valeurIndicateur(c)}`),
+          h("p", { class: "sous" }, juste ? "✓ Ton calcul était juste." : `✗ Tu avais ${R[c.id] || "—"} : le bon résultat est ${valeurIndicateur(c)}. La formule : ${c.formule}.`),
+          h("p", { class: "champ" }, h("b", null, "① À quoi ça sert ?")), h("p", null, SERT_INDICATEUR[c.id]),
+          h("p", { class: "champ" }, h("b", null, "② Pour l’entreprise, c’est…")), q.el,
+          h("p", { class: "petit" }, "« Normal » : ni bon ni mauvais tout seul, ça dépend du reste."), msg, retour),
+        ph.el, suite,
+        k > 0 ? h("button", { class: "btn fantome", type: "button", onclick: () => { L.k = k - 1; sauver(true, false); lireGuide(); vider2(); } }, "Revenir au résultat précédent") : null,
+        blocCas(false));
+      if (L.choix[c.id] != null) montrerRetour(L.choix[c.id]);
+    };
+    const ecranConclure = () => {
+      const C = doc.conclure, L = lec();
+      const conseils = ordreStable(C.conseil, [...doc.id].reduce((a, x) => a + x.charCodeAt(0), 0)), bonConseil = conseils.indexOf(C.conseil[0]);
+      const ph = phrase("conclusion", C.debut, "③ Ta conclusion", "Explique en une phrase pourquoi, puis donne ton conseil : « Je conseille au dirigeant de…, car… ».", 8);
+      const zoneConseil = h("div", { hidden: true });
+      const retour1 = h("div", { class: "lire-retour", "aria-live": "polite" }), retour2 = h("div", { class: "lire-retour", "aria-live": "polite" });
+      const msg = h("p", { class: "petit", "aria-live": "polite" });
+      const q1 = choixGuide(C.choix, C.bonne, "situation", (i, nouveau) => {
+        if (nouveau) { if (i !== C.bonne) ajouterErreur({ mat, chap, type: "cours", source: "mission", description: `${doc.titre} : situation jugée « ${C.choix[i]} » au lieu de « ${C.choix[C.bonne]} »`, aRetenir: C.pourquoi }); sauver(true); }
+        q1.marquer(i);
+        retour1.replaceChildren(h("p", null, h("b", null, i === C.bonne ? `Oui : ${C.choix[C.bonne].toLowerCase()}. ` : `Pas tout à fait : ${C.choix[C.bonne].toLowerCase()}. `), C.pourquoi));
+        zoneConseil.hidden = false;
+      });
+      const q2 = choixGuide(conseils, bonConseil, "conseil", (i, nouveau) => {
+        if (nouveau) { if (i !== bonConseil) ajouterErreur({ mat, chap, type: "conclusion", source: "mission", description: `${doc.titre} : conseil choisi « ${conseils[i]} » au lieu de « ${C.conseil[0]} »`, aRetenir: C.pourquoiConseil }); sauver(true); }
+        q2.marquer(i);
+        retour2.replaceChildren(h("p", null, h("b", null, i === bonConseil ? "Oui. " : `Le meilleur conseil : ${C.conseil[0].replace(/^./, (x) => x.toLowerCase())}. `), C.pourquoiConseil));
+        ph.montrer();
+      });
+      zoneConseil.append(h("p", { class: "champ" }, h("b", null, "② Quel conseil donner au dirigeant ?")), q2.el, retour2);
+      const suite = h("button", { class: "btn grand primaire", type: "button", onclick: () => {
+        if (L.choix.situation == null || L.choix.conseil == null) { msg.textContent = "Réponds d’abord aux deux questions."; return; }
+        if (!ph.ok()) { ph.msg.textContent = "Complète ta conclusion : pourquoi, puis ton conseil."; ph.el.classList.add("ko"); ph.ta.focus(); return; }
+        L.fini = true; R.interpretation = phrasesLues(); etat.etape = etapesI.length; sauver(true); corrigeCas(etapesI); vider2();
+      } }, "Voir le corrigé");
+      vider(zone).append(entete(etapesG, 1 + doc.champs.length),
+        h("div", { class: "carte" }, h("h3", { class: "h2" }, "Tes résultats, en résumé"),
+          h("table", { class: "tab" }, h("tbody", null, doc.champs.map((c) => h("tr", null, h("th", { scope: "row" }, nomIndicateur(c)), h("td", { class: "n tnum" }, valeurIndicateur(c)),
+            h("td", null, (SIGNES.find(([v]) => v === c.lire.signe) || [])[1])))))),
+        h("div", { class: "carte lire-indicateur" }, h("p", { class: "champ" }, h("b", null, "① " + C.question)), q1.el, retour1, zoneConseil, msg),
+        ph.el, suite,
+        h("button", { class: "btn fantome", type: "button", onclick: () => { L.k = doc.champs.length - 1; sauver(true, false); lireGuide(); vider2(); } }, "Revenir au résultat précédent"));
+      if (L.choix.situation != null) q1.rejouer(L.choix.situation);
+      if (L.choix.conseil != null) q2.rejouer(L.choix.conseil);
+    };
     if (etat.calc && etat.calc.verifie) return interpreter();
     const afficherResultats = () => {
       const nbOk = etat.calc.justes.length, n = doc.champs.length;

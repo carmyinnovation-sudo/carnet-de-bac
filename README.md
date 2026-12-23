@@ -70,6 +70,7 @@ python3 test/deux_seances_test.py    # deux séances par jour : matières, séan
 python3 test/calendrier_bts_test.py  # semaine de DS, épreuves de mai, après le BTS ; jours d’avant le 21 déc. à l’ancien rythme
 python3 test/lecon_reprise_test.py   # leçon arrêtée en route : reprise à son étape, note gardée d’un jour à l’autre
 python3 test/vocabulaire_bts_test.py # tout ce qu’elle peut lire : plus de « soir » ni de règle périmée
+python3 test/interpreter_calcul_test.py # mission de calcul : interpréter résultat par résultat, puis conclure
 ```
 
 Les deux carnets :
@@ -237,9 +238,16 @@ entre chaque sprint, soit 12 sprints (96 min) par jour.
   de révisions) », « 6 sprints sur 12 »).
 - Vocabulaire : le carnet parle de journées (onglet « Aujourd’hui », Coco, Progrès, Plus, bilan), par `profils/bts/textes.json`,
   jusqu’à la description du manifeste de l’appli (`profils/bts/pwa/manifest.webmanifest`, cache `carnet-bts-v5`).
+- Interpréter pas à pas (23 déc. 2026, demande de Thomas : elle calculait juste sans savoir ce que le résultat veut dire
+  pour l’entreprise) : dans une mission de calcul, chaque résultat a son écran : à quoi il sert (`SERT_INDICATEUR`,
+  `profils/bts/documents.js`), « Pour l’entreprise, c’est… » bon signe / normal / signal d’alerte (elle choisit, le carnet
+  explique ; un mauvais choix va au carnet d’erreurs), la conséquence pour le dirigeant, puis sa phrase (début donné) ;
+  enfin la situation, le conseil et sa conclusion. Ses phrases forment sa copie, corrigée comme avant. Le contenu est
+  propre à chaque cas (champ `lire` de chaque résultat, `conclure` du cas) ; sans lui, l’ancienne étape « Interpréter ».
+  La leçon « FRNG, BFR, trésorerie » a un écran « Bon signe ou signal d’alerte ? » et un exercice à choix (10 étapes).
 
 Par défaut, ces régions gardent le texte du carnet de bac, identique octet pour octet. Tests : `test/deux_seances_test.py`,
-`test/calendrier_bts_test.py`, `test/vocabulaire_bts_test.py`.
+`test/calendrier_bts_test.py`, `test/vocabulaire_bts_test.py`, `test/interpreter_calcul_test.py`.
 
 ## Séance équilibrée entre les matières (profil BTS)
 

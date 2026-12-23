@@ -215,6 +215,34 @@ try:
                 err = [v for (cl, _), v in docs.items() if cl == "erreurs" and "sans unité" in v.get("description", "")]
                 if t.count("✓ juste") != 2 or not err: problemes.append(f"ratio écrit « 0,6 % » accepté : {t.count('✓ juste')} justes, erreurs {err}")
                 controle(pg, "mission ratios vérifiée")
+            if d["type"] == "calcul":  # interpréter pas à pas (23 déc. 2026) : chaque écran du cas, expliqué, jusqu’au corrigé
+                c.close()
+                docs = base()
+                docs[("app", "config")]["lecons"] = {l: J(-1) for l in ("tresorerie", "sig", "caf", "independance", "raisonnement", "compte-rendu", "epreuve-cge")}
+                docs[("progres", "mission.0")] = {"mission": True, "n": 0, "type": "calcul", "etape": 0, "debut": J(0), "fait": False, "contenu": {"doc": d["id"]}, "reponses": {}}
+                c, pg = ouvrir(docs, {"width": 390, "height": 844})
+                D = pg.evaluate(f"() => window.__bts.DOCS['{d['id']}']")
+                docs[("progres", "mission.0")].update({"calc": {"verifie": True, "justes": [ch["id"] for ch in D["champs"]]}, "reponses": {ch["id"]: str(ch["valeur"]) for ch in D["champs"]}})
+                c.close(); c, pg = ouvrir(docs, {"width": 390, "height": 844})
+                pg.evaluate("() => window.__carnet.ouvrirActivite('mission', {})"); pg.wait_for_timeout(450)
+                W = pg.locator(".voile").last
+                NOMS = {"bon": "Bon signe", "normal": "Normal", "alerte": "Signal d’alerte"}
+                for i, ch in enumerate(D["champs"]):
+                    controle(pg, f"mission {d['id']} : lire {ch['id']}")
+                    W.locator(".lire-choix").get_by_role("button", name=NOMS[ch["lire"]["signe"]], exact=True).click(); pg.wait_for_timeout(120)
+                    if "Et alors, pour le dirigeant ?" not in W.inner_text(): problemes.append(f"mission {d['id']} : {ch['id']} sans conséquence après le choix")
+                    controle(pg, f"mission {d['id']} : lire {ch['id']}, expliqué")
+                    W.locator(f"#m-lire-{ch['id']}").fill(ch["lire"]["debut"] + "ce résultat montre ce que l’entreprise peut faire ensuite.")
+                    W.get_by_role("button", name=re.compile("^Suivant")).click(); pg.wait_for_timeout(200)
+                C = D["conclure"]
+                controle(pg, f"mission {d['id']} : conclure")
+                W.locator(".lire-choix").first.get_by_role("button", name=C["choix"][C["bonne"]], exact=True).click(); pg.wait_for_timeout(120)
+                W.locator(".lire-choix").nth(1).get_by_role("button", name=C["conseil"][0], exact=True).click(); pg.wait_for_timeout(120)
+                controle(pg, f"mission {d['id']} : conclure, expliqué")
+                W.locator("#m-conclusion").fill(C["debut"] + "je conseille au dirigeant de garder cette trésorerie, car elle protège l’entreprise.")
+                W.get_by_role("button", name="Voir le corrigé").click(); pg.wait_for_timeout(500)
+                if "Un corrigé possible" not in W.inner_text(): problemes.append(f"mission {d['id']} : pas de corrigé après l’interprétation guidée")
+                controle(pg, f"mission {d['id']} : corrigé après l’interprétation guidée")
             c.close()
         nav.close()
 finally:

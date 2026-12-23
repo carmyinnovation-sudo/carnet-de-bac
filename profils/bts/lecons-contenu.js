@@ -11,7 +11,7 @@
    ============================================================ */
 const LECONS = [
   {
-    id: "tresorerie", chap: "sfd-bilan", court: "FRNG, BFR, trésorerie", duree: 4,
+    id: "tresorerie", chap: "sfd-bilan", court: "FRNG, BFR, trésorerie", duree: 5,
     titre: "FRNG, BFR, trésorerie : l’argent de l’entreprise en 3 tiroirs",
     mots: ["FRNG", "BFR", "trésorerie", "fonds de roulement", "besoin en fonds"],
     ecrans: [
@@ -31,22 +31,25 @@ const LECONS = [
           "Positive : Sam a 15 000 € d’avance sur son compte.",
           "Si son BFR avait été de 40 000 € : 30 000 − 40 000 = −10 000 €. Négative : il lui manque 10 000 €, et c’est la banque qui les avance (un découvert).",
           "C’est ce que veut dire « l’entreprise dépend de crédits bancaires à court terme » : elle vit à découvert."] },
+      {"titre": "Bon signe ou signal d’alerte ?", "texte": ["Calculer ne suffit pas : à l’examen, on te demande ce que chaque résultat veut dire pour l’entreprise."], "lignes": [["FRNG positif", "bon signe"], ["FRNG négatif", "signal d’alerte"], ["BFR positif", "normal"], ["BFR négatif", "bon signe"], ["Trésorerie nette positive", "bon signe"], ["Trésorerie nette négative", "signal d’alerte"]], "apres": ["FRNG négatif : des locaux ou des machines sont payés avec de l’argent à court terme. C’est risqué.", "BFR positif : presque toutes les entreprises en ont un (du stock, des clients qui paient plus tard). Ce qui compte, c’est que le FRNG le couvre.", "Trésorerie nette négative : l’entreprise vit à découvert et paie des intérêts à la banque.", "Ta phrase, en trois morceaux : le chiffre, ce qu’il veut dire, la conséquence. « Le FRNG de Sam est positif (30 000 €) : son argent durable paie tout son matériel et il lui reste 30 000 €, donc il n’a pas besoin de la banque pour faire tourner sa boutique. »"]},
       { titre: "Le piège du signe moins", texte: [
         "Parfois le BFR est négatif : les clients paient tout de suite et l’entreprise paie ses fournisseurs plus tard. L’activité ne bloque pas d’argent, elle en apporte.",
         "Trésorerie nette = FRNG − BFR. Avec un FRNG de 30 000 € et un BFR de −5 000 € : 30 000 − (−5 000).",
         "Enlever un nombre négatif, c’est ajouter. Si on t’enlève une dette de 5 €, tu as 5 € de plus.",
         "Donc 30 000 − (−5 000) = 30 000 + 5 000 = 35 000 €."] },
-      { titre: "À toi (1/2)", question: "FRNG = 50 000 € ; BFR = −8 000 €. Quelle est la trésorerie nette ?", reponse: 58000, unite: "€",
+      { titre: "À toi (1/3)", question: "FRNG = 50 000 € ; BFR = −8 000 €. Quelle est la trésorerie nette ?", reponse: 58000, unite: "€",
         etapes: ["Trésorerie nette = FRNG − BFR.", "Le BFR est négatif : moins un nombre négatif, c’est plus.", "50 000 + 8 000 = 58 000 €."],
         variante: { question: "FRNG = 45 000 € ; BFR = −6 000 €. Quelle est la trésorerie nette ?", reponse: 51000, unite: "€",
           etapes: ["Trésorerie nette = FRNG − BFR.", "Le BFR est négatif : moins un nombre négatif, c’est plus.", "45 000 + 6 000 = 51 000 €."] } },
-      { titre: "À toi (2/2)", question: "FRNG = 20 000 € ; BFR = 26 000 €. Quelle est la trésorerie nette ?", reponse: -6000, unite: "€",
+      { titre: "À toi (2/3)", question: "FRNG = 20 000 € ; BFR = 26 000 €. Quelle est la trésorerie nette ?", reponse: -6000, unite: "€",
         etapes: ["Trésorerie nette = FRNG − BFR.", "20 000 − 26 000 : on enlève plus qu’on n’a, le résultat est négatif.", "26 000 − 20 000 = 6 000, donc la trésorerie nette vaut −6 000 € : l’entreprise vit à découvert."],
         variante: { question: "FRNG = 15 000 € ; BFR = 24 000 €. Quelle est la trésorerie nette ?", reponse: -9000, unite: "€",
-          etapes: ["Trésorerie nette = FRNG − BFR.", "15 000 − 24 000 : on enlève plus qu’on n’a, le résultat est négatif.", "24 000 − 15 000 = 9 000, donc la trésorerie nette vaut −9 000 € : l’entreprise vit à découvert."] } }
+          etapes: ["Trésorerie nette = FRNG − BFR.", "15 000 − 24 000 : on enlève plus qu’on n’a, le résultat est négatif.", "24 000 − 15 000 = 9 000, donc la trésorerie nette vaut −9 000 € : l’entreprise vit à découvert."] } },
+      {"titre": "À toi (3/3)", "question": "La boutique de Sam : FRNG 30 000 €, BFR 40 000 €, donc trésorerie nette −10 000 €. Pour Sam, c’est…", "choix": ["Un bon signe : il a un BFR", "Un signal d’alerte : il vit à découvert"], "bonne": 1, "etapes": ["Trésorerie nette = 30 000 − 40 000 = −10 000 € : elle est négative.", "Son argent durable ne couvre pas tout son BFR : il lui manque 10 000 €.", "C’est la banque qui avance ces 10 000 € (un découvert), et Sam paie des intérêts : c’est un signal d’alerte."], "variante": {"question": "Une autre boutique : FRNG 50 000 €, BFR 20 000 €, donc trésorerie nette 30 000 €. Pour elle, c’est…", "choix": ["Un bon signe : elle a de l’argent d’avance", "Un signal d’alerte : elle vit à découvert"], "bonne": 0, "etapes": ["Trésorerie nette = 50 000 − 20 000 = 30 000 € : elle est positive.", "Le FRNG couvre tout le BFR, et il reste 30 000 € sur le compte.", "Pas de découvert : c’est un bon signe."]}}
     ],
     retenir: ["FRNG = ressources stables − emplois stables", "BFR = stocks + créances clients − dettes fournisseurs (en simplifiant)", "Trésorerie nette = FRNG − BFR",
-      "Trésorerie nette négative : l’entreprise vit à découvert, elle dépend de la banque à court terme", "Moins un nombre négatif = plus : 30 000 − (−5 000) = 35 000"]
+      "Trésorerie nette négative : l’entreprise vit à découvert, elle dépend de la banque à court terme", "Moins un nombre négatif = plus : 30 000 − (−5 000) = 35 000",
+      "Lire le résultat : FRNG et trésorerie positifs, bon signe ; trésorerie négative, signal d’alerte (découvert) ; BFR positif, normal si le FRNG le couvre"]
   },
   {
     id: "sig", chap: "sfd-sig", court: "Les soldes de gestion", duree: 4,
