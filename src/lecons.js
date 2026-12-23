@@ -35,8 +35,15 @@ const leconComprise = (id) => (suiviLecon(id) || {}).comprise === true;
 const leconARevoir = (id) => (suiviLecon(id) || {}).comprise === false;
 // à passer avant une activité du chapitre : jamais vue, ou à revoir depuis un autre jour
 const leconAPasser = (l) => !leconVue(l.id) || (leconARevoir(l.id) && String(suiviLecon(l.id).last || "") < todayKey());
-// « calcul » si la leçon fait calculer, sinon « exercice » (leçons de méthode : des choix)
-const motExercice = (L) => (L.ecrans.some((e) => e.question && !e.choix) ? "calcul" : "exercice");
+// Le mot juste pour ses exercices : « calcul » s'ils demandent tous un résultat chiffré, sinon « exercice » (des choix). Une
+// leçon peut mêler les deux (trésorerie, 23 déc. 2026) : avec r (une passe, un caractère par exercice), on nomme ceux qu'elle a
+// ratés (« 0 ») ; « un calcul t'a posé problème » seulement si c'était bien un calcul.
+const motsExercice = (L, r) => {
+  const exos = L.ecrans.filter((e) => e.question), rates = r ? exos.filter((e, i) => String(r)[i] === "0") : [];
+  const vus = rates.length ? rates : exos, mot = vus.every((e) => !e.choix) ? "calcul" : "exercice";
+  return rates.length > 1 ? { un: `des ${mot}s`, le: "les", tous: `tes ${mot}s` } : { un: `un ${mot}`, le: "le", tous: `tes ${mot}s` };
+};
+const derniereRate = (id) => { const p = (suiviLecon(id) || {}).passes || []; return (p[p.length - 1] || {}).r; };
 // ses étapes (les écrans, puis « à retenir ») ; une leçon arrêtée en route (fin d'un sprint, appli fermée) garde son étape :
 // progres « lecon.<id> ».reprise = { k, d }, k = l'étape la plus loin atteinte (0 = la première), effacée à la fin de la leçon
 const etapesLecon = (L) => L.ecrans.length + 1;
@@ -44,7 +51,7 @@ const etapeReprise = (L) => { const r = (suiviLecon(L.id) || {}).reprise; return
 const phraseAvantLecon = (L, avant, sujet) => etapeReprise(L)
   ? `${avant} : on reprend la leçon « ${L.court} » là où tu t’étais arrêtée, à l’étape ${etapeReprise(L) + 1} sur ${etapesLecon(L)}.`
   : leconVue(L.id) && leconARevoir(L.id)
-  ? `${avant} : on reprend la leçon « ${L.court} ». La dernière fois, un ${motExercice(L)} t’a posé problème : refais-le pour vérifier que c’est acquis.`
+  ? (({ un, le }) => `${avant} : on reprend la leçon « ${L.court} ». La dernière fois, ${un} t’${/^des /.test(un) ? "ont" : "a"} posé problème : refais-${le} pour vérifier que c’est acquis.`)(motsExercice(L, derniereRate(L.id)))
   : `${avant} : la leçon, en ${etapesLecon(L)} étapes. Elle explique ce que ${sujet}.`;
 const etatLecon = (id) => leconComprise(id) ? "comprise" : leconARevoir(id) ? "à revoir" : leconVue(id) ? "déjà vue"
   : etapeReprise(LECON[id]) ? `commencée (étape ${etapeReprise(LECON[id]) + 1} sur ${etapesLecon(LECON[id])})` : "pas encore vue";
@@ -156,8 +163,8 @@ function montrerLecon(zone, L, opts) {
   const bilanLecon = () => {
     if (!passe || passe.r.includes("-")) return null;
     return passe.r.includes("0")
-      ? bandeau("info", `Un ${motExercice(L)} t’a posé problème : cette leçon reviendra à ta prochaine séance, pour vérifier que c’est acquis.`)
-      : h("p", { class: "lecon-bilan ok" }, h("b", null, "Leçon comprise : "), `tes ${motExercice(L)}s sont justes.`);
+      ? (({ un }) => bandeau("info", `${majuscule(un)} t’${/^des /.test(un) ? "ont" : "a"} posé problème : cette leçon reviendra à ta prochaine séance, pour vérifier que c’est acquis.`))(motsExercice(L, passe.r))
+      : h("p", { class: "lecon-bilan ok" }, h("b", null, "Leçon comprise : "), `${motsExercice(L).tous} sont justes.`);
   };
   const rendre = () => {
     const E = ecrans[k], dernier = k === ecrans.length - 1;

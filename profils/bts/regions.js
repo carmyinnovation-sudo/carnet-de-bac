@@ -511,7 +511,7 @@ Réponds uniquement avec un objet JSON valide : {"note":12,"points_forts":["..."
       const ph = phrase(id, li.debut, "④ Ta phrase", "Complète-la avec tes mots : ce que ça veut dire, puis la conséquence pour l’entreprise.", 4);
       const msg = h("p", { class: "petit", "aria-live": "polite" });
       const montrerRetour = (i) => {
-        q.marquer(i);
+        q.marquer(i); msg.textContent = "";  // « Choisis d’abord… » ne vaut plus une fois qu’elle a choisi
         retour.replaceChildren(
           h("p", null, h("b", null, i === bonne ? `Oui : c’est ${SIGNES[bonne][2]}. ` : `Pas tout à fait : c’est ${SIGNES[bonne][2]}. `), li.pourquoi),
           h("p", { class: "champ" }, h("b", null, "③ Et alors, pour le dirigeant ?")), h("p", null, li.alors));
@@ -552,13 +552,13 @@ Réponds uniquement avec un objet JSON valide : {"note":12,"points_forts":["..."
       const msg = h("p", { class: "petit", "aria-live": "polite" });
       const q1 = choixGuide(C.choix, C.bonne, "situation", (i, nouveau) => {
         if (nouveau) { if (i !== C.bonne) ajouterErreur({ mat, chap, type: "cours", source: "mission", description: `${doc.titre} : situation jugée « ${C.choix[i]} » au lieu de « ${C.choix[C.bonne]} »`, aRetenir: C.debut + minusculeDebut(C.pourquoi) }); sauver(true); }
-        q1.marquer(i);
+        q1.marquer(i); if (L.choix.conseil != null) msg.textContent = "";
         retour1.replaceChildren(h("p", null, h("b", null, i === C.bonne ? `Oui, « ${C.choix[C.bonne]} ». ` : `Pas tout à fait : la bonne réponse est « ${C.choix[C.bonne]} ». `), C.pourquoi));
         zoneConseil.hidden = false;
       }, C.question);
       const q2 = choixGuide(conseils, bonConseil, "conseil", (i, nouveau) => {
         if (nouveau) { if (i !== bonConseil) ajouterErreur({ mat, chap, type: "cours", source: "mission", description: `${doc.titre} : conseil choisi « ${conseils[i]} » au lieu de « ${C.conseil[0]} »`, aRetenir: `Le meilleur conseil : « ${C.conseil[0]} ». ${C.pourquoiConseil}` }); sauver(true); }
-        q2.marquer(i);
+        q2.marquer(i); msg.textContent = "";  // les deux questions ont leur réponse : « Réponds d’abord… » ne vaut plus
         retour2.replaceChildren(h("p", null, h("b", null, i === bonConseil ? "Oui. " : `Le meilleur conseil : « ${C.conseil[0]} ». `), C.pourquoiConseil));
         ph.montrer();
       }, "Quel conseil donner au dirigeant ?");

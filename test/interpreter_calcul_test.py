@@ -11,7 +11,8 @@ D) Les quatre cas de calcul ont leur lecture guidée complète ; leurs verdicts 
 E) Relecture du 23 déc. 2026 : cas Lemaire (résultats négatifs) : les textes « à quoi ça sert » valent aussi pour un résultat
    négatif ; retours en français correct ; dans le carnet d'erreurs, chaque erreur se relit seule (« FRNG = −40 000 € : c'est un
    signal d'alerte… ») et un conseil moins bon n'est pas classé « pas de conseil » ; l'écran des bons résultats reste à l'étape
-   « Calculer » ; les groupes de réponses ont un nom (lecteur d'écran).
+   « Calculer » ; les groupes de réponses ont un nom (lecteur d'écran) ; les messages d'attente partent dès qu'elle répond.
+F) La leçon trésorerie (calculs et une question à choix) nomme ce qu'elle a raté : « un exercice », pas « un calcul ».
 Le carnet est reconstruit juste avant le test (test/construire.py)."""
 import json, re, subprocess, sys, time, uuid
 from playwright.sync_api import sync_playwright
@@ -46,12 +47,12 @@ srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--direc
 try:
     with sync_playwright() as p:
         nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
-        def ouvrir(iso):
+        def ouvrir(iso, activite="window.__carnet.ouvrirActivite('mission', {})"):
             c = nav.new_context(viewport={"width": 390, "height": 844}, locale="fr-FR", timezone_id="Europe/Paris", reduced_motion="reduce")
             c.add_init_script(horloge(iso)); c.route("https://sgpfwpsuqgtbpauzadxl.supabase.co/**", route)
             pg = c.new_page(); pg.on("pageerror", lambda e: erreurs_js.append(str(e)))
             pg.goto(f"http://localhost:{PORT}/?k={uuid.uuid4()}#ce-soir"); pg.wait_for_timeout(1500)
-            pg.evaluate("() => window.__carnet.ouvrirActivite('mission', {})"); pg.wait_for_timeout(500)
+            pg.evaluate(f"() => {activite}"); pg.wait_for_timeout(500)
             return c, pg
         V = lambda pg: pg.locator(".feuille").last
         mission = lambda: docs[("progres", "mission.0")]
@@ -202,6 +203,41 @@ try:
         assert T(V(pg).locator(".mission-tete .repere")) == "Étape 1 sur 5 · Calculer" and "Les bons résultats" in T(V(pg)), T(V(pg))[:500]
         V(pg).get_by_role("button", name="Interpréter les résultats").click(); pg.wait_for_timeout(250)
         assert T(V(pg).locator(".mission-tete .repere")) == "Étape 2 sur 5 · FRNG", T(V(pg))[:300]
+        # les messages d'attente disparaissent dès qu'elle a répondu
+        v = V(pg)
+        v.get_by_role("button", name="Suivant : BFR").click(); pg.wait_for_timeout(150)
+        assert "Choisis d’abord" in T(v), T(v)[-400:]
+        v.locator(".lire-choix").get_by_role("button", name="Bon signe").click(); pg.wait_for_timeout(200)
+        assert "Choisis d’abord" not in T(v), ("message d’attente resté affiché", T(v)[-600:])
+        c.close()
+        # F) la leçon trésorerie mêle calculs et une question à choix : ratée seulement à la question, elle ne dit plus
+        # « un calcul t'a posé problème » (le lendemain non plus) ; tout juste : « tes exercices sont justes »
+        cfg = conf(); cfg["lecons"] = {l: "2026-12-19" for l in LECONS if l != "tresorerie"}
+        docs.clear(); docs.update({("app", "config"): cfg})
+        c, pg = ouvrir("2026-12-24T14:00:00+01:00", "window.__carnet.ouvrirActivite('cartes', { mode: 'chap', chap: 'sfd-bilan' })")
+        L = lambda: V(pg).locator(".lecon")
+        suivant = lambda: (L().get_by_role("button", name="Suivant", exact=True).click(), pg.wait_for_timeout(180))
+        for _ in range(6): suivant()
+        L().get_by_role("textbox", name="Ta réponse").first.fill("58 000"); L().get_by_role("button", name="Vérifier").first.click(); pg.wait_for_timeout(150); suivant()
+        L().get_by_role("textbox", name="Ta réponse").first.fill("6000"); L().get_by_role("button", name="Mettre ou enlever le signe moins").first.click()
+        L().get_by_role("button", name="Vérifier").first.click(); pg.wait_for_timeout(150); suivant()
+        L().get_by_role("button", name="Un bon signe : il a un BFR").click(); pg.wait_for_timeout(150)
+        L().locator(".lecon-variante").get_by_role("button", name="Un signal d’alerte : elle vit à découvert").click(); pg.wait_for_timeout(150)
+        suivant()
+        t = T(L())
+        assert "Un exercice t’a posé problème : cette leçon reviendra" in t and "Un calcul t’a posé" not in t, t[-500:]
+        assert docs[("progres", "lecon.tresorerie")]["passes"][-1]["r"] == "110", docs[("progres", "lecon.tresorerie")]
+        L().get_by_role("button", name="Passer aux cartes").click(); pg.wait_for_timeout(400)
+        c.close()
+        c, pg = ouvrir("2026-12-25T14:00:00+01:00", "window.__carnet.ouvrirActivite('cartes', { mode: 'chap', chap: 'sfd-bilan' })")
+        t = T(V(pg))
+        assert "La dernière fois, un exercice t’a posé problème : refais-le pour vérifier que c’est acquis." in t, t[:500]
+        for _ in range(6): suivant()
+        L().get_by_role("textbox", name="Ta réponse").first.fill("58 000"); L().get_by_role("button", name="Vérifier").first.click(); pg.wait_for_timeout(150); suivant()
+        L().get_by_role("textbox", name="Ta réponse").first.fill("6000"); L().get_by_role("button", name="Mettre ou enlever le signe moins").first.click()
+        L().get_by_role("button", name="Vérifier").first.click(); pg.wait_for_timeout(150); suivant()
+        L().get_by_role("button", name="Un signal d’alerte : il vit à découvert").click(); pg.wait_for_timeout(150); suivant()
+        assert "Leçon comprise : tes exercices sont justes." in T(L()), T(L())[-400:]
         c.close()
         nav.close()
 finally:
