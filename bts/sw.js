@@ -25,3 +25,19 @@ self.addEventListener("fetch", (e) => {
   }
   e.respondWith(caches.open(CACHE).then((c) => c.match(req)).then((m) => m || fetch(req)));
 });
+
+/* Rappels (notifications envoyées par le serveur, voir src/rappels.js) : chaque message reçu s’affiche
+   (sur iPhone, un message qui ne s’afficherait pas ferait couper les rappels) ; le toucher ouvre le carnet de BTS,
+   la fenêtre déjà ouverte s’il y en a une. */
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { corps: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(d.titre || "Vas-y Coco", { body: d.corps || "Ton carnet t’attend.", tag: d.tag || "rappel", icon: "icon-192.png", badge: "icon-192.png", lang: "fr" }));
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((fenetres) => {
+    const page = fenetres.find((f) => { const p = new URL(f.url).pathname; return p === DOSSIER || p === DOSSIER + "index.html"; });
+    return page ? page.focus() : self.clients.openWindow(DOSSIER);
+  }));
+});
