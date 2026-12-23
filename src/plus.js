@@ -15,6 +15,8 @@ function vuePlus() {
     ligne("Moyenne générale de l’an dernier", c.moyennePrecedente ? fmtNote(c.moyennePrecedente) : "—", formProfil),
     ligne("Langues vivantes", `${c.lva} · ${c.lvb}`, formProfil)));
 //>>
+  const rappels = carteRappels();
+  if (rappels) out.push(rappels);
 
 //<<plus-epreuves
   const actives = Object.entries(c.epreuves).filter(([, v]) => v).map(([k]) => MATIERES[k].nom);

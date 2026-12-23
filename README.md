@@ -77,6 +77,10 @@ Les deux carnets :
 ```
 python3 test/epreuves_test.py        # compte à rebours vers l’épreuve suivante, « Bac passé » / « BTS passé »
                                      # après la dernière, aucune mission en retard pendant ni après les épreuves
+python3 test/perchoir_test.py        # le perchoir des carnets reliés (prénoms), le miroir, Coco
+python3 test/cartes_fin_test.py      # fin d’une série de cartes : l’accord suit le nombre
+python3 test/rappels_test.py         # rappels sur le téléphone : invitation, activation dans le geste, couper, refus,
+                                     # Safari, panne ; vrai service worker (et node test/rappels_sw.mjs)
 ```
 
 Relecture du code : `outils/eslint.config.mjs` (ESLint 9) sur le script assemblé.
@@ -100,6 +104,28 @@ La fonction Supabase `correcteur` reçoit la copie et la clé du carnet, vérifi
 (`carnet.ia_acces`, plafond d’appels par jour dans `carnet.ia_usage`, fonction `carnet_ia_autoriser`),
 puis appelle l’API Claude avec la clé `ANTHROPIC_API_KEY` rangée dans les secrets des fonctions.
 Sans cette clé, le carnet propose l’auto-correction guidée avec le corrigé.
+
+## Rappels sur le téléphone (les deux carnets)
+
+Depuis le 23 déc. 2026 : Mathieu reçoit un rappel à 10 h, Louise deux, à 10 h et à 18 h (heure de Paris).
+
+- **Serveur** (`serveur/carnet-rappels/`, copie de ce qui est déployé) : la table `carnet.rappels` donne les
+  horaires et les textes de chaque carnet, avec une règle pour sauter le rappel quand c’est déjà fait
+  (`journee` : la journée est validée, perchoir « mangé » ; `seance` : une séance est déjà faite aujourd’hui).
+  Toutes les 5 minutes, `pg_cron` appelle la fonction `carnet-rappels`, qui envoie les rappels dus (une fois par
+  jour et par horaire, noté dans `carnet.rappels_envois`) en Web Push chiffré (RFC 8291, signé VAPID, sans
+  dépendance : `webpush.js`) et oublie les téléphones que le service d’envoi ne connaît plus.
+  La clé qui protège la fonction et les clés VAPID sont dans le coffre (Vault) : jamais dans le dépôt.
+  Changer un horaire ou un texte : modifier la ligne de `carnet.rappels` (le carnet relit les horaires
+  au plus une fois par heure).
+- **Carnet** (`src/rappels.js`) : la carte « Rappels » dans Plus, et une invitation sur l’accueil tant que ce
+  téléphone peut les activer (« Plus tard » la cache 7 jours ; plus rien après « Couper les rappels »).
+  Le bouton demande la permission dans le geste, abonne le téléphone, donne l’adresse au serveur
+  (`carnet_rappels_abonner`) puis fait envoyer une notification d’essai (5 par jour au plus). Ensuite, le carnet
+  redonne cette adresse au serveur une fois par jour au plus. Les service workers (`pwa/sw.js`,
+  `profils/bts/pwa/sw.js`) affichent chaque message ; le toucher ouvre le carnet.
+- **Sur iPhone** (iOS 16.4 ou plus récent) : seulement le carnet ouvert depuis l’icône de l’écran d’accueil.
+  Dans Safari, la carte explique comment l’installer.
 
 ## Soirs prévus
 
@@ -248,4 +274,5 @@ Par défaut, ces régions gardent le texte du carnet de bac, identique octet pou
 | `src/soiree.js` | la séance en sprints de 8 min et pauses de 3 min |
 | `src/bilan.js` | bilan par domaine en haut de Progrès : 4 thèmes de HGGSP, philo, méthode, sérieux |
 | `src/vues.js`, `src/progres.js`, `src/plus.js` | les écrans Ce soir, Réviser, Progrès, Plus |
+| `src/rappels.js`, `serveur/carnet-rappels/` | les rappels sur le téléphone : abonnement (carnet), envoi (fonction Supabase, copie) |
 | `src/adaptation.js`, `src/lecons.js`, `src/simplifier.js`, `src/saisie.js`, `src/miseajour.js` | modules à la demande (profil BTS) : quiz d’adaptation, mini-leçons, questions simplifiées et pas à pas, bouton +/−, mise à jour automatique |

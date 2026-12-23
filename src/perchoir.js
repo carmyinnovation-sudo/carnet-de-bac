@@ -18,13 +18,18 @@ const clePerchoir = () => `carnet.perchoir.${CLE_CARNET || "local"}`;
 const JOURS_SEMAINE = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
 
 // ses jours nourris de la semaine, écrits par le carnet lui-même, seulement quand ça change
+// Une seule fois (après la première synchronisation) : la semaine est renvoyée en entier. Jusqu’au 23 déc. 2026 au
+// matin, le serveur refusait la collection « perchoir » : le carnet croyait ses jours nourris écrits, ils étaient perdus.
 function noterPerchoir() {
   if (!CLE_CARNET) return;
-  const auj = todayKey();
+  const auj = todayKey(), cleRenvoi = `carnet.perchoir.renvoi.${CLE_CARNET}`;
+  let renvoi = false;
+  if (Store.derniereSync != null) { try { renvoi = localStorage.getItem(cleRenvoi) !== "1"; } catch (e) { renvoi = false; } }
   for (let d = lundiDe(auj); d <= auj; d = addDays(d, 1)) {
     const v = jourValide(d), avant = S.perchoir.get(d);
-    if ((avant ? avant.mange === true : false) !== v && (v || avant)) Store.ecrire("perchoir", d, { mange: v });
+    if ((renvoi && v) || ((avant ? avant.mange === true : false) !== v && (v || avant))) Store.ecrire("perchoir", d, { mange: v });
   }
+  if (renvoi) { try { localStorage.setItem(cleRenvoi, "1"); } catch (e) { /* ignoré : on renverra la prochaine fois */ } }
 }
 
 // les perroquets des autres : au plus une fois par minute, et gardés pour l’appli hors ligne

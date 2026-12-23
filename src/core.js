@@ -79,7 +79,8 @@ const ICONES = {
   methode: '<path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/>',
   ia: '<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3"/>',
   pause: '<path d="M8 5v14M16 5v14"/>',
-  lecture: '<path d="M7 4l13 8-13 8V4Z"/>'
+  lecture: '<path d="M7 4l13 8-13 8V4Z"/>',
+  cloche: '<path d="M18 16v-5a6 6 0 0 0-12 0v5l-2 2h16l-2-2Z"/><path d="M10 21h4"/>'
 };
 const icone = (n, cls) => h("span", { class: cls || null, "aria-hidden": "true", style: "display:inline-flex",
   html: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONES[n] || ""}</svg>` });

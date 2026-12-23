@@ -51,10 +51,11 @@ srv2 = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT_BTS), "--
 try:
     with sync_playwright() as p:
         nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
-        def ouvrir(docs, perchoir, jours=0, port=PORT, cle=None, ancre="#ce-soir", largeur=390):
+        def ouvrir(docs, perchoir, jours=0, port=PORT, cle=None, ancre="#ce-soir", largeur=390, script=None):
             appels = []
             c = nav.new_context(viewport={"width": largeur, "height": 900}, device_scale_factor=2)
             c.add_init_script(HORLOGE % (BASE + jours))
+            if script: c.add_init_script(script)
             c.route("https://sgpfwpsuqgtbpauzadxl.supabase.co/**", faux(docs, perchoir, appels))
             pg = c.new_page(); pg.on("pageerror", lambda e: erreurs_js.append(str(e)))
             pg.goto(f"http://localhost:{port}/?k={cle or uuid.uuid4()}{ancre}"); pg.wait_for_timeout(1800)
@@ -163,6 +164,30 @@ try:
         controle(pg, "perchoir de Louise")
         pg.locator(CARTE).screenshot(path=str(ROOT / "test" / "perchoir-louise.png"))
         c.close()
+
+        # ---------- F) les jours nourris perdus (le serveur refusait « perchoir » avant le 23 déc. 2026 au matin) :
+        #            le carnet les croyait écrits (copie sur le téléphone) ; il renvoie la semaine une seule fois ----------
+        def journee(jour):
+            return {("sessions", f"s-{jour}-{k}"): {"date": jour, "debut": k, "fin": k + 1, "minutes": 48, "format": "blocs", "origine": "soiree",
+                                                     "blocs": {"prevus": 6, "faits": 6, "bonus": False}, "sorties": 0, "decroches": 0, "pauses": [], "etapes": []} for k in (1, 2)}
+        for qui, port, conf, jours_faits, prefixe in (("Mathieu", PORT, dict(config), {**{("sessions", "lun"): soir(J(-2))}, **{("sessions", "mar"): soir(J(-1))}}, "carnet"),
+                                                      ("Louise", PORT_BTS, cfg, {**journee(J(-2)), **journee(J(-1))}, "carnet-bts")):
+            cle = str(uuid.uuid4())
+            docs_f = {("app", "config"): conf, **jours_faits}
+            copie = {"config": conf, "depuis": None, "docs": {"perchoir": [{"id": J(-2), "mange": True}, {"id": J(-1), "mange": True}],
+                                                             "sessions": [dict(v, id=d) for (coll, d), v in jours_faits.items()]}}
+            semer = "(() => { try { if (localStorage.getItem('__seme')) return; localStorage.setItem(%s, %s); localStorage.setItem('__seme', '1'); } catch (e) {} })();" % (
+                json.dumps(f"{prefixe}.cache.{cle}"), json.dumps(json.dumps(copie)))
+            c, pg, _ = ouvrir(docs_f, serveur, port=port, cle=cle, script=semer)
+            pg.wait_for_timeout(600)
+            assert pg.evaluate(f"[window.__carnet.jourValide('{J(-2)}'), window.__carnet.jourValide('{J(-1)}')]") == [True, True], f"{qui} : lundi et mardi faits"
+            assert docs_f.get(("perchoir", J(-2))) == {"mange": True} and docs_f.get(("perchoir", J(-1))) == {"mange": True}, f"{qui} : les jours perdus sont renvoyés : {sorted(k for k in docs_f if k[0] == 'perchoir')}"
+            assert ("perchoir", J(0)) not in docs_f, f"{qui} : aujourd’hui n’est pas fait"
+            for j in (J(-2), J(-1)): del docs_f[("perchoir", j)]
+            pg.reload(); pg.wait_for_timeout(1500)
+            assert not [k for k in docs_f if k[0] == "perchoir"], f"{qui} : une seule fois"
+            controle(pg, f"renvoi du perchoir ({qui})")
+            c.close()
         assert not erreurs_js, erreurs_js
     print("Perchoir (Mathieu et Louise), miroir de la semaine, Coco pour tout le monde : OK")
 finally:

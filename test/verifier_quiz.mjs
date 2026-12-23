@@ -143,8 +143,9 @@ const CAS = { terminale: [
   ["sfd-bilan", "Quel indicateur se calcule ainsi : actif circulant", "FRNG", false]
 ] };
 // questions de référence pour la progression : un nom (QCM → écrit), une notion (QCM → juger), un chapitre d’au moins 8 questions
-const REF = { terminale: { nom: ["hg-t2c", "Quel président américain parraine"], notion: ["ph-reperes", "Ce qui vaut pour tous"], ratees: "hg-t5b" },
-              bts: { nom: ["sfd-bilan", "Quel indicateur se calcule ainsi : ressources stables"], notion: ["sfd-ratios", "Le ratio d’indépendance financière vaut 0,74"], ratees: "sfd-bilan" } }[profil];
+// juger : nombre de bonnes réponses d’affilée au QCM avant « juge chaque réponse » (BTS : 2 depuis le 20 déc. 2026, région seuil-juger)
+const REF = { terminale: { nom: ["hg-t2c", "Quel président américain parraine"], notion: ["ph-reperes", "Ce qui vaut pour tous"], ratees: "hg-t5b", juger: 1 },
+              bts: { nom: ["sfd-bilan", "Quel indicateur se calcule ainsi : ressources stables"], notion: ["sfd-ratios", "Le ratio d’indépendance financière (dettes financières / capitaux propres) vaut 0,74"], ratees: "sfd-bilan", juger: 2 } }[profil];
 const cas = CAS[profil] || [];
 if (!REF) { console.log(`profil inconnu : ${profil}`); process.exit(1); }
 for (const [chap, debut, saisie, juste, exact] of cas) {
@@ -187,9 +188,11 @@ T.repondreQuestion(x, true, false); if (!T.aEcrire(x)) err("pas revenu à l’é
 T.repondreQuestion(x, false, true); T.repondreQuestion(x, false, false); if (T.S.progres.get(x.id).niv !== 0) err("une erreur au QCM ne remet pas à zéro");
 const c = trouve(...REF.notion); T.S.progres.delete(c.id);
 if (T.aJuger(c)) err("notion à juger dès la première fois");
-T.repondreQuestion(c, true, false); if (!T.aJuger(c)) err("notion pas à juger après une réussite");
+for (let k = 1; k < REF.juger; k++) { T.repondreQuestion(c, true, false); if (T.aJuger(c)) err(`notion à juger après ${k} réussite seulement`); }
+T.repondreQuestion(c, true, false); if (!T.aJuger(c)) err(`notion pas à juger après ${REF.juger} réussite(s)`);
 if (T.aEcrire(c)) err("une question de notion ne doit jamais passer à l’écrit");
-T.repondreQuestion(c, false, true); if (!T.aJuger(c)) err("une erreur de jugement renvoie au QCM figé");
+// une erreur de jugement ramène au niveau 1 : toujours « à juger » si le seuil est 1, retour au QCM si le seuil est 2
+T.repondreQuestion(c, false, true); if (T.aJuger(c) !== (REF.juger <= 1)) err(REF.juger <= 1 ? "une erreur de jugement renvoie au QCM figé" : "une erreur de jugement doit renvoyer au QCM");
 T.repondreQuestion(c, false, false); if (T.aJuger(c)) err("une erreur au QCM doit remettre à zéro");
 
 // Ratées d’abord

@@ -45,7 +45,7 @@ def ecrire(dest, contenu=None, source=None):
 
 
 ORDRE = ["content.js", "quiz.js", "documents.js", "core.js", "donnees.js", "comprendre.js", "activites.js", "missions.js",
-         "perroquet.js", "perchoir.js", "recre.js", "soiree.js", "vues.js", "bilan.js", "progres.js", "plus.js"]
+         "perroquet.js", "perchoir.js", "rappels.js", "recre.js", "soiree.js", "vues.js", "bilan.js", "progres.js", "plus.js"]
 
 
 def lire(nom):
