@@ -761,6 +761,12 @@ table.tab.annexe th { font-size: var(--t-s); color: inherit; font-weight: 600; w
 /* pause de la séance : la matière qui commence après la pause (rythme en deux séances) */
 .pause-matiere { font-weight: 700; margin: 8px 0; }
 
+/* Interpréter pas à pas (missions de calcul, 23 déc. 2026) : la phrase n'apparaît qu'après son choix ;
+   .champ-mission est en flex, l'attribut hidden seul ne la cacherait pas */
+.lire-phrase[hidden] { display: none; }
+.lire-indicateur .qcm { margin: 4px 0 2px; }
+.lire-retour p { margin: 8px 0 0; }
+
 </style>
 </head>
 <body>
@@ -1739,9 +1745,12 @@ const DOCUMENTS = [
       ["Trésorerie active", "46 500 €"], ["Trésorerie passive", "0 €"]
     ],
     champs: [
-      { id: "frng", label: "FRNG", valeur: 72000, formule: "Ressources stables − emplois stables = 482 000 − 410 000" },
-      { id: "bfr", label: "BFR", valeur: 25500, formule: "Actif circulant hors trésorerie − passif circulant hors trésorerie = 96 500 − 71 000" },
-      { id: "tn", label: "Trésorerie nette", valeur: 46500, formule: "FRNG − BFR = 72 000 − 25 500 (et trésorerie active − passive = 46 500 − 0)" }
+      { id: "frng", label: "FRNG", valeur: 72000, formule: "Ressources stables − emplois stables = 482 000 − 410 000",
+        lire: {"signe": "bon", "pourquoi": "Il est positif : l’argent durable de la SARL Ponthieu paie tous ses locaux et son matériel, et il reste 72 000 € pour faire tourner l’activité.", "alors": "Le gérant n’a pas besoin de crédits à court terme pour ce qu’il garde longtemps : la base de son équilibre financier est solide.", "debut": "Le FRNG est positif (72 000 €) : "} },
+      { id: "bfr", label: "BFR", valeur: 25500, formule: "Actif circulant hors trésorerie − passif circulant hors trésorerie = 96 500 − 71 000",
+        lire: {"signe": "normal", "pourquoi": "Il est positif, comme chez presque tous les grossistes : la SARL Ponthieu garde du stock de fournitures et laisse du temps à ses clients pour payer. Ce n’est pas mauvais en soi : ce qui compte, c’est que le FRNG le couvre. Ici, 72 000 € de FRNG couvrent largement 25 500 € de BFR.", "alors": "Le gérant doit surveiller son stock et les délais de paiement de ses clients : si le BFR grossit plus vite que le FRNG, la trésorerie baissera.", "debut": "Le BFR est positif (25 500 €) : "} },
+      { id: "tn", label: "Trésorerie nette", valeur: 46500, formule: "FRNG − BFR = 72 000 − 25 500 (et trésorerie active − passive = 46 500 − 0)",
+        lire: {"signe": "bon", "pourquoi": "Elle est positive : une fois le BFR payé par le FRNG, il reste 46 500 € sur le compte en banque (72 000 − 25 500). L’entreprise a de l’argent d’avance : elle ne vit pas à découvert.", "alors": "Le gérant peut payer ses dépenses sans découvert, donc sans payer d’intérêts à la banque, et il pourrait financer une partie d’un prochain investissement.", "debut": "La trésorerie nette est positive (46 500 €) : "} }
     ],
     attendus: [
       "FRNG positif (72 000 €) : les ressources stables financent toutes les immobilisations et dégagent un surplus",
@@ -1749,7 +1758,8 @@ const DOCUMENTS = [
       "Le FRNG couvre largement le BFR : trésorerie nette positive de 46 500 €",
       "Conclusion : équilibre financier sain ; la trésorerie pourrait financer une partie d’un investissement"
     ],
-    corrige: "Le FRNG est positif (72 000 €) : les ressources stables de la SARL Ponthieu financent la totalité de ses immobilisations et il reste 72 000 € pour financer l’exploitation. Le BFR est positif (25 500 €) : comme tout grossiste, l’entreprise finance des stocks et le crédit accordé à ses clients. Ce besoin est entièrement couvert par le FRNG, ce qui laisse une trésorerie nette positive de 46 500 €. L’équilibre financier est donc sain : l’entreprise ne dépend pas du découvert bancaire et pourrait autofinancer une partie de ses prochains investissements."
+    corrige: "Le FRNG est positif (72 000 €) : les ressources stables de la SARL Ponthieu financent la totalité de ses immobilisations et il reste 72 000 € pour financer l’exploitation. Le BFR est positif (25 500 €) : comme tout grossiste, l’entreprise finance des stocks et le crédit accordé à ses clients. Ce besoin est entièrement couvert par le FRNG, ce qui laisse une trésorerie nette positive de 46 500 €. L’équilibre financier est donc sain : l’entreprise ne dépend pas du découvert bancaire et pourrait autofinancer une partie de ses prochains investissements.",
+    conclure: {"question": "La situation financière de la SARL Ponthieu est…", "choix": ["Saine", "Fragile", "Dangereuse"], "bonne": 0, "pourquoi": "Les trois résultats vont dans le bon sens : le FRNG est positif et couvre largement le BFR, et il reste de la trésorerie. L’équilibre financier est respecté.", "conseil": ["Garder sa trésorerie pour financer une partie d’un prochain investissement", "Demander tout de suite un découvert à la banque", "Vendre une partie de ses locaux pour avoir plus d’argent"], "pourquoiConseil": "Avec 46 500 € d’avance, il n’a pas besoin de la banque à court terme : un découvert lui coûterait des intérêts pour rien, et vendre ses locaux ferait baisser son FRNG.", "debut": "La situation financière de la SARL Ponthieu est saine : "}
   },
   {
     id: "cas-ferrand-sig", type: "calcul", chap: "sfd-sig",
@@ -1764,12 +1774,18 @@ const DOCUMENTS = [
       ["Charges financières (intérêts)", "4 000 €"], ["Impôt sur les bénéfices", "9 000 €"]
     ],
     champs: [
-      { id: "mc", label: "Marge commerciale", valeur: 65000, formule: "180 000 − (120 000 − 5 000) = 180 000 − 115 000" },
-      { id: "va", label: "Valeur ajoutée", valeur: 230000, formule: "65 000 + 260 000 − 95 000" },
-      { id: "ebe", label: "EBE", valeur: 72000, formule: "230 000 − 8 000 − 150 000" },
-      { id: "re", label: "Résultat d’exploitation", valeur: 50000, formule: "72 000 − 22 000" },
-      { id: "res", label: "Résultat de l’exercice", valeur: 37000, formule: "50 000 − 4 000 (charges financières) − 9 000 (impôt)" },
-      { id: "caf", label: "CAF", valeur: 59000, formule: "Résultat + dotations = 37 000 + 22 000" }
+      { id: "mc", label: "Marge commerciale", valeur: 65000, formule: "180 000 − (120 000 − 5 000) = 180 000 − 115 000",
+        lire: {"signe": "bon", "pourquoi": "Elle est positive : le garage revend ses pièces plus cher qu’il ne les paie. Sur 180 000 € de pièces vendues, il garde 65 000 € une fois le coût des pièces payé.", "alors": "La vente de pièces rapporte : elle complète bien l’activité principale, la réparation.", "debut": "La marge commerciale est positive (65 000 €) : "} },
+      { id: "va", label: "Valeur ajoutée", valeur: 230000, formule: "65 000 + 260 000 − 95 000",
+        lire: {"signe": "bon", "pourquoi": "Le garage crée 230 000 € de richesse, surtout grâce aux réparations (260 000 € vendus) : c’est le cœur de son métier.", "alors": "Cette richesse sert ensuite à payer les salariés, l’État et les banques, et ce qui reste fait le bénéfice.", "debut": "La valeur ajoutée est de 230 000 € : "} },
+      { id: "ebe", label: "EBE", valeur: 72000, formule: "230 000 − 8 000 − 150 000",
+        lire: {"signe": "bon", "pourquoi": "Il est positif : une fois payés les salariés (150 000 €) et les impôts et taxes (8 000 €), le métier rapporte encore 72 000 €. Les salaires prennent près des deux tiers de la valeur ajoutée, ce qui est normal dans un garage où le travail est fait à la main.", "alors": "Le métier est rentable en lui-même : le garage peut payer l’usure de son matériel et les intérêts de ses emprunts.", "debut": "L’EBE est positif (72 000 €) : "} },
+      { id: "re", label: "Résultat d’exploitation", valeur: 50000, formule: "72 000 − 22 000",
+        lire: {"signe": "bon", "pourquoi": "Il est positif : même en comptant l’usure du matériel (22 000 €), l’activité normale du garage rapporte 50 000 €.", "alors": "Le garage gagne de l’argent avec son métier, avant même de parler de ses emprunts et de l’impôt.", "debut": "Le résultat d’exploitation est positif (50 000 €) : "} },
+      { id: "res", label: "Résultat de l’exercice", valeur: 37000, formule: "50 000 − 4 000 (charges financières) − 9 000 (impôt)",
+        lire: {"signe": "bon", "pourquoi": "C’est un bénéfice : après les intérêts (4 000 €) et l’impôt (9 000 €), il reste 37 000 €. L’entreprise est rentable.", "alors": "Ce bénéfice peut rester dans l’entreprise pour la renforcer, ou être versé en partie aux associés.", "debut": "Le résultat de l’exercice est un bénéfice de 37 000 € : "} },
+      { id: "caf", label: "CAF", valeur: 59000, formule: "Résultat + dotations = 37 000 + 22 000",
+        lire: {"signe": "bon", "pourquoi": "Elle est positive : l’activité a rapporté 59 000 € que le garage garde pour lui (le bénéfice, plus l’usure du matériel, qui n’est pas sortie du compte en banque).", "alors": "Avec 59 000 € par an, le gérant peut rembourser ses emprunts ou racheter du matériel sans aller voir la banque.", "debut": "La CAF est positive (59 000 €) : "} }
     ],
     attendus: [
       "La valeur ajoutée (230 000 €) vient surtout des réparations : c’est le cœur du métier",
@@ -1777,7 +1793,8 @@ const DOCUMENTS = [
       "Le résultat est positif (37 000 €) : l’entreprise est rentable",
       "La CAF (59 000 €) permet de financer des investissements ou de rembourser des emprunts"
     ],
-    corrige: "Le garage crée une valeur ajoutée de 230 000 €, surtout grâce à son activité de réparation (260 000 €). Les charges de personnel en absorbent près des deux tiers, ce qui est normal pour une activité de main-d’œuvre, et laissent un EBE de 72 000 €. Après les amortissements, les intérêts et l’impôt, le résultat reste positif : 37 000 €. La CAF de 59 000 € montre que l’activité dégage chaque année de quoi rembourser des emprunts ou autofinancer du matériel."
+    corrige: "Le garage crée une valeur ajoutée de 230 000 €, surtout grâce à son activité de réparation (260 000 €). Les charges de personnel en absorbent près des deux tiers, ce qui est normal pour une activité de main-d’œuvre, et laissent un EBE de 72 000 €. Après les amortissements, les intérêts et l’impôt, le résultat reste positif : 37 000 €. La CAF de 59 000 € montre que l’activité dégage chaque année de quoi rembourser des emprunts ou autofinancer du matériel.",
+    conclure: {"question": "L’activité du garage Ferrand est…", "choix": ["Rentable", "Tout juste à l’équilibre", "En perte"], "bonne": 0, "pourquoi": "Tous les soldes sont positifs, du métier (EBE) jusqu’au bénéfice final, et la CAF permet de financer du matériel sans emprunter.", "conseil": ["Garder une partie de la CAF pour remplacer le matériel qui s’use", "Licencier des mécaniciens pour baisser les charges de personnel", "Arrêter la vente de pièces"], "pourquoiConseil": "Le matériel s’use (22 000 € par an) : la CAF permet de le remplacer sans emprunter. Les mécaniciens créent la richesse du garage, et la vente de pièces rapporte une marge.", "debut": "L’activité du garage Ferrand est rentable : "}
   },
   {
     id: "cas-lemaire-bilan", type: "calcul", chap: "sfd-bilan",
@@ -1790,9 +1807,12 @@ const DOCUMENTS = [
       ["Trésorerie active", "15 000 €"], ["Trésorerie passive", "0 €"]
     ],
     champs: [
-      { id: "frng", label: "FRNG", valeur: -40000, formule: "260 000 − 300 000" },
-      { id: "bfr", label: "BFR", valeur: -55000, formule: "30 000 − 85 000" },
-      { id: "tn", label: "Trésorerie nette", valeur: 15000, formule: "FRNG − BFR = −40 000 − (−55 000) = −40 000 + 55 000" }
+      { id: "frng", label: "FRNG", valeur: -40000, formule: "260 000 − 300 000",
+        lire: {"signe": "alerte", "pourquoi": "Il est négatif : l’argent durable de la boulangerie ne suffit pas à payer ses locaux et son matériel. Il manque 40 000 €, payés avec de l’argent à court terme. C’est contraire à l’équilibre financier.", "alors": "La boulangerie devrait renforcer son argent durable : un emprunt à long terme ou un apport des associés.", "debut": "Le FRNG est négatif (−40 000 €) : "} },
+      { id: "bfr", label: "BFR", valeur: -55000, formule: "30 000 − 85 000",
+        lire: {"signe": "bon", "pourquoi": "Il est négatif : les clients paient tout de suite, alors que la boulangerie paie ses fournisseurs plus tard. Son activité ne bloque pas d’argent : elle lui en apporte, 55 000 €.", "alors": "C’est une force, mais elle dépend des fournisseurs : s’ils demandent à être payés plus vite, ces 55 000 € disparaissent.", "debut": "Le BFR est négatif (−55 000 €) : "} },
+      { id: "tn", label: "Trésorerie nette", valeur: 15000, formule: "FRNG − BFR = −40 000 − (−55 000) = −40 000 + 55 000",
+        lire: {"signe": "bon", "pourquoi": "Elle est positive, donc pas de découvert aujourd’hui. Mais elle n’existe que grâce au BFR négatif : −40 000 − (−55 000) = 15 000 €. Sans les fournisseurs payés plus tard, elle serait négative.", "alors": "La boulangerie peut payer ses dépenses aujourd’hui, mais elle ne doit pas dépenser cette trésorerie pour investir : elle peut disparaître vite.", "debut": "La trésorerie nette est positive (15 000 €) : "} }
     ],
     attendus: [
       "FRNG négatif : une partie des immobilisations (40 000 €) est financée par des ressources à court terme",
@@ -1800,7 +1820,8 @@ const DOCUMENTS = [
       "La trésorerie est positive (15 000 €) seulement grâce au BFR négatif",
       "Risque : si les fournisseurs exigent d’être payés plus vite ou si l’activité baisse, la trésorerie devient négative ; il faudrait renforcer les ressources stables (emprunt à long terme, apport)"
     ],
-    corrige: "Le FRNG est négatif (−40 000 €) : les ressources stables ne suffisent pas à financer les immobilisations, une partie est financée par des dettes à court terme. Mais la boulangerie a un BFR négatif (−55 000 €) : ses clients paient comptant alors qu’elle paie ses fournisseurs plus tard. Ce décalage lui apporte 55 000 €, ce qui laisse une trésorerie positive de 15 000 €. La situation est fragile : si les fournisseurs raccourcissent leurs délais ou si les ventes baissent, la trésorerie deviendra négative. Il faudrait renforcer les ressources stables, par exemple par un emprunt à long terme ou un apport en capital."
+    corrige: "Le FRNG est négatif (−40 000 €) : les ressources stables ne suffisent pas à financer les immobilisations, une partie est financée par des dettes à court terme. Mais la boulangerie a un BFR négatif (−55 000 €) : ses clients paient comptant alors qu’elle paie ses fournisseurs plus tard. Ce décalage lui apporte 55 000 €, ce qui laisse une trésorerie positive de 15 000 €. La situation est fragile : si les fournisseurs raccourcissent leurs délais ou si les ventes baissent, la trésorerie deviendra négative. Il faudrait renforcer les ressources stables, par exemple par un emprunt à long terme ou un apport en capital.",
+    conclure: {"question": "La situation financière de la boulangerie Lemaire est…", "choix": ["Saine", "Fragile", "Dangereuse"], "bonne": 1, "pourquoi": "Elle est fragile, pas encore dangereuse : il y a de la trésorerie aujourd’hui, mais le FRNG est négatif et la trésorerie ne tient que grâce aux fournisseurs payés plus tard. S’ils raccourcissent leurs délais ou si les ventes baissent, elle deviendra négative.", "conseil": ["Renforcer l’argent durable : un emprunt à long terme ou un apport des associés", "Acheter un nouveau four avec la trésorerie", "Payer les fournisseurs plus vite pour leur faire plaisir"], "pourquoiConseil": "Un emprunt long ou un apport ferait remonter le FRNG. Dépenser la trésorerie ou payer les fournisseurs plus vite la ferait passer dans le négatif.", "debut": "La situation financière de la boulangerie Lemaire est fragile : "}
   },
   {
     id: "cas-vasseur-ratios", type: "calcul", chap: "sfd-ratios",
@@ -1814,9 +1835,12 @@ const DOCUMENTS = [
       ["Moyennes du secteur", "indépendance financière 0,9 · profitabilité 4 % · délai clients 45 jours"]
     ],
     champs: [
-      { id: "indep", label: "Indépendance financière (sans unité)", valeur: 0.6, tolerance: 0.005, sansUnite: true, formule: "Dettes financières / capitaux propres = 126 000 / 210 000" },
-      { id: "profit", label: "Taux de profitabilité (en %)", valeur: 5, tolerance: 0.05, formule: "Résultat / CA HT × 100 = 24 000 / 480 000 × 100" },
-      { id: "delai", label: "Délai clients (en jours)", valeur: 40, tolerance: 0.5, formule: "Créances clients TTC / CA TTC × 360 = 64 000 / 576 000 × 360" }
+      { id: "indep", label: "Indépendance financière (sans unité)", valeur: 0.6, tolerance: 0.005, sansUnite: true, formule: "Dettes financières / capitaux propres = 126 000 / 210 000",
+        lire: {"signe": "bon", "pourquoi": "0,6, c’est moins que 1 et moins que le secteur (0,9) : l’entreprise doit aux banques bien moins que l’argent de ses propriétaires. Elle reste indépendante.", "alors": "Le gérant peut encore emprunter s’il a un projet : les banques lui prêteront plus facilement.", "debut": "Le ratio d’indépendance financière est de 0,6 : "} },
+      { id: "profit", label: "Taux de profitabilité (en %)", valeur: 5, tolerance: 0.05, formule: "Résultat / CA HT × 100 = 24 000 / 480 000 × 100",
+        lire: {"signe": "bon", "pourquoi": "5 % : sur 100 € de ventes, l’entreprise garde 5 € de bénéfice, mieux que le secteur (4 €).", "alors": "Elle est plus rentable que ses concurrents : elle peut garder une partie de ce bénéfice pour investir.", "debut": "Le taux de profitabilité est de 5 % : "} },
+      { id: "delai", label: "Délai clients (en jours)", valeur: 40, tolerance: 0.5, formule: "Créances clients TTC / CA TTC × 360 = 64 000 / 576 000 × 360",
+        lire: {"signe": "bon", "pourquoi": "40 jours : ses clients la paient plus vite que dans le secteur (45 jours). L’argent reste moins longtemps bloqué chez eux.", "alors": "Son BFR reste plus petit : il lui faut moins d’argent pour faire tourner l’activité. Le gérant doit garder ce suivi des paiements.", "debut": "Le délai moyen de paiement des clients est de 40 jours : "} }
     ],
     attendus: [
       "Indépendance financière 0,6 (sans %) : en dessous de 1 et du secteur (0,9), les dettes financières restent bien plus petites que les capitaux propres : l’entreprise est indépendante et peut encore emprunter",
@@ -1824,7 +1848,8 @@ const DOCUMENTS = [
       "Délai clients 40 jours : plus court que le secteur (45 jours), bon pour la trésorerie",
       "Conclusion : entreprise saine, rentable et indépendante"
     ],
-    corrige: "Le ratio d’indépendance financière est de 0,6 : les dettes financières ne représentent que 60 % des capitaux propres, moins que la moyenne du secteur (0,9). L’entreprise est indépendante et garde une capacité d’emprunt. Sa profitabilité (5 %) dépasse celle du secteur (4 %) : sur 100 € de ventes, elle garde 5 € de bénéfice. Ses clients la paient en 40 jours, plus vite que la moyenne du secteur (45 jours), ce qui limite son besoin en fonds de roulement. La situation financière est donc saine sur les trois points."
+    corrige: "Le ratio d’indépendance financière est de 0,6 : les dettes financières ne représentent que 60 % des capitaux propres, moins que la moyenne du secteur (0,9). L’entreprise est indépendante et garde une capacité d’emprunt. Sa profitabilité (5 %) dépasse celle du secteur (4 %) : sur 100 € de ventes, elle garde 5 € de bénéfice. Ses clients la paient en 40 jours, plus vite que la moyenne du secteur (45 jours), ce qui limite son besoin en fonds de roulement. La situation financière est donc saine sur les trois points.",
+    conclure: {"question": "La situation de l’entreprise Vasseur est…", "choix": ["Saine", "Fragile", "Dangereuse"], "bonne": 0, "pourquoi": "Sur les trois ratios, elle fait mieux que le secteur : elle est indépendante, plus rentable, et payée plus vite.", "conseil": ["Profiter de sa capacité d’emprunt pour un projet utile, par exemple un véhicule", "Laisser 90 jours à ses clients pour en attirer plus", "Rembourser tous ses emprunts d’un coup avec sa trésorerie"], "pourquoiConseil": "Elle peut encore emprunter sans perdre son indépendance. Laisser 90 jours aux clients bloquerait de l’argent, et vider sa trésorerie la mettrait en difficulté.", "debut": "La situation de l’entreprise Vasseur est saine : "}
   },
 
   /* ---------------- Rédaction professionnelle ---------------- */
@@ -2071,6 +2096,23 @@ for (const d of DOCUMENTS) if (d.type === "anglais-cr") {
   const ch = CHAPITRES.find((c) => c.id === d.chap);
   if (ch) ch.sujets.push({ type: "cr", texte: `${d.titre}\n\n${d.texte.join("\n\n")}\n\n(${d.source})\n\nConsigne : ${d.consigne}` });
 }
+
+/* À quoi sert chaque indicateur des missions de calcul (lecture guidée, 23 déc. 2026) : la question à laquelle il répond,
+   en mots simples. Le verdict et la conséquence propres à chaque cas sont dans son champ « lire ». */
+const SERT_INDICATEUR = {
+  "frng": "Il répond à une question : l’argent durable de l’entreprise (l’argent des associés et les emprunts longs) suffit-il à payer ce qu’elle garde longtemps (locaux, machines, véhicules) ? Ce qui reste sert à faire tourner l’activité.",
+  "bfr": "Il dit combien d’argent l’activité de tous les jours bloque : le stock pas encore vendu et les clients qui n’ont pas encore payé, moins les fournisseurs pas encore payés. C’est un besoin : il faut de l’argent pour le couvrir.",
+  "tn": "C’est ce qui reste vraiment sur le compte en banque, une fois le BFR payé par le FRNG : trésorerie nette = FRNG − BFR. Elle dit si l’entreprise a de l’argent d’avance ou si elle vit à découvert.",
+  "mc": "Elle dit ce que l’entreprise gagne sur ce qu’elle achète pour revendre : les ventes de marchandises moins ce que ces marchandises lui ont coûté.",
+  "va": "Elle mesure la richesse que l’entreprise crée elle-même : ce qu’elle vend et produit, moins ce qu’elle achète aux autres entreprises (matières, loyer, électricité…).",
+  "ebe": "C’est ce que rapporte le métier lui-même, une fois payés les salariés et les impôts et taxes, avant l’usure du matériel, les intérêts et l’impôt sur les bénéfices. Il dit si l’activité est rentable en elle-même.",
+  "re": "C’est l’EBE moins l’usure du matériel (les amortissements) : ce que rapporte l’activité normale de l’entreprise, matériel compris.",
+  "res": "C’est le bénéfice (ou la perte) de l’année, une fois tout payé : les charges, les intérêts des emprunts et l’impôt. Il dit si l’entreprise a gagné ou perdu de l’argent.",
+  "caf": "C’est l’argent que l’activité a vraiment rapporté dans l’année et que l’entreprise peut garder : de quoi rembourser ses emprunts ou acheter du matériel sans demander d’argent à la banque.",
+  "indep": "Il compare ce que l’entreprise doit aux banques (ses dettes financières) à l’argent de ses propriétaires (ses capitaux propres). En dessous de 1, elle doit moins aux banques que ce que ses propriétaires ont mis : elle reste indépendante.",
+  "profit": "Il dit combien l’entreprise garde de bénéfice sur 100 € de ventes.",
+  "delai": "Il dit en combien de jours, en moyenne, les clients paient l’entreprise. Plus c’est long, plus l’argent reste bloqué chez les clients, et plus le BFR grossit."
+};
 
 /* ============================================================
    CŒUR : utilitaires, état, stockage partagé, briques d’interface
@@ -4506,8 +4548,116 @@ Réponds uniquement avec un objet JSON valide : {"note":12,"points_forts":["..."
     const etapesI = [{ titre: "Interpréter", duree: "environ 10 min", avant: () => [consigneCas(), resultatsCalc(), blocCas(false)], champs: [
       { id: "interpretation", label: "Ce que montrent ces chiffres", aide: "Pour chaque résultat : ce qu’il veut dire pour l’entreprise, en une phrase au moins.", min: 40, long: true },
       { id: "conclusion", label: "Ta conclusion", aide: "La situation est-elle saine ? Quel conseil donnes-tu au dirigeant ?", min: 15 }] }];
-    const affichage = [{ titre: "Calculer", duree: "environ 10 min" }, ...etapesI];
-    const interpreter = () => { assistant(etapesI, () => corrigeCas(etapesI)); vider2(); };
+    // Interpréter pas à pas (demande de Thomas, 23 déc. 2026 : elle calculait juste sans savoir ce que le résultat veut dire
+    // pour l’entreprise). Pour chaque résultat : à quoi il sert, bon signe / normal / signal d’alerte (elle choisit, le carnet
+    // explique), la conséquence pour le dirigeant, puis sa phrase ; enfin la situation, le conseil et sa conclusion.
+    // Ses phrases forment sa copie (« Ce que montrent ces chiffres »), corrigée comme avant. Sans contenu guidé : l’ancienne étape.
+    // le nom sans la précision d’unité (« Taux de profitabilité ») et la valeur avec son unité (72 000 €, 5 %, 40 jours, 0,6)
+    const nomIndicateur = (c) => c.label.replace(/\s*\([^)]*\)$/, "");
+    // (l’espace fine des milliers se voit à peine dans les titres : une espace insécable normale)
+    const valeurIndicateur = (c) => { const v = fmtNombre(c.valeur).replace(/\u202f/g, "\u00a0").replace(/^-/, "−"); return c.sansUnite ? v : /en %/.test(c.label) ? `${v} %` : /jours/.test(c.label) ? `${v} jours` : `${v} €`; };
+    // les conseils dans un ordre mélangé, mais toujours le même pour un cas : après un rechargement, rien ne bouge
+    const ordreStable = (arr, graine) => arr.map((x, i) => [x, (i * 7 + graine) % 11]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
+    const guide = doc.champs.every((c) => c.lire && SERT_INDICATEUR[c.id]) && !!doc.conclure;
+    const etapesG = [{ titre: "Calculer", duree: "environ 10 min" }, ...doc.champs.map((c) => ({ titre: nomIndicateur(c), duree: "environ 2 min" })), { titre: "Conclure", duree: "environ 3 min" }];
+    const affichage = guide ? etapesG : [{ titre: "Calculer", duree: "environ 10 min" }, ...etapesI];
+    const interpreter = () => { if (guide) lireGuide(); else assistant(etapesI, () => corrigeCas(etapesI)); vider2(); };
+    const lec = () => (etat.lecture = etat.lecture || { k: 0, choix: {} });
+    const lireGuide = () => {
+      const L = lec(), k = Math.min(L.k || 0, doc.champs.length);
+      if (L.fini) { R.interpretation = phrasesLues(); etat.etape = etapesI.length; corrigeCas(etapesI); return; }
+      if (k < doc.champs.length) ecranIndicateur(k); else ecranConclure();
+    };
+    const phrasesLues = () => doc.champs.map((c) => String(R["lire-" + c.id] || "").trim()).filter(Boolean).join("\n");
+    // ce qu’elle a ajouté au début de phrase donné : au moins 4 mots
+    const ajoutSuffisant = (txt, debut, min) => motsDe(String(txt || "").startsWith(debut) ? String(txt).slice(debut.length) : txt).length >= min;
+    const phrase = (id, debut, titre, aide, min) => {
+      const msg = h("p", { class: "erreur-champ", "aria-live": "polite" });
+      const ta = h("textarea", { id: "m-" + id, class: "copie courte", oninput: (e) => { R[id] = e.target.value; noterJourChamp(id); if (msg.textContent) { msg.textContent = ""; el.classList.remove("ko"); } sauver(); } });
+      const el = h("div", { class: "champ-mission lire-phrase", hidden: true },
+        h("label", { class: "champ", for: "m-" + id }, h("b", null, titre), h("span", { class: "aide" }, aide)), ta, msg);
+      return { el, ta, msg, montrer: () => { if (!R[id]) R[id] = debut; ta.value = R[id]; el.hidden = false; }, ok: () => ajoutSuffisant(R[id], debut, min) };
+    };
+    const choixGuide = (options, bonne, cle, surChoix) => {
+      const boutons = options.map((lab, i) => h("button", { type: "button", onclick: () => { if (lec().choix[cle] != null) return; lec().choix[cle] = i; surChoix(i, true); } }, lab));
+      const marquer = (i) => boutons.forEach((b, j) => { b.disabled = true; b.setAttribute("aria-pressed", String(j === i)); if (j === bonne) b.classList.add("bon"); else if (j === i) b.classList.add("mauvais"); });
+      return { el: h("div", { class: "qcm lire-choix", role: "group" }, ...boutons), marquer, rejouer: (i) => surChoix(i, false) };
+    };
+    const SIGNES = [["bon", "Bon signe"], ["normal", "Normal"], ["alerte", "Signal d’alerte"]];
+    const ecranIndicateur = (k) => {
+      const c = doc.champs[k], li = c.lire, id = "lire-" + c.id, L = lec();
+      const juste = ((etat.calc || {}).justes || []).includes(c.id);
+      const bonne = SIGNES.findIndex(([v]) => v === li.signe);
+      const retour = h("div", { class: "lire-retour", "aria-live": "polite" });
+      const ph = phrase(id, li.debut, "④ Ta phrase", "Complète-la avec tes mots : ce que ça veut dire, puis la conséquence pour l’entreprise.", 4);
+      const msg = h("p", { class: "petit", "aria-live": "polite" });
+      const montrerRetour = (i) => {
+        q.marquer(i);
+        retour.replaceChildren(
+          h("p", null, h("b", null, i === bonne ? `Oui : ${SIGNES[bonne][1].toLowerCase()}. ` : `Pas tout à fait : c’est « ${SIGNES[bonne][1].toLowerCase()} ». `), li.pourquoi),
+          h("p", { class: "champ" }, h("b", null, "③ Et alors, pour le dirigeant ?")), h("p", null, li.alors));
+        ph.montrer();
+      };
+      const q = choixGuide(SIGNES.map((x) => x[1]), bonne, c.id, (i, nouveau) => {
+        if (nouveau) {
+          noterJourChamp(id);
+          if (i !== bonne) ajouterErreur({ mat, chap, type: "cours", source: "mission", description: `${doc.titre} : ${nomIndicateur(c)} (${valeurIndicateur(c)}) : tu as dit « ${SIGNES[i][1]} » au lieu de « ${SIGNES[bonne][1]} »`, aRetenir: li.pourquoi });
+          sauver(true);
+        }
+        montrerRetour(i);
+      });
+      const suite = h("button", { class: "btn grand primaire", type: "button", onclick: () => {
+        if (L.choix[c.id] == null) { msg.textContent = "Choisis d’abord : bon signe, normal ou signal d’alerte."; return; }
+        if (!ph.ok()) { ph.msg.textContent = "Complète ta phrase : encore quelques mots, ce que ça veut dire puis la conséquence."; ph.el.classList.add("ko"); ph.ta.focus(); return; }
+        L.k = k + 1; sauver(true); lireGuide(); vider2();
+      } }, k + 1 < doc.champs.length ? `Suivant : ${nomIndicateur(doc.champs[k + 1])}` : "Suivant : conclure");
+      vider(zone).append(entete(etapesG, 1 + k),
+        h("div", { class: "carte lire-indicateur" },
+          h("h3", { class: "h2" }, `${nomIndicateur(c)} = ${valeurIndicateur(c)}`),
+          h("p", { class: "sous" }, juste ? "✓ Ton calcul était juste." : `✗ Tu avais ${R[c.id] || "—"} : le bon résultat est ${valeurIndicateur(c)}. La formule : ${c.formule}.`),
+          h("p", { class: "champ" }, h("b", null, "① À quoi ça sert ?")), h("p", null, SERT_INDICATEUR[c.id]),
+          h("p", { class: "champ" }, h("b", null, "② Pour l’entreprise, c’est…")), q.el,
+          h("p", { class: "petit" }, "« Normal » : ni bon ni mauvais tout seul, ça dépend du reste."), msg, retour),
+        ph.el, suite,
+        k > 0 ? h("button", { class: "btn fantome", type: "button", onclick: () => { L.k = k - 1; sauver(true, false); lireGuide(); vider2(); } }, "Revenir au résultat précédent") : null,
+        blocCas(false));
+      if (L.choix[c.id] != null) montrerRetour(L.choix[c.id]);
+    };
+    const ecranConclure = () => {
+      const C = doc.conclure, L = lec();
+      const conseils = ordreStable(C.conseil, [...doc.id].reduce((a, x) => a + x.charCodeAt(0), 0)), bonConseil = conseils.indexOf(C.conseil[0]);
+      const ph = phrase("conclusion", C.debut, "③ Ta conclusion", "Explique en une phrase pourquoi, puis donne ton conseil : « Je conseille au dirigeant de…, car… ».", 8);
+      const zoneConseil = h("div", { hidden: true });
+      const retour1 = h("div", { class: "lire-retour", "aria-live": "polite" }), retour2 = h("div", { class: "lire-retour", "aria-live": "polite" });
+      const msg = h("p", { class: "petit", "aria-live": "polite" });
+      const q1 = choixGuide(C.choix, C.bonne, "situation", (i, nouveau) => {
+        if (nouveau) { if (i !== C.bonne) ajouterErreur({ mat, chap, type: "cours", source: "mission", description: `${doc.titre} : situation jugée « ${C.choix[i]} » au lieu de « ${C.choix[C.bonne]} »`, aRetenir: C.pourquoi }); sauver(true); }
+        q1.marquer(i);
+        retour1.replaceChildren(h("p", null, h("b", null, i === C.bonne ? `Oui : ${C.choix[C.bonne].toLowerCase()}. ` : `Pas tout à fait : ${C.choix[C.bonne].toLowerCase()}. `), C.pourquoi));
+        zoneConseil.hidden = false;
+      });
+      const q2 = choixGuide(conseils, bonConseil, "conseil", (i, nouveau) => {
+        if (nouveau) { if (i !== bonConseil) ajouterErreur({ mat, chap, type: "conclusion", source: "mission", description: `${doc.titre} : conseil choisi « ${conseils[i]} » au lieu de « ${C.conseil[0]} »`, aRetenir: C.pourquoiConseil }); sauver(true); }
+        q2.marquer(i);
+        retour2.replaceChildren(h("p", null, h("b", null, i === bonConseil ? "Oui. " : `Le meilleur conseil : ${C.conseil[0].replace(/^./, (x) => x.toLowerCase())}. `), C.pourquoiConseil));
+        ph.montrer();
+      });
+      zoneConseil.append(h("p", { class: "champ" }, h("b", null, "② Quel conseil donner au dirigeant ?")), q2.el, retour2);
+      const suite = h("button", { class: "btn grand primaire", type: "button", onclick: () => {
+        if (L.choix.situation == null || L.choix.conseil == null) { msg.textContent = "Réponds d’abord aux deux questions."; return; }
+        if (!ph.ok()) { ph.msg.textContent = "Complète ta conclusion : pourquoi, puis ton conseil."; ph.el.classList.add("ko"); ph.ta.focus(); return; }
+        L.fini = true; R.interpretation = phrasesLues(); etat.etape = etapesI.length; sauver(true); corrigeCas(etapesI); vider2();
+      } }, "Voir le corrigé");
+      vider(zone).append(entete(etapesG, 1 + doc.champs.length),
+        h("div", { class: "carte" }, h("h3", { class: "h2" }, "Tes résultats, en résumé"),
+          h("table", { class: "tab" }, h("tbody", null, doc.champs.map((c) => h("tr", null, h("th", { scope: "row" }, nomIndicateur(c)), h("td", { class: "n tnum" }, valeurIndicateur(c)),
+            h("td", null, (SIGNES.find(([v]) => v === c.lire.signe) || [])[1])))))),
+        h("div", { class: "carte lire-indicateur" }, h("p", { class: "champ" }, h("b", null, "① " + C.question)), q1.el, retour1, zoneConseil, msg),
+        ph.el, suite,
+        h("button", { class: "btn fantome", type: "button", onclick: () => { L.k = doc.champs.length - 1; sauver(true, false); lireGuide(); vider2(); } }, "Revenir au résultat précédent"));
+      if (L.choix.situation != null) q1.rejouer(L.choix.situation);
+      if (L.choix.conseil != null) q2.rejouer(L.choix.conseil);
+    };
     if (etat.calc && etat.calc.verifie) return interpreter();
     const afficherResultats = () => {
       const nbOk = etat.calc.justes.length, n = doc.champs.length;
@@ -7263,7 +7413,7 @@ const avecSigne = (champ) => h("div", { class: "champ-signe" }, champ, boutonSig
    ============================================================ */
 const LECONS = [
   {
-    id: "tresorerie", chap: "sfd-bilan", court: "FRNG, BFR, trésorerie", duree: 4,
+    id: "tresorerie", chap: "sfd-bilan", court: "FRNG, BFR, trésorerie", duree: 5,
     titre: "FRNG, BFR, trésorerie : l’argent de l’entreprise en 3 tiroirs",
     mots: ["FRNG", "BFR", "trésorerie", "fonds de roulement", "besoin en fonds"],
     ecrans: [
@@ -7283,22 +7433,25 @@ const LECONS = [
           "Positive : Sam a 15 000 € d’avance sur son compte.",
           "Si son BFR avait été de 40 000 € : 30 000 − 40 000 = −10 000 €. Négative : il lui manque 10 000 €, et c’est la banque qui les avance (un découvert).",
           "C’est ce que veut dire « l’entreprise dépend de crédits bancaires à court terme » : elle vit à découvert."] },
+      {"titre": "Bon signe ou signal d’alerte ?", "texte": ["Calculer ne suffit pas : à l’examen, on te demande ce que chaque résultat veut dire pour l’entreprise."], "lignes": [["FRNG positif", "bon signe"], ["FRNG négatif", "signal d’alerte"], ["BFR positif", "normal"], ["BFR négatif", "bon signe"], ["Trésorerie nette positive", "bon signe"], ["Trésorerie nette négative", "signal d’alerte"]], "apres": ["FRNG négatif : des locaux ou des machines sont payés avec de l’argent à court terme. C’est risqué.", "BFR positif : presque toutes les entreprises en ont un (du stock, des clients qui paient plus tard). Ce qui compte, c’est que le FRNG le couvre.", "Trésorerie nette négative : l’entreprise vit à découvert et paie des intérêts à la banque.", "Ta phrase, en trois morceaux : le chiffre, ce qu’il veut dire, la conséquence. « Le FRNG de Sam est positif (30 000 €) : son argent durable paie tout son matériel et il lui reste 30 000 €, donc il n’a pas besoin de la banque pour faire tourner sa boutique. »"]},
       { titre: "Le piège du signe moins", texte: [
         "Parfois le BFR est négatif : les clients paient tout de suite et l’entreprise paie ses fournisseurs plus tard. L’activité ne bloque pas d’argent, elle en apporte.",
         "Trésorerie nette = FRNG − BFR. Avec un FRNG de 30 000 € et un BFR de −5 000 € : 30 000 − (−5 000).",
         "Enlever un nombre négatif, c’est ajouter. Si on t’enlève une dette de 5 €, tu as 5 € de plus.",
         "Donc 30 000 − (−5 000) = 30 000 + 5 000 = 35 000 €."] },
-      { titre: "À toi (1/2)", question: "FRNG = 50 000 € ; BFR = −8 000 €. Quelle est la trésorerie nette ?", reponse: 58000, unite: "€",
+      { titre: "À toi (1/3)", question: "FRNG = 50 000 € ; BFR = −8 000 €. Quelle est la trésorerie nette ?", reponse: 58000, unite: "€",
         etapes: ["Trésorerie nette = FRNG − BFR.", "Le BFR est négatif : moins un nombre négatif, c’est plus.", "50 000 + 8 000 = 58 000 €."],
         variante: { question: "FRNG = 45 000 € ; BFR = −6 000 €. Quelle est la trésorerie nette ?", reponse: 51000, unite: "€",
           etapes: ["Trésorerie nette = FRNG − BFR.", "Le BFR est négatif : moins un nombre négatif, c’est plus.", "45 000 + 6 000 = 51 000 €."] } },
-      { titre: "À toi (2/2)", question: "FRNG = 20 000 € ; BFR = 26 000 €. Quelle est la trésorerie nette ?", reponse: -6000, unite: "€",
+      { titre: "À toi (2/3)", question: "FRNG = 20 000 € ; BFR = 26 000 €. Quelle est la trésorerie nette ?", reponse: -6000, unite: "€",
         etapes: ["Trésorerie nette = FRNG − BFR.", "20 000 − 26 000 : on enlève plus qu’on n’a, le résultat est négatif.", "26 000 − 20 000 = 6 000, donc la trésorerie nette vaut −6 000 € : l’entreprise vit à découvert."],
         variante: { question: "FRNG = 15 000 € ; BFR = 24 000 €. Quelle est la trésorerie nette ?", reponse: -9000, unite: "€",
-          etapes: ["Trésorerie nette = FRNG − BFR.", "15 000 − 24 000 : on enlève plus qu’on n’a, le résultat est négatif.", "24 000 − 15 000 = 9 000, donc la trésorerie nette vaut −9 000 € : l’entreprise vit à découvert."] } }
+          etapes: ["Trésorerie nette = FRNG − BFR.", "15 000 − 24 000 : on enlève plus qu’on n’a, le résultat est négatif.", "24 000 − 15 000 = 9 000, donc la trésorerie nette vaut −9 000 € : l’entreprise vit à découvert."] } },
+      {"titre": "À toi (3/3)", "question": "La boutique de Sam : FRNG 30 000 €, BFR 40 000 €, donc trésorerie nette −10 000 €. Pour Sam, c’est…", "choix": ["Un bon signe : il a un BFR", "Un signal d’alerte : il vit à découvert"], "bonne": 1, "etapes": ["Trésorerie nette = 30 000 − 40 000 = −10 000 € : elle est négative.", "Son argent durable ne couvre pas tout son BFR : il lui manque 10 000 €.", "C’est la banque qui avance ces 10 000 € (un découvert), et Sam paie des intérêts : c’est un signal d’alerte."], "variante": {"question": "Une autre boutique : FRNG 50 000 €, BFR 20 000 €, donc trésorerie nette 30 000 €. Pour elle, c’est…", "choix": ["Un bon signe : elle a de l’argent d’avance", "Un signal d’alerte : elle vit à découvert"], "bonne": 0, "etapes": ["Trésorerie nette = 50 000 − 20 000 = 30 000 € : elle est positive.", "Le FRNG couvre tout le BFR, et il reste 30 000 € sur le compte.", "Pas de découvert : c’est un bon signe."]}}
     ],
     retenir: ["FRNG = ressources stables − emplois stables", "BFR = stocks + créances clients − dettes fournisseurs (en simplifiant)", "Trésorerie nette = FRNG − BFR",
-      "Trésorerie nette négative : l’entreprise vit à découvert, elle dépend de la banque à court terme", "Moins un nombre négatif = plus : 30 000 − (−5 000) = 35 000"]
+      "Trésorerie nette négative : l’entreprise vit à découvert, elle dépend de la banque à court terme", "Moins un nombre négatif = plus : 30 000 − (−5 000) = 35 000",
+      "Lire le résultat : FRNG et trésorerie positifs, bon signe ; trésorerie négative, signal d’alerte (découvert) ; BFR positif, normal si le FRNG le couvre"]
   },
   {
     id: "sig", chap: "sfd-sig", court: "Les soldes de gestion", duree: 4,
