@@ -469,8 +469,8 @@ Réponds uniquement avec un objet JSON valide : {"note":12,"points_forts":["..."
     // Interpréter pas à pas (demande de Thomas, 23 déc. 2026 : elle calculait juste sans savoir ce que le résultat veut dire
     // pour l’entreprise). Pour chaque résultat : à quoi il sert, bon signe / normal / signal d’alerte (elle choisit, le carnet
     // explique), la conséquence pour le dirigeant, puis sa phrase ; enfin la situation, le conseil et sa conclusion.
-    // Ses phrases forment sa copie (« Ce que montrent ces chiffres »), corrigée comme avant. Sans contenu guidé : l’ancienne étape.
-    // le nom sans la précision d’unité (« Taux de profitabilité ») et la valeur avec son unité (72 000 €, 5 %, 40 jours, 0,6)
+    // Ses phrases forment sa copie (« Ce que montrent ces chiffres »), corrigée comme avant. Sans contenu guidé : l’ancienne étape.
+    // le nom sans la précision d’unité (« Taux de profitabilité ») et la valeur avec son unité (72 000 €, 5 %, 40 jours, 0,6)
     const nomIndicateur = (c) => c.label.replace(/\s*\([^)]*\)$/, "");
     // (l’espace fine des milliers se voit à peine dans les titres : une espace insécable normale)
     const valeurIndicateur = (c) => { const v = fmtNombre(c.valeur).replace(/\u202f/g, "\u00a0").replace(/^-/, "−"); return c.sansUnite ? v : /en %/.test(c.label) ? `${v} %` : /jours/.test(c.label) ? `${v} jours` : `${v} €`; };
@@ -496,12 +496,13 @@ Réponds uniquement avec un objet JSON valide : {"note":12,"points_forts":["..."
         h("label", { class: "champ", for: "m-" + id }, h("b", null, titre), h("span", { class: "aide" }, aide)), ta, msg);
       return { el, ta, msg, montrer: () => { if (!R[id]) R[id] = debut; ta.value = R[id]; el.hidden = false; }, ok: () => ajoutSuffisant(R[id], debut, min) };
     };
-    const choixGuide = (options, bonne, cle, surChoix) => {
+    const choixGuide = (options, bonne, cle, surChoix, nom) => {
       const boutons = options.map((lab, i) => h("button", { type: "button", onclick: () => { if (lec().choix[cle] != null) return; lec().choix[cle] = i; surChoix(i, true); } }, lab));
       const marquer = (i) => boutons.forEach((b, j) => { b.disabled = true; b.setAttribute("aria-pressed", String(j === i)); if (j === bonne) b.classList.add("bon"); else if (j === i) b.classList.add("mauvais"); });
-      return { el: h("div", { class: "qcm lire-choix", role: "group" }, ...boutons), marquer, rejouer: (i) => surChoix(i, false) };
+      return { el: h("div", { class: "qcm lire-choix", role: "group", "aria-label": nom }, ...boutons), marquer, rejouer: (i) => surChoix(i, false) };
     };
-    const SIGNES = [["bon", "Bon signe"], ["normal", "Normal"], ["alerte", "Signal d’alerte"]];
+    const minusculeDebut = (t) => t.replace(/^./, (x) => x.toLowerCase());
+    const SIGNES = [["bon", "Bon signe", "un bon signe"], ["normal", "Normal", "normal"], ["alerte", "Signal d’alerte", "un signal d’alerte"]];
     const ecranIndicateur = (k) => {
       const c = doc.champs[k], li = c.lire, id = "lire-" + c.id, L = lec();
       const juste = ((etat.calc || {}).justes || []).includes(c.id);
@@ -512,18 +513,19 @@ Réponds uniquement avec un objet JSON valide : {"note":12,"points_forts":["..."
       const montrerRetour = (i) => {
         q.marquer(i);
         retour.replaceChildren(
-          h("p", null, h("b", null, i === bonne ? `Oui : ${SIGNES[bonne][1].toLowerCase()}. ` : `Pas tout à fait : c’est « ${SIGNES[bonne][1].toLowerCase()} ». `), li.pourquoi),
+          h("p", null, h("b", null, i === bonne ? `Oui : c’est ${SIGNES[bonne][2]}. ` : `Pas tout à fait : c’est ${SIGNES[bonne][2]}. `), li.pourquoi),
           h("p", { class: "champ" }, h("b", null, "③ Et alors, pour le dirigeant ?")), h("p", null, li.alors));
         ph.montrer();
       };
       const q = choixGuide(SIGNES.map((x) => x[1]), bonne, c.id, (i, nouveau) => {
         if (nouveau) {
           noterJourChamp(id);
-          if (i !== bonne) ajouterErreur({ mat, chap, type: "cours", source: "mission", description: `${doc.titre} : ${nomIndicateur(c)} (${valeurIndicateur(c)}) : tu as dit « ${SIGNES[i][1]} » au lieu de « ${SIGNES[bonne][1]} »`, aRetenir: li.pourquoi });
+          if (i !== bonne) ajouterErreur({ mat, chap, type: "cours", source: "mission", description: `${doc.titre} : ${nomIndicateur(c)} (${valeurIndicateur(c)}) : tu as dit « ${SIGNES[i][1]} » au lieu de « ${SIGNES[bonne][1]} »`,
+            aRetenir: `${nomIndicateur(c)} = ${valeurIndicateur(c)} : c’est ${SIGNES[bonne][2]}. ${li.pourquoi}` });
           sauver(true);
         }
         montrerRetour(i);
-      });
+      }, "Pour l’entreprise, c’est…");
       const suite = h("button", { class: "btn grand primaire", type: "button", onclick: () => {
         if (L.choix[c.id] == null) { msg.textContent = "Choisis d’abord : bon signe, normal ou signal d’alerte."; return; }
         if (!ph.ok()) { ph.msg.textContent = "Complète ta phrase : encore quelques mots, ce que ça veut dire puis la conséquence."; ph.el.classList.add("ko"); ph.ta.focus(); return; }
@@ -535,7 +537,7 @@ Réponds uniquement avec un objet JSON valide : {"note":12,"points_forts":["..."
           h("p", { class: "sous" }, juste ? "✓ Ton calcul était juste." : `✗ Tu avais ${R[c.id] || "—"} : le bon résultat est ${valeurIndicateur(c)}. La formule : ${c.formule}.`),
           h("p", { class: "champ" }, h("b", null, "① À quoi ça sert ?")), h("p", null, SERT_INDICATEUR[c.id]),
           h("p", { class: "champ" }, h("b", null, "② Pour l’entreprise, c’est…")), q.el,
-          h("p", { class: "petit" }, "« Normal » : ni bon ni mauvais tout seul, ça dépend du reste."), msg, retour),
+          h("p", { class: "petit" }, "« Normal » : ni bon ni mauvais tout seul, ça dépend du reste."), msg, retour),
         ph.el, suite,
         k > 0 ? h("button", { class: "btn fantome", type: "button", onclick: () => { L.k = k - 1; sauver(true, false); lireGuide(); vider2(); } }, "Revenir au résultat précédent") : null,
         blocCas(false));
@@ -544,22 +546,22 @@ Réponds uniquement avec un objet JSON valide : {"note":12,"points_forts":["..."
     const ecranConclure = () => {
       const C = doc.conclure, L = lec();
       const conseils = ordreStable(C.conseil, [...doc.id].reduce((a, x) => a + x.charCodeAt(0), 0)), bonConseil = conseils.indexOf(C.conseil[0]);
-      const ph = phrase("conclusion", C.debut, "③ Ta conclusion", "Explique en une phrase pourquoi, puis donne ton conseil : « Je conseille au dirigeant de…, car… ».", 8);
+      const ph = phrase("conclusion", C.debut, "③ Ta conclusion", "Explique en une phrase pourquoi, puis donne ton conseil : « Je conseille au dirigeant de…, car… ».", 8);
       const zoneConseil = h("div", { hidden: true });
       const retour1 = h("div", { class: "lire-retour", "aria-live": "polite" }), retour2 = h("div", { class: "lire-retour", "aria-live": "polite" });
       const msg = h("p", { class: "petit", "aria-live": "polite" });
       const q1 = choixGuide(C.choix, C.bonne, "situation", (i, nouveau) => {
-        if (nouveau) { if (i !== C.bonne) ajouterErreur({ mat, chap, type: "cours", source: "mission", description: `${doc.titre} : situation jugée « ${C.choix[i]} » au lieu de « ${C.choix[C.bonne]} »`, aRetenir: C.pourquoi }); sauver(true); }
+        if (nouveau) { if (i !== C.bonne) ajouterErreur({ mat, chap, type: "cours", source: "mission", description: `${doc.titre} : situation jugée « ${C.choix[i]} » au lieu de « ${C.choix[C.bonne]} »`, aRetenir: C.debut + minusculeDebut(C.pourquoi) }); sauver(true); }
         q1.marquer(i);
-        retour1.replaceChildren(h("p", null, h("b", null, i === C.bonne ? `Oui : ${C.choix[C.bonne].toLowerCase()}. ` : `Pas tout à fait : ${C.choix[C.bonne].toLowerCase()}. `), C.pourquoi));
+        retour1.replaceChildren(h("p", null, h("b", null, i === C.bonne ? `Oui, « ${C.choix[C.bonne]} ». ` : `Pas tout à fait : la bonne réponse est « ${C.choix[C.bonne]} ». `), C.pourquoi));
         zoneConseil.hidden = false;
-      });
+      }, C.question);
       const q2 = choixGuide(conseils, bonConseil, "conseil", (i, nouveau) => {
-        if (nouveau) { if (i !== bonConseil) ajouterErreur({ mat, chap, type: "conclusion", source: "mission", description: `${doc.titre} : conseil choisi « ${conseils[i]} » au lieu de « ${C.conseil[0]} »`, aRetenir: C.pourquoiConseil }); sauver(true); }
+        if (nouveau) { if (i !== bonConseil) ajouterErreur({ mat, chap, type: "cours", source: "mission", description: `${doc.titre} : conseil choisi « ${conseils[i]} » au lieu de « ${C.conseil[0]} »`, aRetenir: `Le meilleur conseil : « ${C.conseil[0]} ». ${C.pourquoiConseil}` }); sauver(true); }
         q2.marquer(i);
-        retour2.replaceChildren(h("p", null, h("b", null, i === bonConseil ? "Oui. " : `Le meilleur conseil : ${C.conseil[0].replace(/^./, (x) => x.toLowerCase())}. `), C.pourquoiConseil));
+        retour2.replaceChildren(h("p", null, h("b", null, i === bonConseil ? "Oui. " : `Le meilleur conseil : « ${C.conseil[0]} ». `), C.pourquoiConseil));
         ph.montrer();
-      });
+      }, "Quel conseil donner au dirigeant ?");
       zoneConseil.append(h("p", { class: "champ" }, h("b", null, "② Quel conseil donner au dirigeant ?")), q2.el, retour2);
       const suite = h("button", { class: "btn grand primaire", type: "button", onclick: () => {
         if (L.choix.situation == null || L.choix.conseil == null) { msg.textContent = "Réponds d’abord aux deux questions."; return; }
@@ -579,7 +581,7 @@ Réponds uniquement avec un objet JSON valide : {"note":12,"points_forts":["..."
     if (etat.calc && etat.calc.verifie) return interpreter();
     const afficherResultats = () => {
       const nbOk = etat.calc.justes.length, n = doc.champs.length;
-      vider(zone).append(entete(affichage, 1),
+      vider(zone).append(entete(affichage, guide ? 0 : 1),
         bulleCoco(nbOk === n ? "Tout est juste. Maintenant, fais parler les chiffres." : `${nbOk} sur ${n}. Lis la formule de ceux qui sont faux : ils sont dans ton carnet d’erreurs.`, 44),
         resultatsCalc(),
         h("button", { class: "btn grand primaire", type: "button", onclick: interpreter }, "Interpréter les résultats"));

@@ -8,6 +8,10 @@ B) Fermée au milieu, la mission reprend au même résultat, son choix et sa phr
 C) Conclure : la situation (saine / fragile / dangereuse), le conseil, sa conclusion ; puis le corrigé, avec sa copie faite de
    ses phrases ; aucun bouton ne laisse passer sans choix ni phrase.
 D) Les quatre cas de calcul ont leur lecture guidée complète ; leurs verdicts sont ceux du corrigé (contrôle du contenu).
+E) Relecture du 23 déc. 2026 : cas Lemaire (résultats négatifs) : les textes « à quoi ça sert » valent aussi pour un résultat
+   négatif ; retours en français correct ; dans le carnet d'erreurs, chaque erreur se relit seule (« FRNG = −40 000 € : c'est un
+   signal d'alerte… ») et un conseil moins bon n'est pas classé « pas de conseil » ; l'écran des bons résultats reste à l'étape
+   « Calculer » ; les groupes de réponses ont un nom (lecteur d'écran).
 Le carnet est reconstruit juste avant le test (test/construire.py)."""
 import json, re, subprocess, sys, time, uuid
 from playwright.sync_api import sync_playwright
@@ -64,7 +68,7 @@ try:
         assert "Choisis d’abord : bon signe, normal ou signal d’alerte." in T(v), T(v)[-500:]
         v.locator(".lire-choix").get_by_role("button", name="Bon signe").click(); pg.wait_for_timeout(200)
         t = T(v)
-        assert "Oui : bon signe. Il est positif : l’argent durable de la SARL Ponthieu paie tous ses locaux" in t and "③ Et alors, pour le dirigeant ?" in t, t[-1500:]
+        assert "Oui : c’est un bon signe. Il est positif : l’argent durable de la SARL Ponthieu paie tous ses locaux" in t and "③ Et alors, pour le dirigeant ?" in t, t[-1500:]
         ta = v.locator("#m-lire-frng")
         assert ta.is_visible() and ta.input_value() == "Le FRNG est positif (72 000 €) : ", ta.input_value()
         assert not erreurs(), ("un bon choix ne va pas au carnet d’erreurs", erreurs())
@@ -81,23 +85,23 @@ try:
         assert "Étape 3 sur 5 · BFR" in t and "BFR = 25 500 €" in t and "✗ Tu avais -25 500€ : le bon résultat est 25 500 €. La formule : Actif circulant" in t, t[:900]
         v.locator(".lire-choix").get_by_role("button", name="Signal d’alerte").click(); pg.wait_for_timeout(200)
         t = T(v)
-        assert "Pas tout à fait : c’est « normal ». Il est positif, comme chez presque tous les grossistes" in t and "72 000 € de FRNG couvrent largement 25 500 € de BFR" in t, t[-1500:]
+        assert "Pas tout à fait : c’est normal. Il est positif, comme chez presque tous les grossistes" in t and "72 000 € de FRNG couvrent largement 25 500 € de BFR" in t, t[-1500:]
         assert v.locator(".lire-choix button.bon").inner_text() == "Normal" and v.locator(".lire-choix button.mauvais").inner_text() == "Signal d’alerte"
         assert all(b.is_disabled() for b in v.locator(".lire-choix button").all()), "un seul choix"
         e = erreurs()
         assert len(e) == 1 and e[0]["type"] == "cours" and e[0]["source"] == "mission" and e[0]["chap"] == "sfd-bilan" \
-            and "BFR (25 500 €) : tu as dit « Signal d’alerte » au lieu de « Normal »" in e[0]["description"].replace("\u202f", " ").replace("\u00a0", " ") and e[0]["aRetenir"].startswith("Il est positif, comme chez"), e
+            and "BFR (25 500 €) : tu as dit « Signal d’alerte » au lieu de « Normal »" in e[0]["description"].replace("\u202f", " ").replace("\u00a0", " ") and e[0]["aRetenir"].replace("\u00a0", " ").startswith("BFR = 25 500 € : c’est normal. Il est positif, comme chez"), e
         v.locator("#m-lire-bfr").fill("Le BFR est positif (25 500 €) : le stock et les clients bloquent de l’argent, mais le FRNG le couvre."); pg.wait_for_timeout(1500)
         c.close()
 
         # B) fermée au milieu : reprise au BFR, son choix et sa phrase gardés (pas de seconde erreur)
         c, pg = ouvrir("2026-12-24T18:00:00+01:00")
         v = V(pg); t = T(v)
-        assert "Étape 3 sur 5 · BFR" in t and "Pas tout à fait : c’est « normal »" in t, t[:1500]
+        assert "Étape 3 sur 5 · BFR" in t and "Pas tout à fait : c’est normal." in t, t[:1500]
         assert v.locator("#m-lire-bfr").input_value().startswith("Le BFR est positif (25 500 €) : le stock"), v.locator("#m-lire-bfr").input_value()
         assert len(erreurs()) == 1, erreurs()
         v.get_by_role("button", name="Revenir au résultat précédent").click(); pg.wait_for_timeout(200)
-        assert "Étape 2 sur 5 · FRNG" in T(V(pg)) and "Oui : bon signe." in T(V(pg)), T(V(pg))[:900]
+        assert "Étape 2 sur 5 · FRNG" in T(V(pg)) and "Oui : c’est un bon signe." in T(V(pg)), T(V(pg))[:900]
         V(pg).get_by_role("button", name="Suivant : BFR").click(); pg.wait_for_timeout(200)
         V(pg).get_by_role("button", name="Suivant : Trésorerie nette").click(); pg.wait_for_timeout(250)
         v = V(pg); t = T(v)
@@ -114,13 +118,13 @@ try:
         v.get_by_role("button", name="Voir le corrigé").click(); pg.wait_for_timeout(150)
         assert "Réponds d’abord aux deux questions." in T(v), T(v)[-300:]
         v.locator(".lire-choix").first.get_by_role("button", name="Saine").click(); pg.wait_for_timeout(200)
-        assert "Oui : saine. Les trois résultats vont dans le bon sens" in T(v), T(v)[-1200:]
+        assert "Oui, « Saine ». Les trois résultats vont dans le bon sens." in T(v), T(v)[-1200:]
         conseils = [b.inner_text() for b in v.locator(".lire-choix").nth(1).locator("button").all()]
         assert conseils[0] == "Garder sa trésorerie pour financer une partie d’un prochain investissement" and len(conseils) == 3, conseils
         v.locator(".lire-choix").nth(1).get_by_role("button", name="Demander tout de suite un découvert à la banque").click(); pg.wait_for_timeout(200)
         t = T(v)
-        assert "Le meilleur conseil : garder sa trésorerie pour financer une partie d’un prochain investissement." in t, t[-1200:]
-        assert len(erreurs()) == 2 and erreurs()[1]["type"] == "conclusion", erreurs()
+        assert "Le meilleur conseil : « Garder sa trésorerie pour financer une partie d’un prochain investissement ». Avec 46 500 € d’avance, l’entreprise" in t, t[-1200:]
+        assert len(erreurs()) == 2 and erreurs()[1]["type"] == "cours" and erreurs()[1]["aRetenir"].replace("\u00a0", " ").startswith("Le meilleur conseil : « Garder sa trésorerie"), erreurs()
         ta = v.locator("#m-conclusion")
         assert ta.input_value() == "La situation financière de la SARL Ponthieu est saine : ", ta.input_value()
         ta.fill("La situation financière de la SARL Ponthieu est saine : le FRNG couvre le BFR. Je conseille au gérant de garder sa trésorerie pour investir."); pg.wait_for_timeout(200)
@@ -147,6 +151,57 @@ try:
                 assert li and li["signe"] in ("bon", "normal", "alerte") and li["debut"].endswith(" : ") and len(li["pourquoi"]) > 40 and len(li["alors"]) > 30, (d["id"], ch["id"])
         lemaire = next(d for d in cas if d["id"] == "cas-lemaire-bilan")
         assert [ch["lire"]["signe"] for ch in lemaire["champs"]] == ["alerte", "bon", "bon"] and lemaire["conclure"]["choix"][lemaire["conclure"]["bonne"]] == "Fragile" and "fragile" in lemaire["corrige"]
+        c.close()
+        # E) relecture du 23 déc. 2026. Cas Lemaire (FRNG et BFR négatifs) : « à quoi ça sert » vaut aussi pour un résultat négatif ;
+        # retours en français correct ; chaque erreur se relit seule dans le carnet d'erreurs ; les groupes de réponses ont un nom
+        docs.clear()
+        docs.update({("app", "config"): conf(), ("progres", "mission.0"): {"mission": True, "n": 0, "type": "calcul", "etape": 0, "debut": "2026-12-24", "fait": False,
+                     "contenu": {"doc": "cas-lemaire-bilan"}, "calc": {"verifie": True, "justes": ["frng", "bfr", "tn"]}, "reponses": {"frng": "-40000", "bfr": "-55000", "tn": "15000"}}})
+        c, pg = ouvrir("2026-12-24T10:00:00+01:00")
+        v = V(pg)
+        assert pg.evaluate("() => [...document.querySelectorAll('.lire-choix')].map((g) => g.getAttribute('aria-label'))") == ["Pour l’entreprise, c’est…"]
+        assert "s’il en manque, ces biens sont payés avec de l’argent à court terme" in T(v), T(v)[:900]
+        v.locator(".lire-choix").get_by_role("button", name="Bon signe").click(); pg.wait_for_timeout(200)
+        assert "Pas tout à fait : c’est un signal d’alerte. Il est négatif" in T(v), T(v)[-1500:]
+        v.locator("#m-lire-frng").fill("Le FRNG est négatif (−40 000 €) : il manque de l’argent durable pour les locaux."); pg.wait_for_timeout(100)
+        v.get_by_role("button", name="Suivant : BFR").click(); pg.wait_for_timeout(250)
+        t = T(v)
+        assert "BFR = −55 000 €" in t and "Positif, c’est un besoin à financer ; négatif, l’activité apporte de l’argent." in t and "C’est un besoin : il faut" not in t, t[:1200]
+        v.locator(".lire-choix").get_by_role("button", name="Bon signe").click(); pg.wait_for_timeout(200)
+        assert "Oui : c’est un bon signe. Il est négatif : les clients paient tout de suite" in T(v), T(v)[-1500:]
+        v.locator("#m-lire-bfr").fill("Le BFR est négatif (−55 000 €) : les clients paient tout de suite, cela apporte de l’argent."); pg.wait_for_timeout(100)
+        v.get_by_role("button", name="Suivant : Trésorerie nette").click(); pg.wait_for_timeout(250)
+        t = T(v)
+        assert "C’est ce qui reste vraiment sur le compte en banque : trésorerie nette = FRNG − BFR." in t and "une fois le BFR payé par le FRNG" not in t, t[:1200]
+        v.locator(".lire-choix").get_by_role("button", name="Bon signe").click(); pg.wait_for_timeout(200)
+        v.locator("#m-lire-tn").fill("La trésorerie nette est positive (15 000 €) : grâce au BFR négatif, mais c’est fragile."); pg.wait_for_timeout(100)
+        v.get_by_role("button", name="Suivant : conclure").click(); pg.wait_for_timeout(250)
+        assert pg.evaluate("() => [...document.querySelectorAll('.lire-choix')].map((g) => g.getAttribute('aria-label'))") == ["La situation financière de la boulangerie Lemaire est…", "Quel conseil donner au dirigeant ?"]
+        v.locator(".lire-choix").first.get_by_role("button", name="Saine").click(); pg.wait_for_timeout(200)
+        assert "Pas tout à fait : la bonne réponse est « Fragile ». Il y a de la trésorerie aujourd’hui" in T(v), T(v)[-1500:]
+        v.locator(".lire-choix").nth(1).get_by_role("button", name="Acheter un nouveau four avec la trésorerie").click(); pg.wait_for_timeout(200)
+        assert "Le meilleur conseil : « Renforcer l’argent durable : un emprunt à long terme ou un apport des associés ». Un emprunt long" in T(v), T(v)[-1200:]
+        c.close()
+        c, pg = ouvrir("2026-12-24T11:00:00+01:00")
+        pg.evaluate("() => window.__carnet.ouvrirActivite('erreurs', {})"); pg.wait_for_timeout(500)
+        items = [T(x) for x in V(pg).locator(".erreur-item").all()]
+        assert len(items) == 3, items
+        assert "FRNG (−40 000 €) : tu as dit « Bon signe » au lieu de « Signal d’alerte »" in items[0] and "À retenir : FRNG = −40 000 € : c’est un signal d’alerte. Il est négatif" in items[0], items[0]
+        assert "À retenir : La situation financière de la boulangerie Lemaire est fragile : il y a de la trésorerie aujourd’hui" in items[1], items[1]
+        brut = V(pg).locator(".erreur-item").nth(1).inner_text()
+        assert "«\u00a0Saine\u00a0»" in brut and "«\u00a0Fragile\u00a0»" in brut, ("guillemets attachés à leur mot", brut)
+        assert "Cours pas su" in items[2] and "Pas de conclusion" not in items[2] and "À retenir : Le meilleur conseil : « Renforcer l’argent durable" in items[2], items[2]
+        c.close()
+        # l'écran des bons résultats, juste après « Vérifier mes calculs », termine l'étape « Calculer »
+        docs.clear()
+        docs.update({("app", "config"): conf(), ("progres", "mission.0"): {"mission": True, "n": 0, "type": "calcul", "etape": 0, "debut": "2026-12-24", "fait": False, "contenu": {"doc": "cas-ponthieu-bilan"}, "reponses": {}}})
+        c, pg = ouvrir("2026-12-24T12:00:00+01:00")
+        assert T(V(pg).locator(".mission-tete .repere")) == "Étape 1 sur 5 · Calculer", T(V(pg))[:300]
+        for cid, val in (("frng", "72 000"), ("bfr", "25 500"), ("tn", "46 500")): pg.locator(f"#c-{cid}").fill(val)
+        pg.wait_for_timeout(1300); V(pg).get_by_role("button", name="Vérifier mes calculs").click(); pg.wait_for_timeout(400)
+        assert T(V(pg).locator(".mission-tete .repere")) == "Étape 1 sur 5 · Calculer" and "Les bons résultats" in T(V(pg)), T(V(pg))[:500]
+        V(pg).get_by_role("button", name="Interpréter les résultats").click(); pg.wait_for_timeout(250)
+        assert T(V(pg).locator(".mission-tete .repere")) == "Étape 2 sur 5 · FRNG", T(V(pg))[:300]
         c.close()
         nav.close()
 finally:
