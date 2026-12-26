@@ -200,10 +200,11 @@ grant execute on function public.carnet_rappels_horaires(uuid), public.carnet_ra
 grant execute on function public.carnet_rappels_config(), public.carnet_rappels_config_init(text, text), public.carnet_rappels_a_envoyer(uuid),
   public.carnet_rappels_oublier(text), public.carnet_rappels_resultat(uuid, date, time, int, int, text) to service_role;
 
--- Les horaires voulus par Will (23 déc. 2026) : Mathieu 10 h ; Louise 10 h et 18 h.
+-- Les horaires voulus par Will (23 déc. 2026) : Mathieu 10 h ; Louise 10 h et 18 h. Le 26 déc. : Mathieu aussi à 22 h.
 -- Les identifiants des carnets sont secrets (ce sont les clés des liens) : ils ne sont jamais écrits dans le dépôt.
 -- Pour rejouer ce fichier : psql -v carnet_mathieu=… -v carnet_louise=… (ou les remplacer dans l'éditeur SQL du projet).
 insert into carnet.rappels (carnet_id, heure, titre, corps, sauter_si) values
   (:'carnet_mathieu', '10:00', 'Ta séance de ce soir', 'Mathieu, ce soir c’est séance. Coco compte sur toi !', 'journee'),
+  (:'carnet_mathieu', '22:00', 'Ta journée n’est pas finie', 'Mathieu, ta journée n’est pas encore validée : il est encore temps. Coco compte sur toi !', 'journee'),
   (:'carnet_louise', '10:00', 'C’est l’heure de ta séance', 'Louise, ta première séance du jour t’attend. Coco a faim !', 'seance'),
   (:'carnet_louise', '18:00', 'Ta journée n’est pas finie', 'Louise, il te reste du travail aujourd’hui : ouvre ton carnet, Coco attend son repas.', 'journee');

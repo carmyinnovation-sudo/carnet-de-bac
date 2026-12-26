@@ -108,7 +108,7 @@ Sans cette clé, le carnet propose l’auto-correction guidée avec le corrigé.
 
 ## Rappels sur le téléphone (les deux carnets)
 
-Depuis le 23 déc. 2026 : Mathieu reçoit un rappel à 10 h, Louise deux, à 10 h et à 18 h (heure de Paris).
+Depuis le 23 déc. 2026 : Mathieu reçoit deux rappels, à 10 h et à 22 h (ajouté le 26 déc.), Louise deux, à 10 h et à 18 h (heure de Paris).
 
 - **Serveur** (`serveur/carnet-rappels/`, copie de ce qui est déployé) : la table `carnet.rappels` donne les
   horaires et les textes de chaque carnet, avec une règle pour sauter le rappel quand c’est déjà fait
