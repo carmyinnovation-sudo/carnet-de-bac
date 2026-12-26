@@ -53,6 +53,16 @@ create table carnet.rappels_morts (
 );
 alter table carnet.rappels_morts enable row level security;
 revoke all on carnet.rappels_morts from anon, authenticated;
+-- Les jours sans rappel de chaque carnet (jours d'épreuve, jours de repos), calculés et envoyés par le carnet,
+-- et la fin (sa dernière épreuve) : après, plus rien (migration carnet_rappels_calendrier, 26 déc. 2026).
+create table carnet.rappels_calendrier (
+  carnet_id uuid primary key references carnet.carnets(id) on delete cascade,
+  sans_rappel date[] not null default '{}',
+  fin date,
+  maj timestamptz not null default now()
+);
+alter table carnet.rappels_calendrier enable row level security;
+revoke all on carnet.rappels_calendrier from anon, authenticated;
 alter table carnet.rappels enable row level security;
 alter table carnet.rappels_abonnements enable row level security;
 alter table carnet.rappels_envois enable row level security;
@@ -164,6 +174,8 @@ begin
   with dus as (
     select r.carnet_id, r.heure, r.titre, r.corps from carnet.rappels r
     where v_heure >= r.heure and v_heure < r.heure + interval '20 minutes'
+      and not exists (select 1 from carnet.rappels_calendrier k where k.carnet_id = r.carnet_id
+               and (v_jour = any(k.sans_rappel) or v_jour > k.fin))
       and not (r.sauter_si = 'journee' and exists (select 1 from carnet.docs d where d.carnet_id = r.carnet_id and d.coll = 'perchoir'
                and d.doc_id = to_char(v_jour, 'YYYY-MM-DD') and not d.supprime and d.data->'mange' = 'true'::jsonb))
       and not (r.sauter_si = 'seance' and exists (select 1 from carnet.docs d where d.carnet_id = r.carnet_id and d.coll = 'sessions'
@@ -199,6 +211,22 @@ grant execute on function public.carnet_rappels_horaires(uuid), public.carnet_ra
   public.carnet_rappels_essai(uuid) to anon, authenticated;
 grant execute on function public.carnet_rappels_config(), public.carnet_rappels_config_init(text, text), public.carnet_rappels_a_envoyer(uuid),
   public.carnet_rappels_oublier(text), public.carnet_rappels_resultat(uuid, date, time, int, int, text) to service_role;
+
+-- Le carnet envoie ses jours sans rappel et sa fin (au plus une fois par heure, seulement s'ils ont changé).
+create function public.carnet_rappels_calendrier(p_cle uuid, p_sans_rappel date[], p_fin date) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare v_auj date := (now() at time zone 'Europe/Paris')::date;
+begin
+  if not exists (select 1 from carnet.rappels where carnet_id = p_cle) then return false; end if;
+  if coalesce(array_length(p_sans_rappel, 1), 0) > 400 then raise exception 'trop de jours'; end if;
+  if p_fin is not null and p_fin > v_auj + 1000 then raise exception 'fin trop lointaine'; end if;
+  insert into carnet.rappels_calendrier (carnet_id, sans_rappel, fin, maj)
+  values (p_cle, coalesce((select array_agg(distinct j order by j) from unnest(p_sans_rappel) j where j between v_auj - 1 and v_auj + 1000), '{}'), p_fin, now())
+  on conflict (carnet_id) do update set sans_rappel = excluded.sans_rappel, fin = excluded.fin, maj = now();
+  return true;
+end $$;
+revoke all on function public.carnet_rappels_calendrier(uuid, date[], date) from public, anon, authenticated;
+grant execute on function public.carnet_rappels_calendrier(uuid, date[], date) to anon, authenticated;
 
 -- Les horaires voulus par Will (23 déc. 2026) : Mathieu 10 h ; Louise 10 h et 18 h. Le 26 déc. : Mathieu aussi à 22 h.
 -- Les identifiants des carnets sont secrets (ce sont les clés des liens) : ils ne sont jamais écrits dans le dépôt.

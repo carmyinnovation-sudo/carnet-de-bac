@@ -119,6 +119,8 @@ Depuis le 23 déc. 2026 : Mathieu reçoit deux rappels, à 10 h et à 22 h (ajou
   dépendance : `webpush.js`) et oublie les téléphones que le service d’envoi ne connaît plus (404, 410, et chez
   Apple 400 BadDeviceToken ou BadWebPushToken). Un rappel pas encore reçu à minuit est abandonné (il ne valait que
   pour sa journée). Chaque nuit, un nettoyage garde 7 jours d’historique de pg_cron.
+  Rien n’est envoyé les jours sans rappel ni après la dernière épreuve (`carnet.rappels_calendrier`) : c’est le
+  carnet qui les calcule (jours d’épreuve de trois jours au plus, jours de repos) et les envoie quand ils changent.
   La clé qui protège la fonction et les clés VAPID sont dans le coffre (Vault) : jamais dans le dépôt.
   Changer un horaire ou un texte : modifier la ligne de `carnet.rappels` (le carnet relit les horaires
   au plus une fois par heure).

@@ -7,7 +7,8 @@
    bouton « Activer les rappels ». Le serveur ne reçoit que l’adresse d’envoi du téléphone.
    À chaque ouverture (au plus une fois par heure), le carnet redonne cette adresse au serveur : s’il
    l’avait perdue, il la reprend ; si le service d’envoi l’a rendue (adresse « morte »), le carnet
-   s’abonne à nouveau tout seul (la permission est déjà donnée).
+   s’abonne à nouveau tout seul (la permission est déjà donnée). Il lui donne aussi ses jours sans rappel
+   (jours d’épreuve, jours de repos) et sa dernière épreuve, après laquelle plus rien n’est envoyé.
    ============================================================ */
 const RAPPELS = { info: undefined, abonnement: undefined, enCours: false, charge: 0, enChargement: false };
 const cleRappels = () => `carnet.rappels.${CLE_CARNET || "local"}`;
@@ -53,11 +54,27 @@ function chargerRappels() {
       const r = await Store.rpc("carnet_rappels_horaires", { p_cle: CLE_CARNET });
       RAPPELS.info = infoRappelsValide(r) ? r : null;
       noterRappels({ info: RAPPELS.info });
+      if (RAPPELS.info) await envoyerCalendrier();
     } catch (e) { RAPPELS.charge = Date.now() - 3540000; } // hors ligne : on garde ce qu’on avait, nouvel essai dans une minute
     if (RAPPELS.info && pushPossible()) await lireAbonnement();
     RAPPELS.enChargement = false;
     if (JSON.stringify([RAPPELS.info, RAPPELS.abonnement]) !== avant) planifierRendu();
   })();
+}
+// Les jours sans rappel, vus par le carnet lui-même : un jour d’épreuve (une épreuve sur trois jours au plus : pas la
+// longue période du grand oral, pendant laquelle on le prépare), un jour de repos du carnet ; et la fin : la dernière
+// épreuve, après laquelle plus rien. Envoyés au serveur seulement quand ils changent.
+function calendrierRappels() {
+  const fin = EPREUVES_DATEES.reduce((f, e) => (e.fin > f ? e.fin : f), "") || null, jours = [];
+  if (fin) for (let d = todayKey(); d <= fin; d = addDays(d, 1))
+    if (!soirPrevu(d) || EPREUVES_DATEES.some((e) => d >= e.date && d <= e.fin && daysBetween(e.date, e.fin) <= 2)) jours.push(d);
+  return { jours, fin };
+}
+async function envoyerCalendrier() {
+  const cal = calendrierRappels(), deja = JSON.stringify(cal);
+  if (memoRappels().calendrier === deja) return;
+  try { if ((await Store.rpc("carnet_rappels_calendrier", { p_cle: CLE_CARNET, p_sans_rappel: cal.jours, p_fin: cal.fin })) === true) noterRappels({ calendrier: deja }); }
+  catch (e) { /* hors ligne : au prochain chargement */ }
 }
 async function lireAbonnement() {
   try {
@@ -186,7 +203,8 @@ function carteRappels() {
   if (!etat) return null;
   const info = RAPPELS.info, corps = [];
   if (etat === "actif") {
-    corps.push(h("p", null, h("b", null, `Activés sur ${appareilRappels().ce}`), ` : chaque jour ${info.libelle}.`), noteOrdinateur(),
+    corps.push(h("p", null, h("b", null, `Activés sur ${appareilRappels().ce}`), ` : chaque jour ${info.libelle}.`),
+      h("p", { class: "petit" }, "Pas de rappel quand c’est déjà fait, les jours d’épreuve, ni après ta dernière épreuve."), noteOrdinateur(),
       h("button", { class: "btn petit-btn", type: "button", disabled: RAPPELS.enCours, onclick: desactiverRappels }, "Couper les rappels"));
   } else if (etat === "inactif" || etat === "inconnu") {
     corps.push(h("p", { class: "sous" }, phraseRappels(info)), noteOrdinateur(), boutonActiverRappels());

@@ -76,6 +76,10 @@ INFO = {"mathieu": {"horaires": ["10:00"], "libelle": "à 10 h", "cle": CLE},
         "louise": {"horaires": ["10:00", "18:00"], "libelle": "à 10 h et à 18 h", "cle": CLE}}
 PHRASE = {"mathieu": "Reçois un rappel chaque jour à 10 h, sur ce téléphone.", "louise": "Reçois tes rappels chaque jour à 10 h et à 18 h, sur ce téléphone."}
 ACTIFS = {"mathieu": "Activés sur ce téléphone : chaque jour à 10 h.", "louise": "Activés sur ce téléphone : chaque jour à 10 h et à 18 h."}
+NOTE_JOURS = "Pas de rappel quand c’est déjà fait, les jours d’épreuve, ni après ta dernière épreuve."
+# les jours sans rappel que chaque carnet calcule lui-même : ses jours d’épreuve (pas la longue période du grand oral) et sa fin
+CALENDRIER = {"mathieu": {"p_sans_rappel": ["2027-06-14", "2027-06-16", "2027-06-17"], "p_fin": "2027-07-02"},
+              "louise": {"p_sans_rappel": ["2027-05-11", "2027-05-12", "2027-05-13", "2027-05-20", "2027-05-21"], "p_fin": "2027-05-21"}}
 LECONS = ("tresorerie", "sig", "caf", "independance", "raisonnement", "compte-rendu", "epreuve-cge")
 CONFIG = {"mathieu": {"prenom": "Mathieu", "programme": {"debut": "2099-01-01"}},
           "louise": {"prenom": "Louise", "joursTravail": [1, 2, 3, 4, 5], "sprint": 8, "travail": 30, "cible": 10, "programme": {"debut": "2026-12-08"},
@@ -96,6 +100,7 @@ def faux(srv):
         if nom == "carnet_rappels_abonner":
             if b["p_endpoint"] in srv.get("morts", ()): return repondre(dict(srv["info"], mort=True))
             srv["abonnes"][b["p_endpoint"]] = b; return repondre(srv["info"])
+        if nom == "carnet_rappels_calendrier": srv["calendrier"] = b; return repondre(True)
         if nom == "carnet_rappels_desabonner": return repondre(srv["abonnes"].pop(b["p_endpoint"], None) is not None)
         if nom == "carnet_rappels_essai": return repondre(bool(srv["abonnes"]))
         return repondre("2026-12-20T18:00:00+00:00")
@@ -157,12 +162,13 @@ try:
             ab = appels(srv, "abonner")
             assert len(ab) == 1 and ab[0]["p_cle"] == cle and ab[0]["p_endpoint"] == e["abo"]["endpoint"] and ab[0]["p_p256dh"] == e["abo"]["p256dh"] and ab[0]["p_auth"] == e["abo"]["auth"], ab
             assert appels(srv, "essai") == [{"p_cle": cle}], srv["appels"]
-            assert [n for n, _ in srv["appels"]] == ["carnet_rappels_horaires", "carnet_rappels_abonner", "carnet_rappels_essai"], srv["appels"]
+            assert [n for n, _ in srv["appels"]] == ["carnet_rappels_horaires", "carnet_rappels_calendrier", "carnet_rappels_abonner", "carnet_rappels_essai"], srv["appels"]
+            assert srv["calendrier"] == dict(CALENDRIER[qui], p_cle=cle), srv["calendrier"]
             assert texte(pg.locator(".toast")) == "Rappels activés : une notification d’essai arrive.", texte(pg.locator(".toast"))
             assert invite(pg).count() == 0, f"{qui} : l’invitation doit disparaître une fois les rappels activés"
             aller(pg, "#plus")
             carte = pg.locator("main section.rappels")
-            assert carte.count() == 1 and texte(carte) == "Rappels " + ACTIFS[qui] + " Couper les rappels", texte(carte)
+            assert carte.count() == 1 and texte(carte) == "Rappels " + ACTIFS[qui] + " " + NOTE_JOURS + " Couper les rappels", texte(carte)
             sans_soir(pg, "Plus, activés")
             assert pg.evaluate("[...document.querySelectorAll('main > section')].findIndex((s) => s.classList.contains('rappels'))") == 1, "la carte suit celle du profil"
             controle(pg, f"{qui} plus")
@@ -172,14 +178,20 @@ try:
             recharger(pg)
             ab = appels(srv, "abonner")
             assert len(ab) == 2 and ab[1]["p_endpoint"] == e["abo"]["endpoint"] and len(appels(srv, "essai")) == 1, srv["appels"]
+            assert len(appels(srv, "calendrier")) == 1, "le calendrier ne repart que s’il a changé"
+            recharger(pg, 200)  # le 11 juillet 2027 : tout est passé, la liste se vide (Mathieu) ; la fin ne bouge pas
+            cal = appels(srv, "calendrier")
+            assert len(cal) == 2 and cal[1]["p_fin"] == CALENDRIER[qui]["p_fin"] and cal[1]["p_sans_rappel"] == [], cal
+            recharger(pg, 0)
             assert texte(carte).startswith("Rappels " + ACTIFS[qui]), texte(carte)
             # le service d’envoi a rendu l’adresse (« morte ») : à l’ouverture suivante, nouvel abonnement tout seul
             srv["morts"] = {e["abo"]["endpoint"]}; srv["abonnes"].clear()
+            avant = len(appels(srv, "abonner"))
             recharger(pg, 1)
             e2 = tel(pg); ab = appels(srv, "abonner")
             assert e2["desabonnements"] == 1 and len(e2["abonnements"]) == 2 and e2["abo"]["endpoint"] != e["abo"]["endpoint"], e2
             assert e2["demandes"] == 1, "la permission est déjà donnée : pas de nouvelle question"
-            assert [x["p_endpoint"] for x in ab[2:]] == [e["abo"]["endpoint"], e2["abo"]["endpoint"]] and list(srv["abonnes"]) == [e2["abo"]["endpoint"]], ab
+            assert [x["p_endpoint"] for x in ab[avant:]] == [e["abo"]["endpoint"], e2["abo"]["endpoint"]] and list(srv["abonnes"]) == [e2["abo"]["endpoint"]], ab
             assert len(appels(srv, "essai")) == 1 and texte(carte).startswith("Rappels " + ACTIFS[qui]), (srv["appels"], texte(carte))
             e = e2; ab = appels(srv, "abonner")[-1:]
             # couper : le téléphone se désabonne, le serveur l’oublie ; plus d’invitation sur l’accueil ; puis réactiver
