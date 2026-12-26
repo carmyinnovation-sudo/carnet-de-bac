@@ -81,6 +81,15 @@ export async function requete(abonnement, message, vapid, options = {}) {
   };
 }
 
+/** Durée de vie d'un rappel chez le service d'envoi : jusqu'à minuit à Paris (le rappel ne vaut que pour sa journée :
+ *  un téléphone rallumé à 1 h ne doit pas recevoir celui de 22 h), au moins une minute, au plus 6 heures. */
+export function dureeDeVie(maintenant = new Date(), max = 6 * 3600) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" })
+    .formatToParts(maintenant).map((x) => [x.type, x.value]));
+  const ecoule = Number(p.hour) * 3600 + Number(p.minute) * 60 + Number(p.second);
+  return Math.max(60, Math.min(max, 86400 - ecoule));
+}
+
 // Seuls les vrais services de notification des navigateurs sont acceptés comme destination.
 const SERVICES = [/^https:\/\/web\.push\.apple\.com\//, /^https:\/\/fcm\.googleapis\.com\//, /^https:\/\/updates\.push\.services\.mozilla\.com\//, /^https:\/\/[a-z0-9.-]+\.notify\.windows\.com\//];
 export const serviceConnu = (endpoint) => typeof endpoint === "string" && SERVICES.some((r) => r.test(endpoint));

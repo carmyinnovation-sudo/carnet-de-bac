@@ -10,6 +10,7 @@ le service worker est le vrai (Chrome lui livre des messages comme le ferait le 
 - couper puis réactiver ; « Plus tard » (7 jours) ; permission refusée ou ignorée ; iPhone dans Safari (carnet pas
   installé) ; navigateur sans notifications ; carnet sans rappels ; serveur en panne ; ancien abonnement d’une autre clé ;
 - le service worker : chaque message s’affiche (titre, texte, étiquette), même mal formé, et remplace celui de la veille ;
+- sur un ordinateur : les textes disent « cet ordinateur » et conseillent le téléphone ; un second toucher ne refait rien ;
 - la mise en page à 320 px, sans « undefined », « NaN » ni « null » à l’écran."""
 import base64, json, os, pathlib, re, subprocess, sys, time, uuid
 from datetime import date
@@ -66,6 +67,7 @@ TELEPHONE = """(() => {
 })();"""
 IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1"
 ANDROID = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+WINDOWS = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
 def b64url(o): return base64.urlsafe_b64encode(o).decode().rstrip("=")
 CLE_OCTETS = b"\x04" + os.urandom(64)  # une clé publique d’essai (65 octets, comme une vraie clé VAPID)
@@ -112,9 +114,9 @@ try:
     with sync_playwright() as p:
         nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
         for qui, port in (("mathieu", PORT), ("louise", PORT_BTS)):
-            def ouvrir(perm="default", reponse="granted", push=True, ios=True, installe=True, echecs=0, abo=None, info="normal", largeur=390, ancre="#ce-soir"):
+            def ouvrir(perm="default", reponse="granted", push=True, ios=True, installe=True, echecs=0, abo=None, info="normal", largeur=390, ancre="#ce-soir", ua=None):
                 srv = {"appels": [], "abonnes": {}, "config": CONFIG[qui], "info": INFO[qui] if info == "normal" else info}
-                c = nav.new_context(viewport={"width": largeur, "height": 900}, user_agent=IPHONE if ios else ANDROID, locale="fr-FR", timezone_id="Europe/Paris")
+                c = nav.new_context(viewport={"width": largeur, "height": 900}, user_agent=ua or (IPHONE if ios else ANDROID), locale="fr-FR", timezone_id="Europe/Paris")
                 c.add_init_script(HORLOGE)
                 c.add_init_script(TELEPHONE % json.dumps({"perm": perm, "reponse": reponse, "push": push, "installe": installe, "echecs": echecs, "abo": abo}))
                 c.route("https://sgpfwpsuqgtbpauzadxl.supabase.co/**", faux(srv))
@@ -145,7 +147,10 @@ try:
             controle(pg, f"{qui} accueil")
             place = pg.evaluate("() => { const s = [...document.querySelectorAll('main > section')]; return [s.findIndex((x) => x.classList.contains('rappels')), s.findIndex((x) => x.classList.contains('coco-carte'))]; }")
             assert 0 <= place[0] < place[1], f"{qui} : l’invitation passe avant Coco (avec le perchoir) : {place}"
+            pg.evaluate("() => { window.__vieuxBouton = document.querySelector('main section.rappels .btn.primaire'); }")
             invite(pg).get_by_role("button", name="Activer les rappels").click(); pg.wait_for_timeout(1200)
+            # un second toucher sur le bouton pas encore redessiné (vu le 26 déc. sur l’iPhone de Mathieu) : rien ne repart
+            pg.evaluate("() => window.__vieuxBouton.click()"); pg.wait_for_timeout(800)
             e = tel(pg)
             assert e["demandes"] == 1 and e["gestes"] == ["click"], f"{qui} : la permission doit être demandée une fois, dans le geste : {e}"
             assert len(e["abonnements"]) == 1 and e["abonnements"][0]["userVisibleOnly"] and e["abonnements"][0]["cle"] == list(CLE_OCTETS), e["abonnements"]
@@ -301,6 +306,21 @@ try:
             invite(pg).screenshot(path=str(ROOT / "test" / f"rappels-{qui}-invitation.png"))
             c.close()
 
+            # ---------- I) sur un ordinateur : « cet ordinateur », et le conseil de les activer aussi sur le téléphone ----------
+            c, pg, srv, cle = ouvrir(ua=WINDOWS, installe=False)
+            t = texte(invite(pg))
+            assert PHRASE[qui].replace("ce téléphone", "cet ordinateur") in t and "active-les aussi dans le carnet de ton téléphone" in t, t
+            invite(pg).get_by_role("button", name="Activer les rappels").click(); pg.wait_for_timeout(1200)
+            assert len(appels(srv, "abonner")) == 1, srv["appels"]
+            aller(pg, "#plus")
+            t = texte(pg.locator("main section.rappels"))
+            assert t.startswith("Rappels " + ACTIFS[qui].replace("ce téléphone", "cet ordinateur")) and "active-les aussi" in t, t
+            sans_soir(pg, "ordinateur")
+            pg.locator("main section.rappels").get_by_role("button", name="Couper les rappels").click(); pg.wait_for_timeout(900)
+            assert texte(pg.locator(".toast")) == "Rappels coupés sur cet ordinateur.", texte(pg.locator(".toast"))
+            controle(pg, f"{qui} ordinateur")
+            c.close()
+
             # ---------- S) le vrai service worker : chaque message s’affiche, celui du jour remplace celui de la veille ----------
             srv = {"appels": [], "abonnes": {}, "config": CONFIG[qui], "info": INFO[qui]}
             c = nav.new_context(viewport={"width": 390, "height": 900})
@@ -329,9 +349,10 @@ try:
 finally:
     srv1.terminate(); srv2.terminate()
 assert not erreurs_js, erreurs_js
-r = subprocess.run(["node", str(ROOT / "test" / "rappels_sw.mjs")], capture_output=True, text=True)
-assert r.returncode == 0, r.stdout + r.stderr
-print(r.stdout.strip())
+for script in ("rappels_sw.mjs", "rappels_serveur.mjs"):
+    r = subprocess.run(["node", str(ROOT / "test" / script)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    print(r.stdout.strip())
 print("Rappels (Mathieu 10 h ; Louise 10 h et 18 h) : invitation, activation dans le geste, abonnement à la clé du serveur, essai, "
       "adresse redonnée à chaque ouverture, adresse morte remplacée, couper et réactiver, « Plus tard », refus, Safari, sans notifications, sans rappels, panne, "
       "ancienne clé, 320 px, vrai service worker : OK")

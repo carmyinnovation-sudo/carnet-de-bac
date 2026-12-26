@@ -19,6 +19,13 @@ const infoRappelsValide = (x) => !!x && typeof x === "object" && Array.isArray(x
 // le téléphone sait recevoir des notifications (sur iPhone : seulement le carnet installé, iOS 16.4 ou plus récent)
 const pushPossible = () => !!(window.isSecureContext && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window
   && window.ServiceWorkerRegistration && "showNotification" in ServiceWorkerRegistration.prototype);
+// là où les rappels arriveront : « ce téléphone », « cette tablette » ou « cet ordinateur » (où il faut le navigateur ouvert)
+function appareilRappels() {
+  const ua = navigator.userAgent || "";
+  if (/iPad/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) || (/Android/.test(ua) && !/Mobile/.test(ua))) return { ce: "cette tablette", ordi: false };
+  if (/iPhone|iPod|Android/.test(ua)) return { ce: "ce téléphone", ordi: false };
+  return { ce: "cet ordinateur", ordi: true };
+}
 const inscriptionSW = (ms) => Promise.race([navigator.serviceWorker.ready, new Promise((_, non) => setTimeout(() => non(new Error("service worker absent")), ms))]);
 
 // null : pas de rappels pour ce carnet (ou pas encore lus) ; sinon installer | impossible | refuse | actif | inactif | inconnu
@@ -101,7 +108,8 @@ function memeCle(abo, cle) {
 }
 
 function activerRappels() {
-  if (RAPPELS.enCours || !RAPPELS.info) return;
+  // déjà activés (un second toucher sur un bouton pas encore redessiné) : rien à refaire, pas de second essai
+  if (RAPPELS.enCours || !RAPPELS.info || etatRappels() === "actif") return;
   // la demande part tout de suite, dans le geste : l’iPhone n’affiche la question qu’à cette condition
   let demande;
   try { demande = Notification.permission === "granted" ? Promise.resolve("granted") : Promise.resolve(Notification.requestPermission()); }
@@ -109,7 +117,7 @@ function activerRappels() {
   RAPPELS.enCours = true; planifierRendu();
   demande.then((r) => r || Notification.permission).then(async (permission) => {
     if (permission !== "granted") {
-      toast(permission === "denied" ? "Notifications refusées : pas de rappels sur ce téléphone." : "Rappels pas activés : il faut toucher « Autoriser ».");
+      toast(permission === "denied" ? `Notifications refusées : pas de rappels sur ${appareilRappels().ce}.` : "Rappels pas activés : il faut toucher « Autoriser ».");
       return;
     }
     const reg = await inscriptionSW(10000);
@@ -148,11 +156,13 @@ async function desactiverRappels() {
   if (endpoint) { try { await Store.rpc("carnet_rappels_desabonner", { p_cle: CLE_CARNET, p_endpoint: endpoint }); } catch (e) { /* le serveur l’apprendra au prochain envoi */ } }
   noterRappels({ endpoint: null, coupe: true });
   RAPPELS.abonnement = false; RAPPELS.enCours = false;
-  toast("Rappels coupés sur ce téléphone.");
+  toast(`Rappels coupés sur ${appareilRappels().ce}.`);
   planifierRendu();
 }
 
-const phraseRappels = (info) => `Reçois ${info.horaires.length > 1 ? "tes rappels" : "un rappel"} chaque jour ${info.libelle}, sur ce téléphone.`;
+const phraseRappels = (info) => `Reçois ${info.horaires.length > 1 ? "tes rappels" : "un rappel"} chaque jour ${info.libelle}, sur ${appareilRappels().ce}.`;
+// sur un ordinateur : ils n’arrivent que navigateur ouvert, le téléphone reste le bon endroit
+const noteOrdinateur = () => (appareilRappels().ordi ? h("p", { class: "petit" }, "Sur un ordinateur, ils n’arrivent que si le navigateur est ouvert : active-les aussi dans le carnet de ton téléphone.") : null);
 const boutonActiverRappels = () => h("button", { class: "btn grand primaire", type: "button", disabled: RAPPELS.enCours, onclick: activerRappels },
   icone("cloche"), RAPPELS.enCours ? "Activation…" : "Activer les rappels");
 
@@ -165,7 +175,7 @@ function inviteRappels() {
   return h("section", { class: "carte rappels", "aria-labelledby": "t-rappels-invite" },
     h("div", { class: "carte-titre" }, h("h2", { id: "t-rappels-invite" }, "Tes rappels"),
       h("button", { class: "btn fantome petit-btn", type: "button", onclick: () => { noterRappels({ plusTard: todayKey() }); planifierRendu(); } }, "Plus tard")),
-    h("p", { class: "sous" }, phraseRappels(RAPPELS.info)),
+    h("p", { class: "sous" }, phraseRappels(RAPPELS.info)), noteOrdinateur(),
     boutonActiverRappels());
 }
 
@@ -176,12 +186,12 @@ function carteRappels() {
   if (!etat) return null;
   const info = RAPPELS.info, corps = [];
   if (etat === "actif") {
-    corps.push(h("p", null, h("b", null, "Activés sur ce téléphone"), ` : chaque jour ${info.libelle}.`),
+    corps.push(h("p", null, h("b", null, `Activés sur ${appareilRappels().ce}`), ` : chaque jour ${info.libelle}.`), noteOrdinateur(),
       h("button", { class: "btn petit-btn", type: "button", disabled: RAPPELS.enCours, onclick: desactiverRappels }, "Couper les rappels"));
   } else if (etat === "inactif" || etat === "inconnu") {
-    corps.push(h("p", { class: "sous" }, phraseRappels(info)), boutonActiverRappels());
+    corps.push(h("p", { class: "sous" }, phraseRappels(info)), noteOrdinateur(), boutonActiverRappels());
   } else if (etat === "refuse") {
-    corps.push(h("p", null, "Les notifications du carnet sont bloquées sur ce téléphone."),
+    corps.push(h("p", null, `Les notifications du carnet sont bloquées sur ${appareilRappels().ce}.`),
       h("p", { class: "sous" }, estIOS() ? "Pour les autoriser : Réglages › Notifications, choisis le carnet, puis « Autoriser les notifications ». Reviens ensuite ici."
         : "Pour les autoriser : dans les réglages du navigateur, autorise les notifications pour ce site, puis reviens ici."));
   } else if (etat === "installer") {

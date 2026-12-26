@@ -27,6 +27,7 @@ function rendre() {
   nav.querySelectorAll("a").forEach((a) => { if (a.dataset.o === ong) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   const vue = document.getElementById("vue");
   const y = window.scrollY;
+  noterPerchoir(); // ses jours nourris, quel que soit l’écran : le serveur s’en sert aussi pour sauter les rappels
 //<<accueil
   const contenu = S.sync === "sans-cle" ? ecranSansCle() : { "ce-soir": vueCeSoir, reviser: vueReviser, progres: vueProgres, plus: vuePlus }[ong]();
 //>>

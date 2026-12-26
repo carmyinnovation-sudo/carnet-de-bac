@@ -188,6 +188,15 @@ try:
             assert not [k for k in docs_f if k[0] == "perchoir"], f"{qui} : une seule fois"
             controle(pg, f"renvoi du perchoir ({qui})")
             c.close()
+
+        # ---------- G) les jours nourris partent quel que soit l’écran ouvert (pas seulement l’accueil) : le serveur
+        #            s’en sert pour sauter les rappels de la journée faite ----------
+        docs_g = {("app", "config"): dict(config), ("sessions", "lun"): soir(J(-2))}
+        c, pg, _ = ouvrir(docs_g, serveur, ancre="#reviser")
+        pg.wait_for_timeout(600)
+        assert docs_g.get(("perchoir", J(-2))) == {"mange": True}, f"ouvert sur Réviser : {sorted(k for k in docs_g if k[0] == 'perchoir')}"
+        controle(pg, "perchoir depuis Réviser")
+        c.close()
         assert not erreurs_js, erreurs_js
     print("Perchoir (Mathieu et Louise), miroir de la semaine, Coco pour tout le monde : OK")
 finally:

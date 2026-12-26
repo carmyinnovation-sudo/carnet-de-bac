@@ -3,7 +3,7 @@
 // Elle vérifie elle-même l'appel : l'en-tête x-rappels-secret doit porter la clé gardée dans le coffre.
 // Les clés VAPID sont créées ici au premier appel et rangées dans le coffre : elles ne quittent jamais le serveur.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { requete, serviceConnu, octetsVersB64url } from "./webpush.js";
+import { requete, serviceConnu, octetsVersB64url, dureeDeVie } from "./webpush.js";
 
 const SUJET = "https://carmyinnovation-sudo.github.io/carnet-de-bac/";
 const URL_BASE = Deno.env.get("SUPABASE_URL")!;
@@ -39,13 +39,15 @@ type Lot = { carnet_id: string; jour: string; heure: string | null; titre: strin
 
 async function envoyer(l: Lot, c: Config) {
   if (!serviceConnu(l.endpoint)) return { ok: false, statut: 0, oublier: true, texte: "service inconnu" };
+  // un rappel ne vaut que pour sa journée (jusqu'à minuit) ; l'essai, pour le quart d'heure qui suit l'activation
   const { url, init } = await requete({ endpoint: l.endpoint, p256dh: l.p256dh, auth: l.auth },
-    { titre: l.titre, corps: l.corps, tag: l.tag }, { sujet: SUJET, publique: c.publique!, privee: c.privee! });
+    { titre: l.titre, corps: l.corps, tag: l.tag }, { sujet: SUJET, publique: c.publique!, privee: c.privee! },
+    { ttl: l.heure ? dureeDeVie() : 900 });
   try {
     const r = await fetch(url, init);
     const texte = r.ok ? "" : (await r.text()).slice(0, 160);
-    // abonnement disparu (404, 410) ou jeton refusé par Apple (400 BadDeviceToken) : on l'oublie
-    return { ok: r.ok, statut: r.status, oublier: r.status === 404 || r.status === 410 || (r.status === 400 && texte.includes("BadDeviceToken")), texte };
+    // abonnement disparu (404, 410) ou jeton refusé par Apple (400 BadDeviceToken, ou BadWebPushToken depuis déc. 2026) : on l'oublie
+    return { ok: r.ok, statut: r.status, oublier: r.status === 404 || r.status === 410 || (r.status === 400 && /Bad(Device|WebPush)Token/.test(texte)), texte };
   } catch (e) {
     return { ok: false, statut: -1, oublier: false, texte: String(e).slice(0, 160) };
   }

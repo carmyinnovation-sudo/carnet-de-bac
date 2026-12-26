@@ -81,7 +81,8 @@ python3 test/epreuves_test.py        # compte à rebours vers l’épreuve suiva
 python3 test/perchoir_test.py        # le perchoir des carnets reliés (prénoms), le miroir, Coco
 python3 test/cartes_fin_test.py      # fin d’une série de cartes : l’accord suit le nombre
 python3 test/rappels_test.py         # rappels sur le téléphone : invitation, activation dans le geste, couper, refus,
-                                     # Safari, panne ; vrai service worker (et node test/rappels_sw.mjs)
+                                     # Safari, ordinateur, panne ; vrai service worker (et node test/rappels_sw.mjs,
+                                     # node test/rappels_serveur.mjs)
 ```
 
 Relecture du code : `outils/eslint.config.mjs` (ESLint 9) sur le script assemblé.
@@ -115,7 +116,9 @@ Depuis le 23 déc. 2026 : Mathieu reçoit deux rappels, à 10 h et à 22 h (ajou
   (`journee` : la journée est validée, perchoir « mangé » ; `seance` : une séance est déjà faite aujourd’hui).
   Toutes les 5 minutes, `pg_cron` appelle la fonction `carnet-rappels`, qui envoie les rappels dus (une fois par
   jour et par horaire, noté dans `carnet.rappels_envois`) en Web Push chiffré (RFC 8291, signé VAPID, sans
-  dépendance : `webpush.js`) et oublie les téléphones que le service d’envoi ne connaît plus.
+  dépendance : `webpush.js`) et oublie les téléphones que le service d’envoi ne connaît plus (404, 410, et chez
+  Apple 400 BadDeviceToken ou BadWebPushToken). Un rappel pas encore reçu à minuit est abandonné (il ne valait que
+  pour sa journée). Chaque nuit, un nettoyage garde 7 jours d’historique de pg_cron.
   La clé qui protège la fonction et les clés VAPID sont dans le coffre (Vault) : jamais dans le dépôt.
   Changer un horaire ou un texte : modifier la ligne de `carnet.rappels` (le carnet relit les horaires
   au plus une fois par heure).
