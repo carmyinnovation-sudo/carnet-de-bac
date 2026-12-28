@@ -2,17 +2,19 @@
 lecture de la consigne, rédaction corrigée par Claude ou auto-corrigée), bilan après un DS.
 Le carnet est reconstruit juste avant le test (test/construire.py)."""
 import json, pathlib, re, subprocess, sys, time, uuid
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 from construire import construire
 SITE_BTS = construire("bts")  # toujours la version actuelle des sources
 PORT = 8781
-# la mission du soir n'existe qu'en semaine (après le quiz d'adaptation : lundi-vendredi) ; un samedi ou un dimanche, le test vit le lundi suivant
-DECALAGE = {5: 2, 6: 1}.get(date.today().weekday(), 0)
-AUJ = date.today() + timedelta(days=DECALAGE)
-HORLOGE = """(() => { const off = %d * 86400000; const R = Date;
+# Depuis le 28 déc. 2026, une séance par jour (test/une_seance_test.py), « SFD et anglais » un jour, « CEJM et culture générale »
+# le lendemain : le test vit un jour et une heure fixés, le mardi 29 déc. 2026 à 10 h (heure de Paris), plus la date ni l'heure
+# où on le lance (les sprints avancent l'heure : lancé vers minuit, la journée aurait changé en route).
+AUJ = date(2026, 12, 29)
+DECALAGE = int((datetime(2026, 12, 29, 10, 0, tzinfo=timezone(timedelta(hours=1))) - datetime.now(timezone.utc)).total_seconds() * 1000)
+HORLOGE = """(() => { const off = %d; const R = Date;
   class F extends R { constructor(...a) { if (a.length === 0) super(R.now() + off); else super(...a); } static now() { return R.now() + off; } }
   window.Date = F; })();""" % DECALAGE
 J = lambda k: (AUJ + timedelta(days=k)).isoformat()
@@ -61,7 +63,7 @@ try:
         nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
         def ouvrir(docs, ia, largeur=390, hash="#ce-soir"):
             c = nav.new_context(viewport={"width": largeur, "height": 844}, device_scale_factor=2)
-            if DECALAGE: c.add_init_script(HORLOGE)
+            c.add_init_script(HORLOGE)
             c.route("https://sgpfwpsuqgtbpauzadxl.supabase.co/**", faux(docs, ia))
             pg = c.new_page(); pg.on("pageerror", lambda e: erreurs_js.append(str(e)))
             pg.on("console", lambda m: erreurs_js.append("console: " + m.text) if m.type == "error" and "fonts.g" not in m.text and "ERR_" not in m.text else None)
@@ -115,17 +117,18 @@ try:
         t = pg.inner_text("body")
         assert "Louise" in t and "avant ta première épreuve" in t and "mardi 11 mai 2027" in t and "exceptionnelle" in t, t[:900]
         assert "Ma route vers le BTS" in t and all(m in t for m in ["SFD", "CEJM", "CGE", "Anglais"]), t[:2500]
-        assert "Ta mission · Calculs · " in t and "Imposée" in t and "Elle passe en premier dans tes sprints de la SFD, un sprint par jour" in t.replace("\u00a0", " "), t[:2500]
-        assert "de retard" not in t, "plus de compteur de retard : la mission avance d’un sprint par soir"
+        assert "Ta mission · Calculs · " in t and "Imposée" in t and "Elle prend 3 sprints d’affilée dans ta séance, après 3 sprints d’échauffement" in t.replace("\u00a0", " "), t[:2500]
+        assert "de retard" not in t, "plus de compteur de retard : la mission avance sur plusieurs sprints"
         # un seul gros bouton en haut, pas la liste des étapes ; rythme réglé par Thomas : 2 séances de 6 sprints de 8 min
         assert pg.locator(".seance-simple").count() == 1 and pg.locator("ol.plan").count() == 0, "la liste des étapes ne doit plus s’afficher"
-        # un DS de SFD dans 2 jours (son questionnaire) : la SFD prend toute sa séance (choix de Will du 21 déc. 2026 ; le week-end, la séance 2)
+        # un DS de SFD dans 2 jours (son questionnaire) : la SFD prend toute la séance du jour (choix de Will du 21 déc. 2026 ;
+        # depuis le 28 déc., c'est la séance demandée, la 1re) ; la mission de calcul y prend les 3 derniers sprints, d'affilée
         WEEKEND = AUJ.weekday() >= 5
-        assert "Séance 1 sur 2" in t and ("SFD puis CEJM · 48 min de travail" if WEEKEND else "SFD · 48 min de travail") in t.replace("\u00a0", " "), t[:1500]
+        assert "Ta séance du jour" in t and "SFD · 48 min de travail" in t.replace("\u00a0", " "), t[:1500]
         assert pg.evaluate("window.__carnet.planSeance().blocs.length") == 12
         roles = pg.evaluate("window.__carnet.planSeance().blocs.map((b) => [b.role, b.mat])")
-        assert roles[0][0] == "mission" and sum(1 for r in roles if r[0] == "mission") == 1, ("la mission : un seul sprint", roles)
-        attendu = ["sfd"] * 3 + ["cejm"] * 3 + ["sfd"] * 6 if WEEKEND else ["sfd"] * 6 + ["cejm"] * 3 + ["cge"] * 3
+        assert [r[0] for r in roles[3:6]] == ["mission"] * 3 and sum(1 for r in roles if r[0] == "mission") == 3, ("la mission : 3 sprints d’affilée, après l’échauffement", roles)
+        attendu = ["sfd"] * 6 + ["sfd"] * 3 + ["cejm"] * 3 if WEEKEND else ["sfd"] * 6 + ["cejm"] * 3 + ["cge"] * 3
         assert [m for _, m in roles] == attendu, ("les matières des deux séances, la SFD sur toute sa séance avant son DS", roles)
         assert "TikTok" not in t and " bac" not in t.replace("BTS blanc", ""), [l for l in t.split("\n") if "TikTok" in l or " bac" in l]
         controle(pg, "accueil après le questionnaire")
@@ -137,17 +140,17 @@ try:
         assert abs(poids["sfd"] - 1 * 1.7 * 3) < 1e-9, poids  # DS de SFD dans 2 jours : × 3
         premier = pg.evaluate("() => window.__bts.classementChapitres()[0].mat")
         assert premier == "sfd", premier
-        # la mission avance d’un sprint par soir : ni bande « une mission par soir », ni compteur de retard (Ce soir et Progrès)
+        # la mission avance sur plusieurs sprints : ni bande « une mission par soir », ni compteur de retard (Ce soir et Progrès)
         assert pg.locator(".mission-carte .prog-semaine").count() == 0, "plus de bande « une mission par soir » sous la mission"
         pg.evaluate("location.hash = '#progres'"); pg.wait_for_timeout(600)
         prog = pg.locator("section[aria-labelledby=t-prog]").inner_text()
-        assert "Une mission passe en premier dans les sprints de sa matière, un sprint par jour" in prog and "En cours : " in prog and "de retard" not in prog, prog[:600]
+        assert "Une mission prend 3 sprints d’affilée dans la séance qui a sa matière, après 3 sprints d’échauffement" in prog and "En cours : " in prog and "de retard" not in prog, prog[:600]
         assert "Cette semaine" not in prog and "La semaine dernière" not in prog, prog[:600]
         pg.evaluate("location.hash = '#ce-soir'"); pg.wait_for_timeout(600)
 
         # ---------- B) Mission calculs : vérifiés tout de suite, l’erreur va au carnet, puis l’interprétation corrigée par Claude ----------
-        pg.get_by_role("button", name="Commencer la séance").click(); pg.wait_for_timeout(250)
-        V(pg).get_by_role("button", name="C’est parti").click(); pg.wait_for_timeout(500)
+        # la mission ouverte directement (dans la séance, elle vient après 3 sprints d'échauffement : test/une_seance_test.py)
+        pg.evaluate("window.__carnet.ouvrirActivite('mission', {})"); pg.wait_for_timeout(500)
         # la leçon du chapitre passe avant la première mission de calcul (src/lecons.js, détaillé dans test/lecons_test.py)
         v = V(pg)
         assert "Avant ta mission : la leçon" in v.inner_text(), v.inner_text()[:400]

@@ -12,7 +12,7 @@ H) Leçons de méthode (CEJM, anglais, CGE) avant leurs premières cartes : choi
 G) Raté deux fois : leçon « à revoir » (bilan à la fin, Réviser), pas reproposée le jour même, reproposée le
    lendemain avant le quiz ; revenir en arrière ne change pas la note ; réussie ensuite → « comprise ».
 Le carnet est reconstruit juste avant le test (test/construire.py)."""
-import json, pathlib, shutil, subprocess, sys, tempfile, time, uuid
+import json, pathlib, re, shutil, subprocess, sys, tempfile, time, uuid
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -22,6 +22,11 @@ PORT = 8787
 erreurs_js = []
 CLOCK = """window.__off=0;(()=>{const pn=performance.now.bind(performance);performance.now=()=>pn()+window.__off;const dn=Date.now.bind(Date);Date.now=()=>dn()+window.__off;})();"""
 AUJ = time.strftime("%Y-%m-%d")
+def horloge(iso):  # un jour fixé, et window.__off pour avancer le temps (fin des sprints)
+    return """(() => { const cible = new Date('%s').getTime(), off0 = cible - Date.now(), R = Date;
+      window.__off = 0; const pn = performance.now.bind(performance); performance.now = () => pn() + window.__off;
+      class F extends R { constructor(...a) { if (a.length === 0) super(R.now() + off0 + window.__off); else super(...a); } static now() { return R.now() + off0 + window.__off; } }
+      window.Date = F; })();""" % iso
 
 def config():
     return {"prenom": "Louise", "joursTravail": [1, 2, 3, 4, 5], "sprint": 8, "travail": 15, "cible": 10, "programme": {"debut": "2026-12-08"},
@@ -44,9 +49,9 @@ srv = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT), "--direc
 try:
     with sync_playwright() as p:
         nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
-        def ouvrir(docs, ancre="#reviser"):
+        def ouvrir(docs, ancre="#reviser", iso=None):
             c = nav.new_context(viewport={"width": 390, "height": 844}, locale="fr-FR", timezone_id="Europe/Paris", reduced_motion="reduce")
-            c.add_init_script(CLOCK); c.route("https://sgpfwpsuqgtbpauzadxl.supabase.co/**", faux(docs))
+            c.add_init_script(horloge(iso) if iso else CLOCK); c.route("https://sgpfwpsuqgtbpauzadxl.supabase.co/**", faux(docs))
             pg = c.new_page(); pg.on("pageerror", lambda e: erreurs_js.append(str(e)))
             pg.goto(f"http://localhost:{PORT}/?k={uuid.uuid4()}{ancre}"); pg.wait_for_timeout(1500)
             return c, pg
@@ -111,7 +116,7 @@ try:
         suivant(pg, 6)  # dont « Bon signe ou signal d’alerte ? » (23 déc. 2026)
         assert "Juste ! 58 000 €" in repondre(pg, "58 000")
         suivant(pg)
-        t = repondre(pg, "6000"); assert "Pas encore" in t and "−6 000 €" in t and "FRNG = 15 000 € ; BFR = 24 000 €" in t, t[-400:]
+        t = repondre(pg, "6000"); assert "Presque : le nombre est bon, mais il manque le signe moins. On enlève plus qu’on n’a : le résultat est négatif, −6 000 €." in t and "Pas encore" not in t and "FRNG = 15 000 € ; BFR = 24 000 €" in t, t[-400:]
         # le clavier numérique de l’iPhone n’a pas de « − » : le bouton +/− le met et l’enlève (ici, dans les autres chiffres)
         v = feuille(pg).locator(".lecon-variante"); champ = v.get_by_role("textbox", name="Ta réponse avec les autres chiffres"); signe = v.get_by_role("button", name="Mettre ou enlever le signe moins")
         champ.fill("9 000"); signe.click(); assert champ.input_value() == "−9 000", champ.input_value()
@@ -192,10 +197,19 @@ try:
         c.close()
 
         # ---------- F) séance : la leçon avant la mission de calcul ; +/− dans les cases de la mission ----------
+        # Depuis le 28 déc. 2026 (une séance par jour), la mission prend les sprints 4 à 6, après 3 sprints d'échauffement : un jour
+        # fixé, le mercredi 30 déc. (« SFD et anglais ») : l'anglais d'abord, puis la mission de SFD.
+        JOUR_F = "2026-12-30"
         docs3 = {("app", "config"): config()}
-        c, pg = ouvrir(docs3, "#ce-soir")
-        pg.get_by_role("button", name="Commencer la séance").click(); pg.wait_for_timeout(300)
+        c, pg = ouvrir(docs3, "#ce-soir", f"{JOUR_F}T09:00:00+01:00")
+        assert pg.evaluate("window.__carnet.planSeance().blocs.slice(0, 6).map((b) => b.role + ':' + b.mat).join(' ')") == \
+            "cartes:anglais quiz:anglais cartes:anglais mission:sfd mission:sfd mission:sfd"
+        pg.get_by_role("button", name="Commencer ma séance").click(); pg.wait_for_timeout(300)
         pg.locator(".voile").last.get_by_role("button", name="C’est parti").click(); pg.wait_for_timeout(500)
+        for k in range(3):  # l'échauffement : 3 sprints d'anglais, finis par le temps
+            pg.evaluate("window.__off += 8.2 * 60000"); pg.wait_for_timeout(1200)
+            pg.locator(".voile").last.get_by_role("button", name="Pause maintenant").first.click(); pg.wait_for_timeout(450)
+            pg.locator(".voile").last.get_by_role("button", name="Reprendre maintenant").click(); pg.wait_for_timeout(600)
         t = feuille(pg).inner_text()
         assert "Avant ta mission : la leçon, en 10 étapes" in t and "FRNG, BFR, trésorerie : l’argent de l’entreprise en 3 tiroirs · étape 1 sur 10" in t, t[:600]
         suivant(pg, 6); assert "Juste ! 58 000 €" in repondre(pg, "58 000"); suivant(pg)
@@ -212,10 +226,10 @@ try:
         assert cases.first.input_value() == "−40000"
         brouillon = [v for (k, d), v in docs3.items() if k == "progres" and d.startswith("mission.")]
         assert brouillon and "−40000" in brouillon[0]["reponses"].values(), brouillon
-        assert docs3[("app", "config")]["lecons"] == {"tresorerie": AUJ}
+        assert docs3[("app", "config")]["lecons"].get("tresorerie") == JOUR_F, docs3[("app", "config")]["lecons"]
         c.close()
-        c, pg = ouvrir(docs3, "#ce-soir")  # leçon vue : la séance reprend la mission directement
-        pg.get_by_role("button", name="Continuer ma séance").click() if pg.get_by_role("button", name="Continuer ma séance").count() else pg.get_by_role("button", name="Commencer la séance").click()
+        c, pg = ouvrir(docs3, "#ce-soir", f"{JOUR_F}T10:00:00+01:00")  # leçon vue : la séance reprend la mission directement
+        pg.get_by_role("button", name="Continuer ma séance").click()
         pg.wait_for_timeout(300)
         v = pg.locator(".voile").last
         for nom in ["C’est parti", "Reprendre"]:

@@ -1,4 +1,6 @@
-"""Carnet de BTS : la mission du soir et le plan suivent les notes et le prochain DS.
+"""Carnet de BTS : la mission du jour et le plan suivent les notes et le prochain DS.
+Le jour est fixé (mercredi 30 déc. 2026, un jour « SFD et anglais » du rythme d'une séance par jour, depuis le 28 déc.) :
+le plan dépend du jour (jour « SFD et anglais » ou « CEJM et culture générale », week-end), plus de la date du test.
 Le carnet est reconstruit juste avant le test (test/construire.py)."""
 import json, os, pathlib, subprocess, sys, time, uuid
 from datetime import date, timedelta
@@ -8,18 +10,26 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 from construire import construire
 SITE_BTS = construire("bts")  # toujours la version actuelle des sources
 PORT = 8784
-AUJ = date.today()
+AUJ = date(2026, 12, 30)
 J = lambda k: (AUJ + timedelta(days=k)).isoformat()
 SFD = "calcul redaction processus".split()
-# les matières de la journée (rythme réglé par Thomas) : en semaine SFD, anglais, CEJM, culture générale ; le week-end SFD, CEJM deux fois
-ATTENDU = [m for m in (["sfd", "cejm", "sfd", "cejm"] if AUJ.weekday() >= 5 else ["sfd", "anglais", "cejm", "cge"]) for _ in range(3)]
-def avec_ds(m):
-    """les matières du jour quand un DS de m tombe dans les 7 jours (choix de Will du 21 déc. 2026) : sa matière prend toute sa séance,
-    le week-end la séance 2"""
-    s = [["sfd", "cejm"], ["sfd", "cejm"]] if AUJ.weekday() >= 5 else [["sfd", "anglais"], ["cejm", "cge"]]
-    i = 1 if AUJ.weekday() >= 5 else next(k for k, x in enumerate(s) if m in x)
-    s[i] = [m, m]
+def horloge(iso):
+    return """(() => { const cible = new Date('%s').getTime(), off0 = cible - Date.now(), R = Date;
+      class F extends R { constructor(...a) { if (a.length === 0) super(R.now() + off0); else super(...a); } static now() { return R.now() + off0; } }
+      window.Date = F; })();""" % iso
+HORLOGE = horloge(f"{AUJ.isoformat()}T09:00:00+01:00")
+def jour(ds=None, mission="sfd"):
+    """les matières de la journée du 30 déc. (rythme réglé par Thomas) : sa séance « SFD puis anglais », la séance bonus « CEJM puis
+    culture générale ». Un DS dans les 7 jours : sa matière prend toute la séance du jour, l'autre paire passe en bonus (choix de Will
+    du 21 déc. 2026). La matière de la mission passe en second dans la première séance qui l'a : l'autre sert d'échauffement."""
+    s = [["sfd", "anglais"], ["cejm", "cge"]]
+    if ds:
+        i = next(k for k, x in enumerate(s) if ds in x)
+        s = [[ds, ds], s[1 - i]]
+    i = next((k for k, x in enumerate(s) if mission in x), -1)
+    if i >= 0 and s[i][0] == mission and s[i][1] != mission: s[i] = [s[i][1], s[i][0]]
     return [x for paire in s for x in paire for _ in range(3)]
+ATTENDU = jour()  # anglais ×3, puis la SFD (sa mission, 3 sprints d'affilée) ; en bonus, CEJM ×3 puis culture générale ×3
 
 def config(echeances=()):
     return {"prenom": "Louise", "joursTravail": [0, 1, 2, 3, 4, 5, 6], "sprint": 10, "travail": 45, "cible": 11, "programme": {"debut": J(0)},
@@ -46,7 +56,7 @@ try:
     with sync_playwright() as p:
         nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
         def etat(docs):
-            c = nav.new_context(); c.route("https://sgpfwpsuqgtbpauzadxl.supabase.co/**", faux(docs))
+            c = nav.new_context(timezone_id="Europe/Paris"); c.add_init_script(HORLOGE); c.route("https://sgpfwpsuqgtbpauzadxl.supabase.co/**", faux(docs))
             pg = c.new_page(); pg.on("pageerror", lambda e: erreurs_js.append(str(e)))
             pg.goto(f"http://localhost:{PORT}/?k={uuid.uuid4()}#ce-soir"); pg.wait_for_timeout(800)
             r = pg.evaluate("""() => { const b = window.__bts; const P = b.planSeance();
@@ -66,15 +76,16 @@ try:
         verifie(compte(A["suite"], "sfd") >= max(compte(A["suite"], "cejm"), compte(A["suite"], "anglais")), f"A : la SFD doit dominer ({A['suite']})")
         verifie(all(compte(A["suite"][:6], m) >= 1 for m in ["sfd", "cejm", "anglais"]), f"A : chaque matière dans les 6 premières ({A['suite']})")
         verifie(set(t for t in A["suite"] if t in SFD) == set(SFD), f"A : la SFD alterne calculs, rédaction et système d’information ({A['suite']})")
-        # la journée réglée par Thomas : deux séances aux matières fixées, 3 sprints chacune ; la mission (SFD) ouvre ses sprints de SFD, un seul sprint
-        verifie(A["plan"][0][0] == "mission" and sum(1 for r in A["plan"] if r[0] == "mission") == 1, f"A : la mission doit prendre un seul sprint ({A['plan']})")
+        # la journée réglée par Thomas : sa séance et la séance bonus, aux matières fixées, 3 sprints par matière ; la mission (SFD) prend
+        # ses 3 sprints de SFD, d'affilée, après 3 sprints d'échauffement
+        verifie(A["plan"][3:6] == [["mission", "sfd"]] * 3 and sum(1 for r in A["plan"] if r[0] == "mission") == 3, f"A : la mission doit prendre 3 sprints d’affilée, après l’échauffement ({A['plan']})")
         verifie([m for _, m in A["plan"]] == ATTENDU, f"A : matières du jour ({A['plan']}, attendu {ATTENDU})")
         verifie(A["fichiers"] and all(f == [["cartes", f[0][1]]] for f in A["fichiers"]), f"A : un sprint de cartes reste dans sa matière, sans l’échauffement de toutes les matières ({A['fichiers']})")
 
-        # B) Un DS de CEJM dans 3 jours : mission de CEJM, placée en tête de ses sprints de CEJM
+        # B) Un DS de CEJM dans 3 jours : mission de CEJM ; la CEJM prend la séance du jour, sa mission après 3 sprints de CEJM
         B = etat({("app", "config"): config([{"titre": "DS de CEJM", "date": J(3), "mat": "cejm"}]), **LOUISE})
         verifie(B["ds"] == "cejm" and B["suite"][0] == "cejm", f"B : DS de CEJM dans 3 jours ignoré par la mission ({B['ds']}, {B['suite'][:2]})")
-        verifie([m for _, m in B["plan"]] == avec_ds("cejm") and B["plan"][avec_ds("cejm").index("cejm")] == ["mission", "cejm"], f"B : la CEJM prend sa séance, la mission de CEJM en tête ({B['plan']})")
+        verifie([m for _, m in B["plan"]] == jour("cejm", "cejm") and B["plan"][3:6] == [["mission", "cejm"]] * 3, f"B : la CEJM prend la séance du jour, sa mission après l’échauffement ({B['plan']})")
 
         # C) Un DS d’anglais dans 6 jours (titre seul, sans matière) : mission d’anglais, compte rendu d’abord
         C = etat({("app", "config"): config([{"titre": "Contrôle d’anglais", "date": J(6)}]), **LOUISE})
@@ -88,7 +99,9 @@ try:
         # E) Un DS de culture générale dans 2 jours : la mission est le quiz (pas de mission rédigée de CGE)
         E = etat({("app", "config"): config([{"titre": "DS de CGE", "date": J(2), "mat": "cge"}]), **LOUISE})
         verifie(E["suite"][0] == "quiz", f"E : DS de CGE : la mission est le quiz ({E['suite'][0]})")
-        verifie([m for _, m in E["plan"]] == avec_ds("cge") and sum(1 for r in E["plan"] if r[0] == "mission") == 1, f"E : la culture générale prend sa séance, un seul sprint de mission ({E['plan']})")
+        mE = next((m for r, m in E["plan"] if r == "mission"), None)  # le quiz-mission a la matière de son chapitre
+        verifie(mE and [m for _, m in E["plan"]] == jour("cge", mE) and sum(1 for r in E["plan"] if r[0] == "mission") == 3,
+                f"E : la culture générale prend la séance du jour ; la mission, 3 sprints d’affilée ({E['plan']})")
 
         # F) La CEJM s’effondre (2/20), la SFD remonte (16/20) : plus de missions de CEJM que de SFD
         F = etat({("app", "config"): config(), ("notes", "a"): note("sfd", 16, 20, "2026-12-01"), ("notes", "b"): note("sfd", 15, 20, "2026-12-03"),
@@ -110,7 +123,7 @@ try:
         verifie(G["suite"][0] == "anglais" and G["suite"][1] in SFD, f"G : mission ouverte réorientée ({G['suite'][:2]})")
         # H) Premier lancement du vrai carnet de Louise : prénom déjà rempli, notes des copies pas redemandées
         docsH = {("app", "config"): {**config(), "accueil": None}, **LOUISE}
-        c = nav.new_context(); c.route("https://sgpfwpsuqgtbpauzadxl.supabase.co/**", faux(docsH))
+        c = nav.new_context(timezone_id="Europe/Paris"); c.add_init_script(HORLOGE); c.route("https://sgpfwpsuqgtbpauzadxl.supabase.co/**", faux(docsH))
         pg = c.new_page(); pg.on("pageerror", lambda e: erreurs_js.append(str(e)))
         pg.goto(f"http://localhost:{PORT}/?k={uuid.uuid4()}#ce-soir"); pg.wait_for_timeout(900)
         verifie(pg.locator("#acc-prenom").count() == 1 and pg.locator("#acc-prenom").input_value() == "Louise", "H : le prénom n’est pas prérempli au premier lancement")

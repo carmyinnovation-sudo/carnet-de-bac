@@ -1,8 +1,9 @@
-"""Carnet de BTS, rythme réglé par Thomas (20 déc. 2026) : tous les jours sont des jours de travail, week-ends compris,
-et un jour compte quand ses deux séances sont faites (12 sprints).
-Trois semaines où chaque jour a ses deux séances, puis le matin suivant : Coco pas triste, planning et série à 21, bilan
-« Sérieux » plein, aucun jour de repos. Puis un jour où elle n'a fait que la séance 1 : raté (Coco triste, série cassée),
-même si la mission n'est pas finie les autres jours (elle ne prend qu'un sprint par jour).
+"""Carnet de BTS, rythme réglé par Thomas (20 déc. 2026) : tous les jours sont des jours de travail, week-ends compris.
+Depuis le 28 déc. 2026 (ses données du 21 au 28 déc.), un jour compte quand sa séance du jour est faite (6 sprints) ; la
+séance 2 est un bonus. Trois semaines de janvier 2027 où chaque jour a sa séance (un jour sur deux, les deux séances), puis le
+matin suivant : Coco pas triste, planning et série à 21, bilan « Sérieux » plein, aucun jour de repos, l'anneau sur 6 sprints.
+Puis un dimanche avec 3 sprints seulement : raté (Coco triste, série cassée), même si la mission n'est pas finie les autres
+jours. Les jours du 21 au 27 déc. gardent leur règle (12 sprints : test/deux_seances_test.py).
 Le carnet est reconstruit juste avant le test (test/construire.py)."""
 import json, pathlib, re, subprocess, sys, time, uuid
 from datetime import date, timedelta
@@ -19,15 +20,17 @@ HORLOGE = """(() => { const off = %d * 86400000; const R = Date;
   window.Date = F; })();"""
 
 def carnet(jours, moities=()):
-    """jours : ses deux séances (2 × 6 sprints) ; moities : seulement la séance 1 (6 sprints sur 12)"""
+    """jours : sa séance du jour (6 sprints), et un jour sur deux la séance bonus aussi ; moities : 3 sprints seulement"""
     docs = {("app", "config"): {"prenom": "Louise", "joursTravail": [1, 2, 3, 4, 5], "sprint": 8, "travail": 30, "cible": 11, "programme": {"debut": JOURS[0].isoformat()},
                                 "epreuves": {"sfd": True, "cejm": True, "cge": True, "anglais": True}, "echeances": [], "adaptation": {"date": "2026-12-20", "minutes": 30}, "accueil": {"date": JOURS[0].isoformat()}}}
-    def seance(cle, d, n):
-        docs[("sessions", cle)] = {"date": d.isoformat(), "debut": n, "fin": n + 1, "minutes": 48, "objectif": 96, "format": "blocs", "origine": "soiree",
-                                   "blocs": {"prevus": 6, "faits": 6, "bonus": False}, "sorties": 0, "decroches": 0, "pauses": [],
+    def seance(cle, d, n, faits=6):
+        docs[("sessions", cle)] = {"date": d.isoformat(), "debut": n, "fin": n + 1, "minutes": 8 * faits, "objectif": 48, "format": "blocs", "origine": "soiree",
+                                   "blocs": {"prevus": 6, "faits": faits, "bonus": False}, "sorties": 0, "decroches": 0, "pauses": [],
                                    "etapes": [{"type": "quiz", "chap": "sfd-bilan", "resume": "Quiz 8/10", "n": 10, "ok": 8}]}
-    for k, d in enumerate(jours): seance(f"s{k}a", d, 1); seance(f"s{k}b", d, 3)
-    for k, d in enumerate(moities): seance(f"m{k}a", d, 1)
+    for k, d in enumerate(jours):
+        seance(f"s{k}a", d, 1)
+        if k % 2: seance(f"s{k}b", d, 3)
+    for k, d in enumerate(moities): seance(f"m{k}a", d, 1, faits=3)
     return docs
 
 def faux(docs):
@@ -69,7 +72,7 @@ try:
             pg.wait_for_timeout(150); r["bulle"] = pg.locator("#g-minutes .bulle").inner_text().replace("\n", " ")
             c.close(); return r
 
-        # Le lundi 25 au matin, après trois semaines où chaque jour (week-ends compris) a ses deux séances
+        # Le lundi 25 au matin, après trois semaines où chaque jour (week-ends compris) a sa séance (un jour sur deux, les deux)
         L = etat(carnet(JOURS), LUNDI)
         print("lundi :", L)
         verifie(not L["coco"], f"lundi : Coco triste alors que dimanche est validé ({L['coco']})")
@@ -77,11 +80,11 @@ try:
         verifie(L["rates"] == 0 and L["repos"] == 0, f"lundi : {L['rates']} jours ratés, {L['repos']} jours de repos (aucun attendu)")
         verifie(L["serie"]["actuelle"] == 21 and L["serie"]["record"] == 21, f"lundi : série = {L['serie']}")
         verifie(L["serieux"] == "6/6 jours", f"lundi : bilan sérieux = {L['serieux']}")
-        verifie("sur 12" in L["anneau"], f"lundi : l’anneau doit compter les 12 sprints du jour ({L['anneau']!r})")
+        verifie("sur 6" in L["anneau"], f"lundi : l’anneau doit compter les 6 sprints de la séance du jour ({L['anneau']!r})")
         verifie(L["ronds"] and all(r == "travail" for r in L["ronds"]), f"lundi : ronds de la semaine = {L['ronds']}")
         verifie(L["semaine"] == [], f"lundi : la bande des missions ne doit pas s’afficher ({L['semaine']})")
 
-        # Le dimanche 24, seulement la séance 1 : le lundi, ce jour est raté
+        # Le dimanche 24, seulement 3 sprints : le lundi, ce jour est raté
         R = etat(carnet(JOURS[:-1], moities=[JOURS[-1]]), LUNDI)
         print("dimanche à moitié, lundi :", R)
         verifie(R["coco"], f"dimanche à moitié : Coco devrait être triste ({R['coco']!r})")
@@ -96,6 +99,6 @@ try:
         nav.close()
 finally:
     srv.terminate()
-print("\n".join(echecs) if echecs else "OK : tous les jours prévus, un jour compte avec ses deux séances (Coco, planning, série, bilan).")
+print("\n".join(echecs) if echecs else "OK : tous les jours prévus, un jour compte avec sa séance du jour, la séance bonus en plus (Coco, planning, série, bilan).")
 print("\n".join(erreurs_js) if erreurs_js else "Aucune erreur JavaScript.")
 sys.exit(1 if echecs or erreurs_js else 0)

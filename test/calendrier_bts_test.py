@@ -1,6 +1,7 @@
 """Le calendrier du carnet de BTS (choix de Will du 21 déc. 2026) et le passé gardé tel qu'il était.
-A) Les 7 jours avant un DS (et son jour) : sa matière prend toute sa séance (« CEJM puis CEJM »), la mission y passe en premier ;
-   le week-end, c'est la séance 2 ; le lendemain du DS, tout redevient normal ; un DS sans matière reconnue ne change rien.
+A) Les 7 jours avant un DS (et son jour) : sa matière prend toute la séance du jour (depuis le 28 déc. 2026, la 1re, la seule
+   demandée), et la mission de sa matière y prend les 3 derniers sprints ; le week-end aussi ; le lendemain du DS, tout redevient
+   normal ; un DS sans matière reconnue ne change rien. (En semaine, la séance du jour alterne : test/une_seance_test.py.)
 B) Les épreuves de mai : pas de séance les jours d'épreuve (11, 12, 13, 20 et 21 mai), ni Coco triste, ni série cassée ;
    une matière passée laisse sa place à la SFD (du 14 au 19 mai, il ne reste qu'elle) ; plus rien d'obligatoire après le BTS.
 C) Avant le 21 déc. 2026, l'ancien rythme : ses soirs de travail (lundi → vendredi), la durée de l'époque (4 sprints pour 30 min),
@@ -8,7 +9,8 @@ C) Avant le 21 déc. 2026, l'ancien rythme : ses soirs de travail (lundi → ven
 D) « Mieux qu'hier » dit juste le jour d'avant : « rien » seulement s'il n'y a rien eu ; des révisions hors séance sont comptées.
    Les jours d'épreuve, Coco annonce la prochaine séance (vendredi 14 mai) ; les 20 et 21 mai, il n'y en a plus : il le dit.
 E) Le 10 mai, dernier jour de mission (le programme s'arrête à la première épreuve) : ni la carte, ni la fin du sprint, ni la fin
-   de la journée ne promettent que la mission reprend demain ; le 9 mai, si (relecture du 22 déc. 2026).
+   de la journée ne promettent que la mission reprend ; le 9 mai, si, à sa prochaine séance de CEJM (relecture du 22 déc. 2026 ;
+   depuis le 28 déc., la mission prend 3 sprints d'affilée, après l'échauffement).
 Le carnet est reconstruit juste avant le test (test/construire.py)."""
 import json, subprocess, sys, time, uuid
 from playwright.sync_api import sync_playwright
@@ -53,26 +55,28 @@ try:
         def plan(docs, iso):
             c, pg = ouvrir(docs, iso); r = pg.evaluate(PLAN); t = carte(pg); c.close(); return r, t
         S3, A3, C3, G3 = "sfd sfd sfd", "anglais anglais anglais", "cejm cejm cejm", "cge cge cge"
+        # les matières des deux séances, sans leur ordre (en semaine, la séance du jour alterne : test/une_seance_test.py)
+        paires = lambda r: sorted(" ".join(sorted(x.replace("*", "").split())) for x in r)
+        PAIRES_SEMAINE = sorted([" ".join(sorted(f"{S3} {A3}".split())), " ".join(sorted(f"{C3} {G3}".split()))])
         # A) les semaines de DS
         ds = conf(echeances=[{"date": "2027-03-11", "titre": "DS de CEJM"}, {"date": "2027-03-23", "mat": "anglais", "titre": "DS"}, {"date": "2027-03-30", "titre": "BTS blanc"}])
         r, t = plan({("app", "config"): ds}, "2027-03-03T09:00:00+01:00")
-        assert r[1] == f"{C3} {G3}" or r[1].startswith("cejm"), r  # 8 jours avant : rien ne change
-        assert r[1].split().count("cge") == 3, ("le 3 mars, le DS du 11 est à 8 jours : séance 2 normale", r)
+        assert paires(r) == PAIRES_SEMAINE, ("le 3 mars, le DS du 11 est à 8 jours : rien ne change", r)
         r, t = plan({("app", "config"): ds}, "2027-03-08T09:00:00+01:00")
-        assert r[0].replace("*", "").split() == ["sfd"] * 3 + ["anglais"] * 3 and r[1].replace("*", "").split() == ["cejm"] * 6, ("lundi 8 mars, DS de CEJM jeudi", r)
-        assert r[1].startswith("cejm*"), ("la mission (sa matière : celle du DS) ouvre la séance de CEJM", r)
+        assert r[0] == f"{C3} cejm* cejm* cejm*" and r[1].replace("*", "").split() == ["sfd"] * 3 + ["anglais"] * 3, ("lundi 8 mars, DS de CEJM jeudi : la séance du jour à la CEJM, la mission (CEJM) en second", r)
+        assert t.startswith("Ta séance du jour") and "CEJM · 48 min de travail" in t and "puis" not in t.split("·")[0], t
         c, pg = ouvrir({("app", "config"): ds, **seance("2027-03-08", 1, 6)}, "2027-03-08T15:00:00+01:00")
         t = carte(pg)
-        assert "Séance 2 sur 2" in t and "CEJM · 48 min de travail" in t and "puis" not in t.split("·")[0], t
+        assert t.startswith("Journée réussie") and "En bonus, si tu veux : SFD puis anglais" in t, t
         c.close()
         r, _ = plan({("app", "config"): ds}, "2027-03-11T07:00:00+01:00")
-        assert r[1].replace("*", "").split() == ["cejm"] * 6, ("le jour du DS compte encore", r)
+        assert r[0].replace("*", "").split() == ["cejm"] * 6, ("le jour du DS compte encore", r)
         r, _ = plan({("app", "config"): ds}, "2027-03-12T09:00:00+01:00")
-        assert r[1].replace("*", "").split() == ["cejm"] * 3 + ["cge"] * 3, ("le lendemain du DS : retour à la normale", r)
+        assert paires(r) == PAIRES_SEMAINE, ("le lendemain du DS : retour à la normale", r)
         r, _ = plan({("app", "config"): ds}, "2027-03-20T10:00:00+01:00")  # samedi, DS d'anglais mardi 23
-        assert r[0].replace("*", "").split() == ["sfd"] * 3 + ["cejm"] * 3 and r[1].replace("*", "").split() == ["anglais"] * 6, ("le week-end : la séance 2", r)
+        assert r[0].replace("*", "").split() == ["anglais"] * 6 and r[1].replace("*", "").split() == ["sfd"] * 3 + ["cejm"] * 3, ("le week-end aussi : la séance du jour", r)
         r, _ = plan({("app", "config"): conf(echeances=[{"date": "2027-03-11", "mat": None, "titre": "DS de …"}])}, "2027-03-08T09:00:00+01:00")
-        assert r[1].replace("*", "").split() == ["cejm"] * 3 + ["cge"] * 3, ("un DS sans matière ne change rien", r)
+        assert paires(r) == PAIRES_SEMAINE, ("un DS sans matière ne change rien", r)
         # B) les épreuves de mai
         base = {("app", "config"): conf()}
         attendu = {"2027-05-10": (f"{S3} {A3}", f"{C3} {G3}", True), "2027-05-11": (None, None, False), "2027-05-12": (None, None, False), "2027-05-13": (None, None, False),
@@ -84,8 +88,8 @@ try:
             vraiment = pg.evaluate(f"() => window.__bts.soirPrevu('{jour}')")
             assert vraiment is prevu, (jour, "jour prévu ?", vraiment)
             if prevu:
-                assert r[0].replace("*", "") == s1 and r[1].replace("*", "") == s2, (jour, r)
-                assert "Séance 1 sur 2" in t, (jour, t)
+                assert paires(r) == sorted(" ".join(sorted(x.split())) for x in (s1, s2)), (jour, r)
+                assert t.startswith("Ta séance du jour"), (jour, t)
             else:
                 assert ("Jour d’épreuve : pas de séance aujourd’hui" if jour <= "2027-05-21" else "BTS passé : plus de séance à faire") in t, (jour, t)
                 assert "Commencer" not in t, (jour, "pas de bouton de séance", t)
@@ -136,50 +140,53 @@ try:
         c.close()
         # E) la mission la veille du BTS : le programme de missions s'arrête à la première épreuve (11 mai). Le dimanche 9,
         # une mission pas finie reprend le lendemain ; le lundi 10, c'est la dernière : aucun texte ne promet « demain ».
-        mis = {("app", "config"): conf(), ("progres", "mission.0"): {"mission": True, "n": 0, "type": "calcul", "contenu": {"doc": "cas-lemaire-bilan"}}}
+        # une mission de CEJM : le 9 (dimanche, SFD puis CEJM) comme le 10 (la séance du jour : culture générale puis CEJM), elle est
+        # dans la séance du jour, ses 3 derniers sprints
+        mis = {("app", "config"): conf(), ("progres", "mission.0"): {"mission": True, "n": 0, "type": "cejm", "contenu": {"doc": "cas-vitalys-livraison"}}}
         V = lambda pg: pg.locator(".voile").last
         lit = lambda loc: loc.inner_text().replace("\u00a0", " ").replace("\u202f", " ")
-        def fin_premier_sprint(iso):
+        def sprints(pg, n, derniere=False):
+            """n sprints (le dernier : « Bilan maintenant » si derniere) ; rend le texte de fin de chaque sprint"""
+            fins = []
+            for k in range(n):
+                pg.evaluate("window.__off += 8.2 * 60000"); pg.wait_for_timeout(1200)
+                a = V(pg).locator(".fin-bloc").first; fins.append(lit(a) if a.count() else "")  # l'alerte de fin du sprint
+                fin = derniere and k == n - 1
+                V(pg).get_by_role("button", name="Bilan maintenant" if fin else "Pause maintenant").first.click(); pg.wait_for_timeout(450)
+                if not fin:
+                    V(pg).get_by_role("button", name="Reprendre maintenant").click(); pg.wait_for_timeout(450)
+            return fins
+        def journee(jour, iso):
+            """la séance du jour : 3 sprints d'échauffement, les 3 de la mission (pas finie), le bilan ; puis l'accueil"""
             c, pg = ouvrir(dict(mis), iso)
             carte_m = lit(pg.locator("section[aria-labelledby=titre-mission] p.sous").first)
-            assert pg.evaluate(PLAN)[0].startswith("sfd*"), ("la mission ouvre la séance 1", pg.evaluate(PLAN))
-            pg.get_by_role("button", name="Commencer la séance 1").click(); pg.wait_for_timeout(300)
+            r = pg.evaluate(PLAN)
+            assert r[0].endswith("cejm* cejm* cejm*") and r[0].count("*") == 3, ("la mission : les 3 derniers sprints de la séance", r)
+            pg.get_by_role("button", name="Commencer ma séance").click(); pg.wait_for_timeout(300)
             V(pg).get_by_role("button", name="C’est parti").click(); pg.wait_for_timeout(600)
-            pg.evaluate("window.__off += 8.2 * 60000"); pg.wait_for_timeout(1200)
-            t = lit(V(pg)); c.close()
-            return carte_m, t
-        def fin_de_journee(jour, iso):
-            c, pg = ouvrir({**mis, **seance(jour, 1, 6)}, iso)
-            pg.get_by_role("button", name="Commencer la séance 2").click(); pg.wait_for_timeout(300)
-            V(pg).get_by_role("button", name="C’est parti").click(); pg.wait_for_timeout(600)
-            for k in range(6):
-                pg.evaluate("window.__off += 8.2 * 60000"); pg.wait_for_timeout(1200)
-                V(pg).get_by_role("button", name="Bilan maintenant" if k == 5 else "Pause maintenant").first.click(); pg.wait_for_timeout(450)
-                if k < 5:
-                    V(pg).get_by_role("button", name="Reprendre maintenant").click(); pg.wait_for_timeout(450)
+            fins = sprints(pg, 6, derniere=True)
             V(pg).get_by_role("button", name="Enregistrer ma journée").click(); pg.wait_for_timeout(600)
             fin = [l for l in lit(V(pg)).split("\n") if l.startswith("Mission pas finie")]
             V(pg).locator(".btn.grand", has_text="Fermer").click(); pg.wait_for_timeout(500)
             faite = lit(pg.locator("section[aria-labelledby=titre-plan]")); c.close()
-            return fin, faite
-        carte9, sprint9 = fin_premier_sprint("2027-05-09T10:00:00+02:00")
-        carte10, sprint10 = fin_premier_sprint("2027-05-10T10:00:00+02:00")
-        fin9, faite9 = fin_de_journee("2027-05-09", "2027-05-09T16:00:00+02:00")
-        fin10, faite10 = fin_de_journee("2027-05-10", "2027-05-10T16:00:00+02:00")
-        assert carte9.startswith("Des calculs vérifiés") and "si elle n’est pas finie, tu la reprends le lendemain, là où tu t’es arrêtée." in carte9, carte9
-        assert carte10.startswith("Des calculs vérifiés") and "un sprint par jour : c’est la dernière avant le BTS, elle s’arrête après aujourd’hui." in carte10 \
-            and "lendemain" not in carte10, carte10
-        assert "Ta mission est gardée telle quelle : tu la reprendras demain. Pause, puis la suite." in sprint9, sprint9
-        assert "Ta mission est gardée telle quelle, mais seulement aujourd’hui : c’est la dernière avant le BTS. Pause, puis la suite." in sprint10 \
-            and "demain" not in sprint10, sprint10
-        assert fin9 == ["Mission pas finie : Calculs · Boulangerie Lemaire : un FRNG négatif. Ton brouillon est gardé ; elle passe en premier dans un sprint bonus ou demain."], fin9
-        assert fin10 == ["Mission pas finie : Calculs · Boulangerie Lemaire : un FRNG négatif. C’est la dernière avant le BTS : un sprint bonus peut encore la finir aujourd’hui, sinon elle s’arrête là."], fin10
-        assert "Ta mission continue demain, sur ton brouillon." in faite9, faite9
-        assert "Ta mission, la dernière avant le BTS, s’arrête aujourd’hui : un sprint bonus peut encore la finir." in faite10 and "demain" not in faite10, faite10
+            return carte_m, fins[3], fins[5], fin, faite
+        carte9, sprint9, dernier9, fin9, faite9 = journee("2027-05-09", "2027-05-09T10:00:00+02:00")
+        carte10, sprint10, dernier10, fin10, faite10 = journee("2027-05-10", "2027-05-10T10:00:00+02:00")
+        assert carte9.startswith("Les 5 temps du raisonnement") and "Si elle n’est pas finie, tu la reprends à ta prochaine séance de CEJM, là où tu t’es arrêtée." in carte9, carte9
+        assert carte10.startswith("Les 5 temps du raisonnement") and "C’est la dernière avant le BTS : elle s’arrête après aujourd’hui." in carte10 \
+            and "reprends" not in carte10 and "lendemain" not in carte10, carte10
+        for t in (sprint9, sprint10):  # la fin du 1er sprint de mission : elle continue après la pause
+            assert "Ta mission est gardée telle quelle : pause, puis tu la reprends là où tu en es." in t, t
+        assert "Ta mission est gardée telle quelle : tu la reprendras à ta prochaine séance de CEJM." in dernier9, dernier9
+        assert "Ta mission est gardée telle quelle, mais seulement aujourd’hui : c’est la dernière avant le BTS." in dernier10 and "reprendras" not in dernier10, dernier10
+        assert fin9 == ["Mission pas finie : CEJM · SARL Vitalys : les chaises jamais livrées. Ton brouillon est gardé : tu la reprends à ta prochaine séance de CEJM."], fin9
+        assert fin10 == ["Mission pas finie : CEJM · SARL Vitalys : les chaises jamais livrées. C’est la dernière avant le BTS : elle s’arrête après aujourd’hui."], fin10
+        assert "Ta mission reprend à ta prochaine séance de CEJM, sur ton brouillon." in faite9, faite9
+        assert "Ta mission, la dernière avant le BTS, s’arrête aujourd’hui." in faite10 and "reprend" not in faite10, faite10
         nav.close()
 finally:
     srv.terminate()
 assert not erreurs_js, erreurs_js
-print("Calendrier du carnet de BTS : semaine de DS (sa matière prend sa séance, la séance 2 le week-end, retour à la normale le lendemain, "
+print("Calendrier du carnet de BTS : semaine de DS (sa matière prend la séance du jour, le week-end aussi, retour à la normale le lendemain, "
       "DS sans matière sans effet) ; épreuves de mai (pas de séance les jours d’épreuve, SFD à la place des matières passées, rien après le BTS, "
       "série et Coco intacts) ; passé à l’ancien rythme (planning, Coco, « mieux qu’hier ») ; veille dite juste.")

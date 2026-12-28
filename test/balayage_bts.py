@@ -4,14 +4,21 @@ et qu'il ne reste aucun mot du carnet de terminale (bac, philo, HGGSP, TikTok…
 Vérifie aussi les formulaires (matière par défaut enregistrée) et le minuteur.
 Le carnet est reconstruit juste avant le test (test/construire.py)."""
 import json, os, pathlib, re, subprocess, sys, time, uuid
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 from construire import construire
 SITE_BTS = construire("bts")  # toujours la version actuelle des sources
 PORT = 8783
-AUJ = date.today()
+# Depuis le 28 déc. 2026, une séance par jour (test/une_seance_test.py), « SFD et anglais » un jour, « CEJM et culture générale »
+# le lendemain : le test vit un jour et une heure fixés, le mardi 29 déc. 2026 à 10 h (heure de Paris), plus la date ni l'heure
+# où on le lance (les sprints avancent l'heure : lancé vers minuit, la journée aurait changé en route).
+AUJ = date(2026, 12, 29)
+DECALAGE = int((datetime(2026, 12, 29, 10, 0, tzinfo=timezone(timedelta(hours=1))) - datetime.now(timezone.utc)).total_seconds() * 1000)
+HORLOGE = """(() => { const off = %d; const R = Date;
+  class F extends R { constructor(...a) { if (a.length === 0) super(R.now() + off); else super(...a); } static now() { return R.now() + off; } }
+  window.Date = F; })();""" % DECALAGE
 J = lambda k: (AUJ + timedelta(days=k)).isoformat()
 TOUS = [0, 1, 2, 3, 4, 5, 6]
 INTERDITS = re.compile(r"\b(bac|terminale|hggsp|philo|philosophie|tiktok|parcoursup|spécialité|grand oral|juin|frère|dissertation|étude critique|patrimoine|undefined|NaN)\b", re.I)
@@ -74,6 +81,7 @@ try:
         nav = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
         def ouvrir(docs, vp, hash="#ce-soir"):
             c = nav.new_context(viewport=vp); c.route("https://sgpfwpsuqgtbpauzadxl.supabase.co/**", faux(docs))
+            c.add_init_script(HORLOGE)
             pg = c.new_page(); pg.on("pageerror", lambda e: erreurs_js.append(str(e)))
             pg.goto(f"http://localhost:{PORT}/?k={uuid.uuid4()}{hash}"); pg.wait_for_timeout(900)
             return c, pg
@@ -84,8 +92,8 @@ try:
             for o in ["ce-soir", "reviser", "progres", "plus"]:
                 pg.evaluate(f"location.hash = '#{o}'"); pg.wait_for_timeout(450); controle(pg, f"onglet {o}")
             pg.evaluate("location.hash = '#ce-soir'"); pg.wait_for_timeout(400)
-            pg.get_by_role("button", name="Commencer la séance").click(); pg.wait_for_timeout(250); controle(pg, "séance : avant de commencer")
-            pg.get_by_role("button", name="C’est parti").click(); pg.wait_for_timeout(400); controle(pg, "séance : la mission (ou sa leçon, si elle n’est pas encore vue)"); fermer(pg)
+            pg.get_by_role("button", name=re.compile("Commencer (la|ma) séance")).click(); pg.wait_for_timeout(250); controle(pg, "séance : avant de commencer")
+            pg.get_by_role("button", name="C’est parti").click(); pg.wait_for_timeout(400); controle(pg, "séance : le premier sprint (ou sa leçon, si elle n’est pas encore vue)"); fermer(pg)
 
             # Formulaires : la matière affichée par défaut est bien celle qui est enregistrée
             pg.get_by_role("button", name="Ajouter une note").first.click(); pg.wait_for_timeout(200); controle(pg, "ajouter une note")
@@ -187,7 +195,22 @@ try:
             if M["type"] != type_m or (d["id"] and M["contenu"].get("doc") != d["id"]): problemes.append(f"mission {d['id']} : ouverte en {M['type']} / {M['contenu']}")
             pg.evaluate("() => window.__carnet.ouvrirActivite('mission', {})"); pg.wait_for_timeout(450)
             controle(pg, f"mission {d['id'] or 'quiz'}")
-            if d["id"] and d["type"] != "calcul":  # jusqu’au corrigé : lecture de la consigne, chaque étape, l’auto-correction
+            if d["type"] == "cejm":  # la mission CEJM pas à pas (28 déc. 2026) : chaque temps, son choix expliqué, sa phrase, puis le corrigé
+                W = pg.locator(".voile").last
+                G = pg.evaluate(f"() => window.__bts.DOCS['{d['id']}'].guide")
+                for k, g in enumerate(G):
+                    controle(pg, f"mission {d['id']} : {g['id']}")
+                    W.locator(".lire-choix").get_by_role("button", name=g["choix"][0], exact=True).click(); pg.wait_for_timeout(120)
+                    if g["pourquoi"][:40] not in W.inner_text().replace("\u00a0", " ").replace("\u202f", " ")[:20000] and g["pourquoi"][:20] not in W.inner_text():
+                        problemes.append(f"mission {d['id']} : {g['id']} sans explication après le choix")
+                    controle(pg, f"mission {d['id']} : {g['id']}, expliqué")
+                    W.locator(f"#m-{g['id']}").fill(g["debut"] + TEXTE_LONG + (" ?" if g.get("questionFinale") else ""))
+                    pg.wait_for_timeout(300)
+                    W.get_by_role("button", name="Voir le corrigé" if k == len(G) - 1 else re.compile("^Suivant")).click(); pg.wait_for_timeout(400)
+                t = W.inner_text()
+                if "Un corrigé possible" not in t: problemes.append(f"mission {d['id']} : pas de corrigé après le pas à pas ({t[:200]!r})")
+                controle(pg, f"mission {d['id']} : corrigé")
+            elif d["id"] and d["type"] != "calcul":  # jusqu’au corrigé : lecture de la consigne, chaque étape, l’auto-correction
                 W = pg.locator(".voile").last
                 for q in pg.evaluate(f"() => window.__bts.DOCS['{d['id']}'].verifs || []"):
                     W.get_by_role("button", name=q["r"], exact=True).click(); pg.wait_for_timeout(60)

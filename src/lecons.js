@@ -65,6 +65,13 @@ const lireNombreLecon = (s) => {
   return t === "" || isNaN(Number(t)) ? null : Number(t);
 };
 const fmtNombreLecon = (n) => n.toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ").replace(/^-/, "−");
+// Le nombre est bon, mais pas le signe (28 déc. 2026 : son exercice « FRNG 20 000, BFR 26 000 » raté aux trois passages de la
+// leçon, le seul des trois) : on le lui dit tel quel, au lieu d'un « Pas encore » qui ne dit pas ce qui cloche.
+const signeSeulFaux = (n, X) => n != null && typeof X.reponse === "number" && X.reponse !== 0 && n !== 0
+  && Math.abs(Math.abs(n) - Math.abs(X.reponse)) < 0.005 && Math.sign(n) !== Math.sign(X.reponse);
+const phraseSigne = (X) => X.reponse < 0
+  ? `Presque : le nombre est bon, mais il manque le signe moins. On enlève plus qu’on n’a : le résultat est négatif, ${fmtNombreLecon(X.reponse)}${X.unite ? " " + X.unite : ""}.`
+  : `Presque : le nombre est bon, mais pas le signe. Ici, le résultat est positif : ${fmtNombreLecon(X.reponse)}${X.unite ? " " + X.unite : ""}.`;
 
 // styles du module, ajoutés une fois (rien à changer dans les feuilles de style des carnets)
 (() => {
@@ -94,7 +101,7 @@ function exerciceLecon(E, suivant, noter) {
   // un essai, une seule réponse : repond(juste, valeur affichée)
   const essai = (X, etiquette, repond) => {
     let fait = false;
-    const fin = (juste, valeur, bloquer) => { if (fait) return; fait = true; bloquer(); repond(juste, valeur); };
+    const fin = (juste, valeur, bloquer, n) => { if (fait) return; fait = true; bloquer(); repond(juste, valeur, n); };
     if (X.choix) {
       const boutons = X.choix.map((c, i) => h("button", { class: "btn", type: "button", onclick: () => fin(i === X.bonne, `« ${c} »`, () =>
         boutons.forEach((b, j) => { b.disabled = true; if (j === X.bonne) b.classList.add("bon"); else if (j === i) b.classList.add("mauvais"); })) }, c));
@@ -107,23 +114,23 @@ function exerciceLecon(E, suivant, noter) {
       const n = lireNombreLecon(champ.value);
       if (n == null) { msg.textContent = "Écris un nombre, par exemple 12 000 ou −3 500."; return; }
       msg.textContent = "";
-      fin(Math.abs(n - X.reponse) < 0.005, champ.value.trim(), () => { champ.disabled = true; bouton.disabled = true; saisie.querySelectorAll("button").forEach((b) => { b.disabled = true; }); });
+      fin(Math.abs(n - X.reponse) < 0.005, champ.value.trim(), () => { champ.disabled = true; bouton.disabled = true; saisie.querySelectorAll("button").forEach((b) => { b.disabled = true; }); }, n);
     };
     bouton.addEventListener("click", verifier);
     champ.addEventListener("keydown", (e) => { if (e.key === "Enter") verifier(); });
     return h("div", null, h("label", null, h("b", null, X.question), saisie), bouton, msg);
   };
   const V = E.variante;
-  const premier = essai(E, "Ta réponse", (juste, valeur) => {
+  const premier = essai(E, "Ta réponse", (juste, valeur, n) => {
     if (juste) { fb.append(h("p", { class: "ok" }, h("b", null, "Juste !"), " ", bonne(E))); noter("1"); fb.append(suivant); return; }
-    fb.append(h("p", null, `Pas encore : tu as répondu ${valeur}.`), ...etapes("Voici comment faire, pas à pas :", E.etapes));
+    fb.append(h("p", null, signeSeulFaux(n, E) ? phraseSigne(E) : `Pas encore : tu as répondu ${valeur}.`), ...etapes("Voici comment faire, pas à pas :", E.etapes));
     if (!V) { noter("0"); fb.append(h("p", { class: "petit" }, "Relis le pas à pas, puis passe à la suite."), suivant); return; }
     const fb2 = h("div", { "aria-live": "polite" });
     fb.append(h("div", { class: "lecon-variante" }, h("p", null, h("b", null, V.choix ? "À toi, avec un autre exemple" : "À toi, avec d’autres chiffres")),
-      essai(V, "Ta réponse avec les autres chiffres", (juste2, valeur2) => {
+      essai(V, "Ta réponse avec les autres chiffres", (juste2, valeur2, n2) => {
         if (juste2) { fb2.append(h("p", { class: "ok" }, h("b", null, "Juste !"), ` ${bonne(V)}. Tu as compris la méthode.`)); noter("2"); }
         else {
-          fb2.append(h("p", null, `Pas encore : tu as répondu ${valeur2}.`), ...etapes("Le pas à pas :", V.etapes),
+          fb2.append(h("p", null, signeSeulFaux(n2, V) ? phraseSigne(V) : `Pas encore : tu as répondu ${valeur2}.`), ...etapes("Le pas à pas :", V.etapes),
             h("p", { class: "petit" }, "Ce n’est pas grave : cette leçon reviendra à ta prochaine séance, pour la refaire tranquillement."));
           noter("0");
         }

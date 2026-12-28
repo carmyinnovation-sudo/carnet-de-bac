@@ -172,11 +172,19 @@ function carteReglagesBTS() {
   const info = (lab, val) => h("div", { style: "border-top:1px solid var(--ligne);padding-top:10px" }, h("span", { class: "petit", style: "display:block" }, lab), h("b", null, val));
   return h("section", { class: "carte", "aria-labelledby": "t-bts" }, h("h2", { id: "t-bts", class: "h2" }, "Mon BTS et mon rythme"),
     h("p", { class: "sous" }, "Réglé par Thomas pour toi. Pour changer quelque chose, demande-lui."),
-    info("Tous les jours, week-end et fêtes compris", `2 séances de ${SPRINTS_PAR_SEANCE} sprints de ${RYTHME_COURT.bloc} min (${fmtMin(SPRINTS_PAR_SEANCE * RYTHME_COURT.bloc)} de travail chacune), ${RYTHME_COURT.pause} min de pause entre chaque sprint`),
-    info("Du lundi au vendredi", `Séance 1 : ${libelleSeance(SEANCES_BASE("2026-12-21")[0])} · Séance 2 : ${libelleSeance(SEANCES_BASE("2026-12-21")[1])}`),
-    info("Le week-end", `${majuscule(libelleSeance(SEANCES_BASE("2026-12-26")[0]))}, aux deux séances`),
-    info("Pour que la journée compte", "Les deux séances. La séance 2 se lance quand tu veux."),
-    info("Les 7 jours avant un DS", "Sa matière prend toute sa séance (le week-end, la séance 2) ; tout redevient normal après le DS."),
+    ...(uneSeanceLe(todayKey()) ? [
+      // depuis le 28 déc. 2026 : une séance demandée par jour, la seconde en bonus (région « rythme » de regions.js)
+      info("Tous les jours, week-end et fêtes compris", `1 séance de ${SPRINTS_PAR_SEANCE} sprints de ${RYTHME_COURT.bloc} min (${fmtMin(SPRINTS_PAR_SEANCE * RYTHME_COURT.bloc)} de travail), ${RYTHME_COURT.pause} min de pause entre chaque sprint ; une 2ᵉ en bonus, si tu veux`),
+      info("Du lundi au vendredi", `Un jour ${libelleSeance(["sfd", "anglais"])}, le lendemain ${libelleSeance(["cejm", "cge"])} ; l’autre paire en bonus`),
+      info("Le week-end", `${majuscule(libelleSeance(SEANCES_BASE("2026-12-26")[0]))}, à la séance comme au bonus`),
+      info("Pour que la journée compte", "Ta séance du jour. La séance bonus se lance quand tu veux, elle compte en plus."),
+      info("Les 7 jours avant un DS", "Sa matière prend toute ta séance du jour ; tout redevient normal après le DS.")
+    ] : [
+      info("Tous les jours, week-end et fêtes compris", `2 séances de ${SPRINTS_PAR_SEANCE} sprints de ${RYTHME_COURT.bloc} min (${fmtMin(SPRINTS_PAR_SEANCE * RYTHME_COURT.bloc)} de travail chacune), ${RYTHME_COURT.pause} min de pause entre chaque sprint`),
+      info("Du lundi au vendredi", `Séance 1 : ${libelleSeance(SEANCES_BASE("2026-12-21")[0])} · Séance 2 : ${libelleSeance(SEANCES_BASE("2026-12-21")[1])}`),
+      info("Le week-end", `${majuscule(libelleSeance(SEANCES_BASE("2026-12-26")[0]))}, aux deux séances`),
+      info("Pour que la journée compte", "Les deux séances. La séance 2 se lance quand tu veux."),
+      info("Les 7 jours avant un DS", "Sa matière prend toute sa séance (le week-end, la séance 2) ; tout redevient normal après le DS.")]),
     info("Pendant le BTS", `Pas de séance les jours d’épreuve. Une matière passée laisse sa place à la SFD. Plus rien d’obligatoire après le ${fmtDateCourte(finDuBTS())}.`),
     c.adaptation && c.adaptation.minutes ? resumeAdaptation() : null,
     h("p", { class: "champ", style: "margin-top:14px" }, h("b", null, "Mes épreuves écrites de mai 2027")),
@@ -216,6 +224,32 @@ async function initIA() {
   } catch (e) { /* pas de correction par Claude : l’auto-correction guidée prend le relais */ }
 }
 
+/* ---------- Depuis le 28 déc. 2026 (analyse de ses données du 21 au 28 déc.) ----------
+   « de SFD », « d’anglais » : pour dire où reprend une mission pas finie */
+const deMatiereBTS = (m) => (m === "anglais" ? "d’anglais" : `de ${COURT_SEANCE[m] || "sa matière"}`);
+// « à ta prochaine séance de CEJM » ; le 10 mai, dernière mission avant le BTS : null (pas de suite promise)
+function quandMissionBTS(d) {
+  d = d || todayKey();
+  return suiteMissionDemain(d) ? `à ta prochaine séance ${deMatiereBTS(matiereMissionLe(d))}` : null;
+}
+/* Ses progrès, en fin de séance : ce qui la motive, c'est de les voir (quiz d'adaptation du 20 déc. : « envie : progrès »).
+   Le 27 déc., 15 anciennes erreurs sont devenues justes, et le bilan ne lui parlait que de ses décrochages.
+   - ses anciennes erreurs devenues justes ce jour-là (les mots que Coco apprend : src/perroquet.js) ;
+   - pour chaque matière de la séance, ce qu'elle sait à coup sûr (src/bilan.js, acquisDomaine), s'il a monté d'au moins
+     2 points depuis la photo d'il y a 7 jours ou plus (acquisIlYA7). Rien d'autre : pas de reproche. */
+function lignesProgresBTS(d, blocs) {
+  d = d || todayKey();
+  const out = [], pct = (v) => `${Math.round(v * 100)} %`;
+  const n = ((etatCoco().mots) || []).filter((m) => m && m.d === d).length;
+  if (n) out.push(n > 1 ? `Aujourd’hui, ${n} anciennes erreurs sont devenues justes.` : "Aujourd’hui, une ancienne erreur est devenue juste.");
+  for (const m of [...new Set((blocs || []).map((b) => b && b.mat).filter((m) => MATIERES[m]))]) {
+    const a = acquisDomaine(m), av = acquisIlYA7(m, d);
+    if (av && a - av.v >= 0.02) out.push(`En ${COURT_SEANCE[m]}, ce que tu sais à coup sûr : ${pct(av.v)} le ${fmtDateCourte(av.d)}, ${pct(a)} aujourd’hui.`);
+  }
+  return out;
+}
+
 // Accès réservé aux tests automatisés (navigateur piloté) : rien n’est exposé sur un vrai téléphone
 if (navigator.webdriver) window.__bts = { DOCS, DOCUMENTS, CHAPITRES, MISSIONS, poidsMatiere, classementChapitres, besoinAccueil, bilanDS, series, planSeance,
-  typeMission, matiereDSProche, missionDuJour, choisirContenu, soirPrevu, soirPrevuAvant, SEANCES_DU_JOUR, matiereDSLe, epreuveDuJour, apresBTS };
+  typeMission, matiereDSProche, missionDuJour, choisirContenu, soirPrevu, soirPrevuAvant, SEANCES_DU_JOUR, matiereDSLe, epreuveDuJour, apresBTS,
+  lignesProgresBTS, matiereMissionLe, uneSeanceLe };

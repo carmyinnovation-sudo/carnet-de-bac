@@ -1,7 +1,7 @@
-"""Le carnet de BTS parle de journées, pas de soirées (rythme réglé par Thomas : deux séances par jour depuis le 21 déc. 2026 ;
-elle travaille le matin). Balayage de tout ce qu'elle peut lire : les quatre onglets, le détail du sérieux et d'un jour du planning,
-la récré, une journée entière (séance 1, pauses, fin de séance 1, séance 2, bilan, sprint bonus), le lendemain d'une journée validée,
-un jour d'épreuve et l'après-BTS.
+"""Le carnet de BTS parle de journées, pas de soirées (rythme réglé par Thomas : deux séances par jour du 21 au 27 déc. 2026,
+une séance par jour depuis le 28 ; elle travaille le matin). Balayage de tout ce qu'elle peut lire : les quatre onglets, le détail
+du sérieux et d'un jour du planning, la récré, une journée entière (sa séance, pauses, bilan, journée réussie, séance bonus,
+sprint bonus), le lendemain d'une journée validée, une semaine de DS, un jour d'épreuve et l'après-BTS.
 - plus aucun « soir », « soirée » (sauf « Bonsoir » le soir, et le contenu des cas et des anecdotes, qui parlent d'autre chose) ;
 - plus aucune règle périmée : mission obligatoire pour valider la journée, « Séance du soir », « 2 h 09 », « en 4 minutes » ;
 - les textes du nouveau rythme : onglet « Aujourd'hui », Plus (séances, DS, BTS), l'épreuve d'anglais avec ses oraux.
@@ -84,27 +84,31 @@ try:
         pg.evaluate("location.hash = '#ce-soir'"); pg.wait_for_timeout(500)
         recre = pg.get_by_role("button", name=re.compile("Ouvrir la récré"))
         assert recre.count() == 1, "le bouton de la récré manque"
-        assert "tes séances passent avant" in recre.inner_text(), recre.inner_text()
+        assert "ta séance passe avant" in recre.inner_text(), recre.inner_text()
         recre.click(); pg.wait_for_timeout(400); noter("lundi · récré", V(pg))
-        assert "Tes séances du jour ne sont pas faites" in lu("lundi · récré"), lu("lundi · récré")[:400]
+        assert "Ta séance du jour n’est pas faite" in lu("lundi · récré"), lu("lundi · récré")[:400]
         V(pg).locator("button[aria-label=Fermer], .feuille-fermer, button:has-text('Fermer')").first.click(); pg.wait_for_timeout(300)
-        # 2) la journée entière : séance 1, fin de séance 1, séance 2, bilan, journée faite, sprint bonus
-        pg.get_by_role("button", name="Commencer la séance 1").click(); pg.wait_for_timeout(300)
-        noter("séance 1 · avant", V(pg))
+        # 2) la journée entière (une séance par jour, depuis le 28 déc.) : sa séance, son bilan, la journée réussie, la séance
+        # bonus (sans questionnaire), puis le sprint bonus
+        pg.get_by_role("button", name="Commencer ma séance").click(); pg.wait_for_timeout(300)
+        noter("séance · avant", V(pg))
         V(pg).get_by_role("button", name="C’est parti").click(); pg.wait_for_timeout(600)
-        noter("séance 1 · sprint 1", V(pg))
-        sprints(pg, 6, "séance 1")
-        noter("séance 1 · fin", V(pg))
-        V(pg).locator(".btn.grand", has_text="Fermer").click(); pg.wait_for_timeout(500)
-        noter("accueil entre les séances", pg.locator("main"))
-        pg.get_by_role("button", name="Commencer la séance 2").click(); pg.wait_for_timeout(300)
-        V(pg).get_by_role("button", name="C’est parti").click(); pg.wait_for_timeout(600)
-        sprints(pg, 6, "séance 2")
-        noter("séance 2 · bilan", V(pg))
+        noter("séance · sprint 1", V(pg))
+        sprints(pg, 6, "séance")
+        noter("séance · bilan", V(pg))
         t = V(pg).inner_text()
         assert "Bilan de ta journée" in t and "Ta concentration aujourd’hui" in t, t[:300]
         V(pg).get_by_role("button", name="Enregistrer ma journée").click(); pg.wait_for_timeout(600)
-        noter("séance 2 · bilan enregistré", V(pg))
+        noter("séance · bilan enregistré", V(pg))
+        V(pg).locator(".btn.grand", has_text="Fermer").click(); pg.wait_for_timeout(500)
+        noter("accueil, journée réussie", pg.locator("main"))
+        assert "Journée réussie : ta séance est faite" in lu("accueil, journée réussie"), lu("accueil, journée réussie")[:900]
+        pg.get_by_role("button", name="Une séance bonus, si tu veux").click(); pg.wait_for_timeout(300)
+        V(pg).get_by_role("button", name="C’est parti").click(); pg.wait_for_timeout(600)
+        noter("séance bonus · sprint 1", V(pg))
+        sprints(pg, 6, "séance bonus")
+        noter("séance bonus · fin", V(pg))
+        assert "Séance bonus finie" in lu("séance bonus · fin") and "Ta concentration" not in lu("séance bonus · fin"), lu("séance bonus · fin")[:500]
         V(pg).locator(".btn.grand", has_text="Fermer").click(); pg.wait_for_timeout(500)
         onglets(pg, "journée faite")
         pg.evaluate("location.hash = '#ce-soir'"); pg.wait_for_timeout(500)
@@ -137,6 +141,7 @@ for ou, t in lus:
             raise AssertionError(f"« soir » encore lu ({ou}) : {ligne[:200]}")
 # B) plus aucune règle périmée
 PERIMES = ["séance + mission", "la mission sont faits", "Séance du soir", "2 h 09", "en 4 minutes", "min · pas encore vue", "Elle a écrit", "Elle avait choisi",
+           "Bonne nuit", "Séance 1 sur 2", "Séance 2 sur 2", "La moitié du chemin", "quand les deux séances sont faites", "tes deux séances", "un sprint par jour", "passe en premier",
            "Communication en langue vivante", "Ce soir", "repos prévu", "Repos ce soir", "Triste et affamé : il n’a pas mangé hier soir"]
 for ou, t in lus:
     for x in PERIMES:
@@ -144,24 +149,25 @@ for ou, t in lus:
 # C) les textes du nouveau rythme
 assert "Aujourd’hui" in lu("lundi · barre d’onglets"), lu("lundi · barre d’onglets")
 plus = lu("lundi · plus")
-for x in ["Tes séances", "2 par jour, de 6 sprints de 8 min · 2 h 06 avec les pauses", "Les 7 jours avant un DS", "Pendant le BTS", "Pas de séance les jours d’épreuve",
-          "Chaque jour, deux séances de 48 minutes de travail", "La série compte les jours où les deux séances sont faites", "Une journée ratée",
+for x in ["Tes séances", "1 par jour, de 6 sprints de 8 min · 1 h 03 avec les pauses ; une 2ᵉ en bonus, si tu veux", "Les 7 jours avant un DS", "Pendant le BTS", "Pas de séance les jours d’épreuve",
+          "Chaque jour, une séance de 48 minutes de travail", "La série compte les jours où ta séance est faite", "Une journée ratée",
           "Langue vivante étrangère 1 (anglais) · coef. 3", "Ce carnet ne prépare que l’écrit", "Tu as écrit : « quand je ne comprends pas »",
           "Tu avais choisi 30 min par jour ; ton rythme est maintenant réglé par Thomas."]:
     assert x in plus, f"Plus : « {x} » absent"
 progres = lu("lundi · progres")
-assert "Sérieux · jours" in progres and "jours complets" in progres and "journée complète (depuis le 21 déc. : les 2 séances" in progres, progres[:1500]
+assert "Sérieux · jours" in progres and "jours complets" in progres and "journée complète (depuis le 28 déc. : sa séance ; du 21 au 27 déc. : les 2 séances" in progres, progres[:1500]
 accueil = lu("lundi · ce-soir")
 assert "Aujourd’hui avec Coco" in accueil and "jour validé d’affilée" in accueil, accueil[:1500]
 assert "Triste et affamé : il n’a pas mangé hier." in accueil, accueil[:1500]
 assert "Jour d’épreuve : pas de séance aujourd’hui" in lu("jour d’épreuve · ce-soir"), lu("jour d’épreuve · ce-soir")[:800]
 assert "BTS passé : plus de séance à faire" in lu("après le BTS · ce-soir"), lu("après le BTS · ce-soir")[:800]
-assert "Séance 1 sur 2" in lu("semaine de DS · ce-soir") and "SFD puis anglais" in lu("semaine de DS · ce-soir"), lu("semaine de DS · ce-soir")[:800]
-assert "Fini pour la SFD. Après la pause, place à l’anglais" in lu("séance 1 · pause 3"), lu("séance 1 · pause 3")[-400:]
+# depuis le 28 déc. 2026 (une séance par jour) : la semaine du DS de CEJM, la séance du jour est toute à la CEJM (test/une_seance_test.py)
+assert "Ta séance du jour" in lu("semaine de DS · ce-soir") and "CEJM · 48 min de travail" in lu("semaine de DS · ce-soir"), lu("semaine de DS · ce-soir")[:800]
+assert re.search(r"Fini pour (la |l’)[\w ]+\. Après la pause, place à", lu("séance · pause 3")), lu("séance · pause 3")[-400:]
 # D) relecture du 22 déc. 2026 : la phrase de la carte « Ta mission » commence par une majuscule ; le manifeste de l'appli
 # (la description qu'Android peut montrer à l'installation) ne parle plus de soir
 phrase = lu("lundi · phrase de la mission")
-assert phrase[:1].isupper() and "Elle passe en premier dans tes sprints de" in phrase, phrase
+assert phrase[:1].isupper() and "3 sprints d’affilée" in phrase, phrase
 manifeste = json.loads((SITE / "manifest.webmanifest").read_text(encoding="utf-8"))
 assert not re.search(r"\b[Ss]oir", manifeste["description"]) and manifeste["description"].startswith("Révisions de chaque jour"), manifeste["description"]
 print(f"Vocabulaire du carnet de BTS : {len(lus)} écrans lus (onglets, détail du sérieux, récré, journée entière, bilan, sprint bonus, lendemain validé, "

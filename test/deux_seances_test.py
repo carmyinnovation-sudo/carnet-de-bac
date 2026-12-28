@@ -109,7 +109,7 @@ try:
         assert [x[1] for x in P] == ["sfd"] * 3 + ["cejm"] * 3 + ["sfd"] * 3 + ["cejm"] * 3, P
         assert "Séance 1 sur 2" in carte(pg) and "SFD puis CEJM" in carte(pg), carte(pg)
         prevus = pg.evaluate("(() => { const out = []; for (const d of ['2026-12-25', '2026-12-26', '2026-12-27', '2027-01-01']) out.push(window.__carnet.nbBlocsDuJour(d)); return out; })()")
-        assert prevus == [12, 12, 12, 12], prevus
+        assert prevus == [12, 12, 12, 6], prevus  # depuis le 28 déc. 2026 : une séance demandée (test/une_seance_test.py)
         c.close()
         c, pg = ouvrir({("app", "config"): dict(config)}, "2026-12-25T10:00:00+01:00")
         assert [x[1] for x in plan(pg)] == ["sfd"] * 3 + ["anglais"] * 3 + ["cejm"] * 3 + ["cge"] * 3, "le 25 décembre : un jour normal"

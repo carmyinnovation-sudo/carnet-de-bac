@@ -57,7 +57,7 @@ Carnet de BTS :
 python3 test/bts_test.py             # questionnaire de départ, missions, correction par Claude, bilan de DS
 python3 test/bts_adaptation_test.py  # la mission et la séance suivent les notes et le prochain DS
 python3 test/bts_bilan_test.py       # bilan par domaine avec les épreuves du BTS (région bilan-domaines)
-python3 test/bts_soirs_test.py       # tous les jours prévus : un jour compte avec ses deux séances (Coco, planning, série)
+python3 test/bts_soirs_test.py       # tous les jours prévus : un jour compte avec sa séance du jour (Coco, planning, série)
 python3 test/sw_bts_test.py          # service worker de bts/ : garde le cache du carnet de bac, ne répond que dans bts/
 python3 test/balayage_bts.py         # chaque écran et chaque mission jusqu’au corrigé : aucune erreur,
                                      # aucun mot du carnet de terminale, matière par défaut des formulaires
@@ -71,6 +71,8 @@ python3 test/calendrier_bts_test.py  # semaine de DS, épreuves de mai, après l
 python3 test/lecon_reprise_test.py   # leçon arrêtée en route : reprise à son étape, note gardée d’un jour à l’autre
 python3 test/vocabulaire_bts_test.py # tout ce qu’elle peut lire : plus de « soir » ni de règle périmée
 python3 test/interpreter_calcul_test.py # mission de calcul : interpréter résultat par résultat, puis conclure
+python3 test/une_seance_test.py      # depuis le 28 déc. : une séance par jour, séance bonus, mission de 3 sprints d’affilée
+python3 test/debloquer_test.py       # mission CEJM pas à pas, « le nombre est bon, pas le signe » (leçon, calculs)
 ```
 
 Les deux carnets :
@@ -214,7 +216,34 @@ Le module enveloppe `questionsDuChap`, `blocCompris` et `etapesExplication`. Au 
 bilan, des SIG et CAF et des ratios (celles que Louise avait déjà vues), puis les 20 questions de la méthode de CEJM,
 du compte rendu d’anglais et de l’épreuve de CGE (pas à pas partout, énoncé simplifié quand il aide).
 
-## Deux séances par jour (profil BTS)
+## Une séance par jour, depuis le 28 déc. 2026 (profil BTS)
+
+Analyse de ses données du 21 au 28 déc. 2026 (demande de Thomas du 28) : on lui demandait 12 sprints par jour ; elle les a
+faits un jour sur 8, et rien le lendemain (sprints par jour : 0, 0, 2, 0, 12, 0, 7, puis 6 le 28 au soir) ; un jour où elle
+s'y met, elle fait ses 6 sprints. Ses réponses au quiz d'adaptation : elle s'arrête quand elle ne comprend pas, comprend mieux par étapes, est
+motivée par ses progrès. D'où, sans rien changer à la durée d'une séance (6 sprints de 8 min) :
+
+- **Une séance demandée par jour** (palier daté `DEBUT_UNE_SEANCE` dans `RYTHME_COURT` : 48 min, 6 sprints) : la journée
+  compte avec elle ; la séance 2 reste là en bonus, lancée comme une vraie séance (région moteur `seance-bonus`), ses sprints
+  comptés ; le sprint bonus vient après les deux. En semaine, la séance du jour alterne d'un jour à l'autre (`jourCEJM`) :
+  SFD puis anglais, puis CEJM puis culture générale (le 28 déc., SFD puis anglais : la séance qu'elle a faite ce soir-là ; la
+  règle vaut dès ce jour-là) ; le week-end, SFD puis CEJM. Accueil
+  « Ta séance du jour », « Journée réussie », « Deux séances aujourd'hui » ; à la fin de la séance bonus, pas de questionnaire.
+  « Mieux qu'hier » regarde devant : un jour d'avant travaillé est dit en positif, un jour sans rien n'est pas rappelé.
+- **La mission d'une traite** : elle prend 3 sprints d'affilée, après 3 sprints d'échauffement (sa matière passe en second
+  dans sa séance, `SEANCES_DU_JOUR`) ; pas finie, elle reprend à la prochaine séance de sa matière (`quandMissionBTS`) — le
+  week-end, dans la séance bonus. Avant, un sprint par jour : 3 jours pour la mission Ponthieu, la CEJM coupée en pleine phrase.
+- **Débloquer au lieu de répéter** : la mission CEJM pas à pas (`cejmGuidee`, champ `guide` des cas CEJM de
+  `profils/bts/documents.js`) : pour chacun des 5 temps, trois formulations, le pourquoi après son choix, puis sa phrase
+  commencée pour elle ; un brouillon d'avant reste à côté. Le bon nombre avec le mauvais signe est dit tel quel, en leçon
+  (`signeSeulFaux`, `src/lecons.js`) et en calcul de mission (`signeFauxCalc`).
+- **Plus de temps perdu** : quand un sprint n'a plus de révision neuve (région moteur `revisions-epuisees`), ses questions
+  ratées (4 fois au plus par séance), puis ses erreurs à relire (2 fois), avant le quiz à pièges déjà su.
+- **Ses progrès en fin de séance** (région moteur `finale-decroches`, `lignesProgresBTS`) : ses anciennes erreurs devenues
+  justes ce jour-là et ce qu'elle sait à coup sûr par matière, à la place de « N décrochages… Fais mieux demain ».
+- Les jours d'avant gardent leur règle (12 sprints du 21 au 27 déc.). Tests : `test/une_seance_test.py`, `test/debloquer_test.py`.
+
+## Deux séances par jour, du 21 au 27 déc. 2026 (profil BTS)
 
 Rythme réglé par Thomas (20 déc. 2026, région `rythme` de `profils/bts/regions.js`), le même tous les jours, week-ends et
 fêtes compris (`soir-prevu` : tous les jours prévus) : **deux séances de 6 sprints de 8 min** (3 par matière), 3 min de pause

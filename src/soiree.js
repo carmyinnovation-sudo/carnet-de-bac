@@ -62,7 +62,9 @@ function lancerSoiree(opts) {
   if (!etat) {
     const nb = blocsRequisLe(todayKey());
     const faits = blocsFaitsDuJour(todayKey());
+//<<seance-bonus
     const bonus = !!opts.bonus || faits >= nb;
+//>>
     const plan = planSeance(bonus ? 1 : nb, { bonus });
 //<<seance-tranche
     const blocs = bonus ? plan.blocs : plan.blocs.slice(Math.min(faits, plan.blocs.length - 1));
@@ -285,8 +287,10 @@ function lancerSoiree(opts) {
       const d = seq.length ? activiteDeBloc(seq[etat.kRempl++ % seq.length], etat) : null;
       if (d && !(etat.derniere && etat.derniere.type === d.type && etat.derniere.chap === (d.chap || null))) return d;
     }
+//<<revisions-epuisees
     const c = CHAP[b.chap] ? b.chap : chaps[0]; // les sprints sans chapitre (test, points faibles) : le premier de leurs révisions
     return { type: "quiz", chap: c, direct: true, titre: `Quiz à pièges · ${CHAP[c].court}` };
+//>>
   }
   function activiteSuivante(res) {
     if (res) etat.resultats.push(Object.assign({ bloc: etat.iBloc + 1 }, res));
@@ -448,7 +452,9 @@ function lancerSoiree(opts) {
         h("p", null, etat.bonus ? `${Mot} bonus : ${fmtMin(minutes)} de plus, ${fmtMin(auj)} ce soir.` : `${pluriel(faits, MOT)} sur ${prevus} · ${fmtMin(auj)} de travail ce soir.`),
         M ? h("p", { class: M.faite ? "" : "sous" }, M.faite ? `Mission accomplie : ${titreMission(M)}.` : `Mission pas finie : ${titreMission(M)}. Ton brouillon est gardé ; elle passe en premier ${faits >= prevus ? `dans un ${MOT} bonus ou ` : ""}demain.`) : null,
         etat.pauses.length ? h("p", { class: "sous" }, dep ? `Pauses dépassées de ${fmtMin(dep)} au total. Demain, tiens-les.` : "Toutes les pauses tenues.") : null,
+//<<finale-decroches
         chrono.decroches ? h("p", { class: "sous" }, `${pluriel(chrono.decroches, "décrochage")} pendant la séance. Fais mieux demain.`) : null),
+//>>
       h("button", { class: "btn grand primaire", type: "button", onclick: () => f.fermer(true) }, "Fermer"));
   }
 
