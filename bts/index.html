@@ -1402,7 +1402,7 @@ const QUIZ = {
     { t: "n", q: "Quel indicateur se calcule ainsi : ressources stables − emplois stables ?", r: "FRNG", ok: ["fonds de roulement net global", "fonds de roulement", "frng"], p: ["BFR", "Trésorerie nette", "CAF", "EBE", "Valeur ajoutée", "Résultat d’exploitation"], e: "Le FRNG. Dans ton BTS blanc, 134 704 € était le FRNG, présenté à tort comme le BFR.",
       qs: "On prend l’argent dont l’entreprise dispose pour longtemps (les ressources stables). On enlève ce qu’elle a acheté pour durer (les emplois stables). Comment s’appelle le résultat ?",
       et: ["Les ressources stables : l’argent qui reste longtemps (capitaux propres, amortissements, emprunts).", "Les emplois stables : ce qui est acheté pour durer (les immobilisations).", "Ressources stables − emplois stables = le fonds de roulement net global (FRNG)."] },
-    { t: "n", q: "Quel indicateur se calcule ainsi : actif circulant hors trésorerie − passif circulant hors trésorerie ?", r: "BFR", ok: ["besoin en fonds de roulement", "bfr"], p: ["FRNG", "Trésorerie nette", "EBE", "CAF", "Valeur ajoutée", "Marge commerciale"], e: "Le BFR : le besoin de financement du cycle d’exploitation (stocks + créances clients − dettes d’exploitation).",
+    { t: "n", q: "Quel indicateur se calcule ainsi : actif circulant hors trésorerie − passif circulant hors trésorerie ?", r: "BFR", ok: ["besoin en fonds de roulement", "bfr"], p: ["FRNG", "Trésorerie nette", "EBE", "CAF", "Valeur ajoutée", "Marge commerciale"], e: "Le BFR : le tiroir 2 de la leçon, l’argent bloqué par l’activité de tous les jours : stocks + clients pas encore payés − fournisseurs pas encore payés. Ce n’est pas la valeur ajoutée (la richesse créée) : ici, on parle d’argent bloqué.",
       qs: "On prend ce que l’activité bloque (les stocks, les factures que les clients n’ont pas encore payées). On enlève ce que l’entreprise doit encore (ses fournisseurs pas encore payés). Comment s’appelle le résultat ?",
       et: ["Ce que l’activité bloque : stocks + créances clients (l’actif circulant, sans l’argent en banque).", "Ce que l’entreprise doit encore : dettes fournisseurs, sociales et fiscales (le passif circulant, sans le découvert).", "Le premier moins le second = le besoin en fonds de roulement (BFR)."] },
     { t: "c", q: "Ressources stables : 559 925 € ; emplois stables : 425 221 €. Quel est le FRNG ?", r: "134 704 €", p: ["134 724 €", "985 146 €", "5 017 €"], e: "559 925 − 425 221 = 134 704 €. Positif : les ressources stables financent toutes les immobilisations. Piège : 134 724 €, c’est le résultat avec des emplois stables mal recopiés (425 201).",
@@ -1414,7 +1414,7 @@ const QUIZ = {
     { t: "c", q: "Actif circulant hors trésorerie : 55 386 € ; passif circulant hors trésorerie : 60 403 €. Quel est le BFR ?", r: "−5 017 € (le cycle dégage de l’argent)", p: ["+5 017 € (le cycle consomme de l’argent)", "115 789 € (le cycle consomme de l’argent)", "60 403 € (le cycle dégage de l’argent)"], e: "55 386 − 60 403 = −5 017 €. Un BFR négatif : le cycle d’exploitation dégage de l’argent au lieu d’en consommer.",
       qs: "Calcule le BFR. Ce que l’activité bloque (actif circulant hors trésorerie) : 55 386 €. Ce que l’entreprise doit encore (passif circulant hors trésorerie) : 60 403 €.",
       et: ["BFR = actif circulant hors trésorerie − passif circulant hors trésorerie.", "55 386 − 60 403 = −5 017 €.", "Négatif : l’entreprise doit plus qu’elle ne bloque, son activité lui apporte de l’argent."] },
-    { t: "c", q: "Que signifie un BFR positif ?", r: "Le cycle d’exploitation a besoin d’être financé : stocks et crédit clients dépassent les dettes fournisseurs", p: ["L’entreprise a trop de trésorerie : son argent dort sur son compte en banque", "L’entreprise est rentable : ses ventes dépassent ses charges de l’année", "Les immobilisations sont trop élevées par rapport aux ressources stables de l’entreprise"], e: "BFR positif = besoin à financer. On le compare au FRNG : si le FRNG le couvre, la trésorerie est positive.",
+    { t: "c", q: "Que signifie un BFR positif ?", r: "Le cycle d’exploitation a besoin d’être financé : stocks et crédit clients dépassent les dettes fournisseurs", p: ["L’entreprise a trop de trésorerie : son argent dort sur son compte en banque", "L’entreprise est rentable : ses ventes dépassent ses charges de l’année", "Les immobilisations sont trop élevées par rapport aux ressources stables de l’entreprise"], e: "BFR positif : l’activité bloque plus d’argent qu’elle n’en doit, c’est un besoin à financer, et presque toutes les entreprises en ont un. « Des immobilisations trop élevées pour les ressources stables », c’est un FRNG négatif, pas le BFR. Ensuite on regarde si le FRNG couvre ce besoin : si oui, la trésorerie est positive.",
       qs: "Le BFR d’une entreprise est positif, par exemple +20 000 €. Qu’est-ce que ça veut dire ?",
       et: ["BFR = ce que l’activité bloque (stocks, clients pas encore payés) − ce que l’entreprise doit encore (fournisseurs).", "Positif : elle bloque plus d’argent qu’elle n’en doit.", "Ce trou doit être financé : c’est un besoin. On regarde ensuite si le FRNG le couvre."] },
     { t: "c", q: "La trésorerie nette est négative. Qu’est-ce que cela veut dire ?", r: "Le FRNG ne couvre pas le BFR : l’entreprise dépend de crédits bancaires à court terme", p: ["L’entreprise fait des pertes : son résultat de l’exercice est négatif", "Le BFR est négatif : les clients paient avant que l’entreprise ne règle ses fournisseurs", "Les capitaux propres sont négatifs : les associés doivent remettre de l’argent"], e: "Trésorerie nette = FRNG − BFR < 0 : il manque des ressources stables, comblées par du découvert, coûteux et risqué.",
@@ -1576,7 +1576,7 @@ const QUIZ = {
     { t: "c", q: "En économie ou en management, un bon argument contient…", r: "Une notion du cours, son explication et un fait précis du dossier", p: ["Une citation du dossier, recopiée sans commentaire", "Une définition du cours, bien apprise, et rien d’autre", "Ton opinion personnelle, expliquée avec sincérité"], e: "Notion + explication + fait du dossier : c’est ce qui rapporte les points.",
       qs: "En économie ou en management (pas en droit), de quoi est fait un bon argument ?",
       et: ["Une notion du cours, par exemple la stratégie de différenciation.", "Son explication, en une ou deux phrases.", "Un fait précis du dossier (« selon l’annexe 3, … ») qui la prouve."] },
-    { t: "c", q: "Que faut-il éviter dans l’application de la règle aux faits ?", r: "Énoncer la règle sans vérifier ses conditions dans le cas", p: ["Reprendre les conditions de la règle une par une", "Citer les faits précis du cas pour chaque condition", "Conclure par une phrase qui répond au problème"], e: "Une règle « récitée » sans application vaut peu : on vérifie chaque condition dans le cas.",
+    { t: "c", q: "Que faut-il éviter dans l’application de la règle aux faits ?", r: "Énoncer la règle sans vérifier ses conditions dans le cas", p: ["Reprendre les conditions de la règle une par une", "Citer les faits précis du cas pour chaque condition", "Conclure par une phrase qui répond au problème"], e: "Attention au mot « éviter » : citer les faits précis pour chaque condition, c’est ce qu’il faut faire. L’erreur à éviter, c’est réciter la règle sans vérifier ses conditions dans le cas.",
       qs: "Dans l’application (l’étape où on relie la règle au cas), quelle erreur faut-il éviter ?",
       et: ["La règle a des conditions : par exemple un retard, un préjudice, pas de force majeure.", "L’application les vérifie une par une, avec un fait du cas pour chacune.", "L’erreur : citer la règle et conclure sans faire cette vérification."] },
     { t: "c", q: "Combien de temps dure l’épreuve de CEJM ?", r: "4 heures", p: ["2 heures", "3 heures", "4 h 30"], e: "Mercredi 12 mai 2027, de 8 h 30 à 12 h 30.",
@@ -1978,6 +1978,9 @@ const DOCUMENTS = [
       "Application : livraison non faite malgré deux lettres (mise en demeure) ; préjudice de 1 800 € causé directement par le défaut de livraison ; aucune force majeure",
       "Conclusion : la SARL Vitalys peut résoudre le contrat et obtenir 1 800 € de dommages et intérêts"
     ],
+    // la mission CEJM pas à pas (28 déc. 2026) : pour chaque temps, la bonne formulation en premier (affichées mélangées),
+    // pourquoi les deux autres sont des pièges, puis le début de sa phrase
+    guide: [{"id": "faits", "titre": "Qualifier les faits", "duree": "environ 4 min", "explication": "On résume le cas avec des mots juridiques : chaque personne devient son rôle (acheteur, vendeur, salarié…), et on ne garde que les faits utiles.", "question": "Laquelle de ces phrases qualifie les faits ?", "choix": ["Un acheteur professionnel n’a pas été livré par son vendeur à la date prévue au contrat, malgré deux lettres de relance, et a dû louer du matériel pour 1 800 €.", "La SARL Vitalys a commandé 200 chaises livrables le 1er mars et, le 20 mars, rien n’est arrivé.", "La partie envers laquelle l’engagement n’a pas été exécuté peut provoquer la résolution du contrat."], "pourquoi": "Qualifier, c’est remplacer les noms par les rôles : la SARL Vitalys, qui a commandé, est l’acheteur ; le fabricant est le vendeur. La phrase avec les noms et les dates recopie le cas, et celle qui commence par « La partie envers laquelle… » est l’article de loi : il vient plus tard, à la règle.", "debut": "Un acheteur professionnel ", "aide": "Qui est qui (acheteur, vendeur), ce qui n’a pas été fait, et le préjudice. Pas de noms propres.", "min": 8}, {"id": "probleme", "titre": "Poser le problème juridique", "duree": "environ 3 min", "explication": "C’est la question de droit que le juge doit trancher : une question générale, qui vaudrait pour n’importe qui, donc sans les noms du cas.", "question": "Lequel est bien posé ?", "choix": ["Un acheteur peut-il obtenir la résolution du contrat et la réparation de son préjudice lorsque le vendeur ne livre pas ?", "La SARL Vitalys peut-elle annuler sa commande de chaises et se faire rembourser 1 800 € ?", "La partie envers laquelle l’engagement n’a pas été exécuté peut-elle provoquer la résolution du contrat ?"], "pourquoi": "La bonne question est générale : « un acheteur », « le vendeur », pas la SARL Vitalys ni les 1 800 €. Et ce n’est pas l’article de loi tourné en question : l’article, c’est la règle, à l’étape suivante.", "debut": "Un acheteur peut-il ", "aide": "Une question générale, sans noms propres, qui finit par un point d’interrogation.", "min": 6, "questionFinale": true}, {"id": "regle", "titre": "Énoncer la règle", "duree": "environ 4 min", "explication": "La règle de droit répond au problème pour tout le monde : sa source (l’article de loi, donné en annexe) et ses conditions.", "question": "Quelle règle répond au problème ?", "choix": ["Article 1217 du Code civil : si un contrat n’est pas exécuté, l’autre partie peut obtenir la résolution du contrat et des dommages et intérêts, en principe après une mise en demeure.", "Un salarié licencié pour faute grave n’a droit ni au préavis ni à l’indemnité de licenciement.", "La SARL Vitalys a le droit d’annuler sa commande et d’être remboursée."], "pourquoi": "La règle est générale et dit d’où elle vient (l’article 1217). La faute grave, c’est du droit du travail : un autre sujet. Et « la SARL Vitalys a le droit… », c’est déjà la conclusion appliquée au cas.", "debut": "D’après l’article 1217 du Code civil, ", "aide": "Ce que la règle permet, et à quelles conditions : un contrat pas exécuté, une mise en demeure, un préjudice.", "min": 10}, {"id": "application", "titre": "Appliquer la règle au cas", "duree": "environ 6 min", "explication": "Ici, les faits précis reviennent : pour chaque condition de la règle, tu montres qu’elle est remplie dans le cas, avec les dates, les lettres, le montant.", "question": "Laquelle applique vraiment la règle ?", "choix": ["Le fabricant n’a livré ni le 1er ni le 20 mars : le contrat n’est pas exécuté. Les deux lettres valent mise en demeure. Les 1 800 € de location viennent de ce défaut de livraison : c’est le préjudice.", "En cas d’inexécution, l’autre partie peut demander la résolution du contrat et des dommages et intérêts.", "Le fabricant a eu tort et le restaurant a raison, c’est évident."], "pourquoi": "Appliquer, c’est vérifier chaque condition avec un fait précis du cas. Réciter la règle sans le cas ne prouve rien, et un avis (« c’est évident ») non plus. C’est ici, et pas à la qualification, qu’on cite les dates et les montants.", "debut": "En l’espèce, ", "aide": "Chaque condition de la règle, avec le fait précis du cas qui la remplit.", "min": 15}, {"id": "conclusion", "titre": "Conclure", "duree": "environ 3 min", "explication": "La conclusion répond au problème posé au début, cette fois pour le cas : oui ou non, et ce que la personne obtient.", "question": "Quelle conclusion répond au problème ?", "choix": ["La SARL Vitalys peut obtenir la résolution du contrat et 1 800 € de dommages et intérêts.", "Il faudrait demander l’avis d’un avocat.", "La SARL Vitalys doit attendre que les chaises arrivent."], "pourquoi": "La conclusion répond à la question du début, avec le cas : oui, l’acheteur peut résoudre le contrat et être indemnisé, ici 1 800 €. « Demander l’avis d’un avocat » ne répond pas, et attendre n’est pas obligatoire : l’article 1217 permet la résolution.", "debut": "Donc la SARL Vitalys ", "aide": "Oui ou non, et ce qu’elle obtient, avec le montant.", "min": 6}],
     corrige: "Faits : un acheteur professionnel a commandé du mobilier livrable à une date précise ; le vendeur n’a pas livré, malgré deux demandes écrites, et l’acheteur a dû louer des chaises pour 1 800 €.\nProblème juridique : un acheteur peut-il obtenir la résolution d’un contrat de vente et la réparation de son préjudice lorsque le vendeur n’exécute pas son obligation de livraison ?\nRègles : les contrats légalement formés tiennent lieu de loi à ceux qui les ont faits (art. 1103). En cas d’inexécution, le créancier peut notamment provoquer la résolution du contrat et demander réparation (art. 1217) ; ces sanctions se cumulent. La résolution et les dommages et intérêts supposent en principe une mise en demeure préalable ; la réparation exige une inexécution, un préjudice et un lien de causalité.\nApplication : le vendeur n’a pas livré au 1er mars ni au 20 mars : l’inexécution est établie. Les deux lettres demandant la livraison valent mise en demeure. Le restaurant a subi un préjudice de 1 800 €, directement causé par l’absence de livraison. Aucun événement de force majeure n’est évoqué.\nConclusion : la SARL Vitalys peut résoudre le contrat (et récupérer un éventuel acompte) et obtenir 1 800 € de dommages et intérêts."
   },
   {
@@ -1996,6 +1999,9 @@ const DOCUMENTS = [
       "Application : retards répétés malgré deux avertissements = cause réelle et sérieuse probable ; mais aucune convocation = procédure irrégulière",
       "Conclusion : licenciement justifié sur le fond mais irrégulier : indemnité d’au plus un mois de salaire"
     ],
+    // la mission CEJM pas à pas (28 déc. 2026) : pour chaque temps, la bonne formulation en premier (affichées mélangées),
+    // pourquoi les deux autres sont des pièges, puis le début de sa phrase
+    guide: [{"id": "faits", "titre": "Qualifier les faits", "duree": "environ 4 min", "explication": "On résume le cas avec des mots juridiques : chaque personne devient son rôle (salarié, employeur…), et on ne garde que les faits utiles.", "question": "Laquelle de ces phrases qualifie les faits ?", "choix": ["Un salarié en CDI, déjà sanctionné par deux avertissements pour des retards répétés, est licencié pour motif personnel sans avoir été convoqué à un entretien préalable.", "M. Tessier arrive souvent en retard depuis trois ans, et son patron l’a renvoyé par lettre.", "L’employeur qui envisage de licencier un salarié le convoque, avant toute décision, à un entretien préalable."], "pourquoi": "On remplace M. Tessier par « un salarié en CDI » et son patron par « l’employeur », et on garde les faits utiles : les retards, les deux avertissements, pas d’entretien. La phrase avec « M. Tessier » recopie le cas ; celle sur la convocation est l’article L1232-2 : c’est la règle.", "debut": "Un salarié en CDI ", "aide": "Qui est qui (salarié, employeur), ce qui s’est passé, et ce qui a manqué. Pas de noms propres.", "min": 8}, {"id": "probleme", "titre": "Poser le problème juridique", "duree": "environ 3 min", "explication": "C’est la question de droit que le juge doit trancher : une question générale, qui vaudrait pour n’importe qui, donc sans les noms du cas.", "question": "Lequel est bien posé ?", "choix": ["Un employeur peut-il licencier un salarié pour motif personnel sans l’avoir convoqué à un entretien préalable ?", "Le patron de M. Tessier avait-il le droit de le renvoyer par une simple lettre ?", "Tout licenciement pour motif personnel est-il justifié par une cause réelle et sérieuse ?"], "pourquoi": "La bonne question est générale (« un employeur », « un salarié ») et porte sur ce qui pose problème dans le cas : licencier sans entretien. Avec « M. Tessier », c’est la question du cas ; et l’article L1232-1 tourné en question, c’est la règle, pas le problème.", "debut": "Un employeur peut-il ", "aide": "Une question générale, sans noms propres, qui finit par un point d’interrogation.", "min": 6, "questionFinale": true}, {"id": "regle", "titre": "Énoncer la règle", "duree": "environ 4 min", "explication": "La règle de droit répond au problème pour tout le monde : sa source (les articles, donnés en annexe) et ses conditions.", "question": "Quelle règle répond au problème ?", "choix": ["Un licenciement pour motif personnel exige une cause réelle et sérieuse (L1232-1) et un entretien préalable (L1232-2) ; sans entretien mais avec une cause réelle et sérieuse, le salarié a droit à une indemnité d’au plus un mois de salaire (L1235-2).", "Si un contrat n’est pas exécuté, l’autre partie peut obtenir sa résolution et des dommages et intérêts (article 1217 du Code civil).", "M. Tessier doit recevoir une indemnité."], "pourquoi": "Trois articles du Code du travail, avec leurs conditions : la cause réelle et sérieuse, l’entretien préalable, et ce qui se passe si l’entretien manque. L’article 1217, c’est le droit des contrats (le cas Vitalys) ; « M. Tessier doit recevoir… », c’est déjà la conclusion.", "debut": "D’après le Code du travail, ", "aide": "Les conditions d’un licenciement pour motif personnel, et ce qui se passe si la procédure n’est pas respectée.", "min": 12}, {"id": "application", "titre": "Appliquer la règle au cas", "duree": "environ 6 min", "explication": "Ici, les faits précis reviennent : pour chaque condition de la règle, tu montres si elle est remplie dans le cas.", "question": "Laquelle applique vraiment la règle ?", "choix": ["M. Tessier arrive souvent en retard malgré deux avertissements écrits : la cause est réelle et sérieuse. Mais son employeur ne l’a jamais convoqué à un entretien : la procédure n’est pas respectée.", "Tout licenciement pour motif personnel doit avoir une cause réelle et sérieuse et être précédé d’un entretien.", "L’employeur a eu raison de le licencier, il était toujours en retard."], "pourquoi": "On vérifie chaque condition avec un fait précis : les retards et les deux avertissements (la cause), l’absence de convocation (la procédure). Réciter les articles ne suffit pas, et « il a eu raison » oublie que l’entretien n’a pas eu lieu.", "debut": "En l’espèce, ", "aide": "Chaque condition de la règle, avec le fait précis du cas : remplie ou pas.", "min": 15}, {"id": "conclusion", "titre": "Conclure", "duree": "environ 3 min", "explication": "La conclusion répond au problème posé au début, cette fois pour le cas : oui ou non, et ce que la personne obtient.", "question": "Quelle conclusion répond au problème ?", "choix": ["Le licenciement de M. Tessier est justifié sur le fond, mais irrégulier : il peut obtenir une indemnité d’au plus un mois de salaire.", "Le licenciement est annulé et M. Tessier retrouve son poste.", "Le licenciement est parfaitement régulier : M. Tessier n’obtient rien."], "pourquoi": "La cause est réelle et sérieuse, donc le licenciement tient ; mais sans entretien, la procédure est irrégulière : l’article L1235-2 lui donne au plus un mois de salaire. Ni réintégration, ni « rien du tout ».", "debut": "Donc le licenciement de M. Tessier ", "aide": "Justifié ou pas, régulier ou pas, et ce qu’il obtient.", "min": 8}],
     corrige: "Faits : un salarié en CDI, déjà sanctionné par deux avertissements pour des retards répétés, est licencié pour motif personnel par une simple lettre, sans convocation à un entretien préalable.\nProblème juridique : un employeur peut-il licencier un salarié pour motif personnel sans l’avoir convoqué à un entretien préalable, et quelles en sont les conséquences ?\nRègles : le licenciement pour motif personnel doit reposer sur une cause réelle et sérieuse (L1232-1). Avant toute décision, l’employeur doit convoquer le salarié à un entretien préalable (L1232-2). Si la procédure n’est pas respectée mais que la cause est réelle et sérieuse, le salarié a droit à une indemnité d’au plus un mois de salaire (L1235-2).\nApplication : les retards répétés, malgré deux avertissements, constituent des faits réels et suffisamment sérieux : le motif semble justifié. En revanche, M. Tessier n’a jamais été convoqué : la procédure n’a pas été respectée.\nConclusion : le licenciement est justifié sur le fond mais irrégulier en la forme ; M. Tessier peut obtenir une indemnité d’au plus un mois de salaire."
   },
 
@@ -2827,8 +2833,9 @@ function blocsRequisLe(d) {
 function jourValide(d, mpj) {
   if (d < debutBlocs() && !enRythmeCourt(d)) return ((mpj || minutesParJour()).get(d) || 0) >= objectifDuJour(d);
   if (blocsFaitsDuJour(d) < blocsRequisLe(d)) return false;
-  // carnet de BTS : depuis le 21 déc. 2026, la journée compte quand ses deux séances sont faites ; la mission (un sprint par
-  // jour) peut durer plusieurs jours. Les jours d'avant gardent leur règle : la séance et la mission du soir.
+  // carnet de BTS : depuis le 21 déc. 2026, la journée compte quand ses sprints exigés sont faits (du 21 au 27 déc. : les deux
+  // séances ; depuis le 29 : sa séance du jour, blocsRequisLe) ; la mission peut durer plusieurs jours. Les jours d'avant le 21
+  // gardent leur règle : la séance et la mission du soir.
   return d >= DEBUT_DEUX_SEANCES || d < debutProgramme() || d >= finProgramme() || estDimanche(d) || !!missionFaiteLe(d);
 }
 /* Les soirs prévus : ceux où l’élève s’est engagée à travailler. Par défaut, tous les soirs.
@@ -3028,14 +3035,25 @@ const DUREE_BLOC = 25, DUREE_PAUSE = 5;
 // La séance 2 se lance quand elle veut. Le quiz d'adaptation ne règle plus la durée (src/adaptation.js : gardé pour ses réponses).
 // Les jours d'avant gardent leur rythme (le palier daté ne touche pas au passé : planning, série, sérieux, Coco) :
 // la durée choisie au premier lancement puis au quiz d'adaptation, ses soirs de travail (région « soir-prevu »), la mission du soir.
-const DEBUT_DEUX_SEANCES = "2026-12-21";
+// Depuis le 28 déc. 2026 (ses données du 21 au 28 déc., demande de Thomas du 28) : une séance demandée par jour. Elle faisait
+// ses 12 sprints un jour sur 8, et rien le lendemain (0, 0, 2, 0, 12, 0, 7, puis 6 le 28 au soir) ; un jour où elle s'y met,
+// elle fait ses 6 sprints. La règle vaut dès le 28 : sa séance de ce soir-là compte.
+// La journée compte avec sa séance (6 sprints, même durée qu'avant) ; la séance 2 reste là, en bonus : jamais comptée en « raté ».
+// En semaine, la séance demandée alterne d'un jour à l'autre (le 28 déc. : SFD puis anglais, sa séance ; le 29 : CEJM puis culture générale) ;
+// le bonus propose l'autre paire. Le week-end ne change pas : SFD puis CEJM. Les jours d'avant gardent leur règle.
+const DEBUT_DEUX_SEANCES = "2026-12-21", DEBUT_UNE_SEANCE = "2026-12-28";
 const RYTHME_COURT = { depuis: "2026-12-01", bloc: 8, pause: 3,
   get travail() { return clamp(Number((S.config.adaptation || {}).minutes) || Number(S.config.travail) || 45, 10, 90); },
-  paliers: [{ depuis: DEBUT_DEUX_SEANCES, travail: 96 }] };
+  paliers: [{ depuis: DEBUT_DEUX_SEANCES, travail: 96 }, { depuis: DEBUT_UNE_SEANCE, travail: 48 }] };
 const SPRINTS_PAR_MATIERE = 3, SPRINTS_PAR_SEANCE = 2 * SPRINTS_PAR_MATIERE;
+const uneSeanceLe = (d) => (d || todayKey()) >= DEBUT_UNE_SEANCE;
 const estWeekEnd = (d) => [0, 6].includes(parseKey(d).getDay());
+// en semaine, depuis le 28 déc. : un jour sur deux, la paire CEJM + culture générale devient la séance demandée (la 1re)
+const jourCEJM = (d) => uneSeanceLe(d) && !estWeekEnd(d) && daysBetween(DEBUT_UNE_SEANCE, d) % 2 === 1;
 // Une semaine ordinaire : en semaine, SFD puis anglais, et CEJM puis culture générale ; le week-end, SFD puis CEJM aux deux
-const SEANCES_BASE = (d) => (estWeekEnd(d) ? [["sfd", "cejm"], ["sfd", "cejm"]] : [["sfd", "anglais"], ["cejm", "cge"]]);
+const SEANCES_BASE = (d) => (estWeekEnd(d) ? [["sfd", "cejm"], ["sfd", "cejm"]] : jourCEJM(d) ? [["cejm", "cge"], ["sfd", "anglais"]] : [["sfd", "anglais"], ["cejm", "cge"]]);
+// la matière de la mission du jour d (pas finie, ou finie ce jour-là), null sans mission
+const matiereMissionLe = (d) => { const M = missionDuJour(d); return M && MISSIONS[M.type] ? ((CHAP[chapitreMission(M)] || {}).mat || MISSIONS[M.type].mat) : null; };
 // Les épreuves du BTS (choix de Will du 21 déc. 2026) : pas de séance un jour d'épreuve (11, 12, 13, 20 et 21 mai), ni après la
 // dernière ; une matière dont l'épreuve est passée sort des séances et la SFD prend sa place (du 14 au 19 mai, il ne reste qu'elle).
 const epreuveDe = (mat) => EPREUVES_DATEES.find((e) => e.mat === mat) || null;
@@ -3050,11 +3068,22 @@ const suiteMissionDemain = (d) => { const s = soirPrevuApres(d); return soirPrev
 const seanceAVenir = (d) => soirPrevu(soirPrevuApres(d));
 // Les matières des deux séances du jour d. Les 7 jours avant un DS (et son jour), sa matière prend toute sa séance :
 // « CEJM puis CEJM » au lieu de « CEJM puis culture générale » ; le week-end, la séance 2 (choix de Will du 21 déc. 2026).
+// Depuis le 28 déc., c'est la séance demandée (la 1re) qui devient celle du DS, et l'autre paire du jour passe en bonus ;
+// et la matière de la mission passe en second dans la première séance qui l'a : l'autre matière sert d'échauffement.
 function SEANCES_DU_JOUR(d) {
   d = d || todayKey();
-  const s = SEANCES_BASE(d).map((x) => x.map((m) => (epreuvePassee(m, d) && !epreuvePassee("sfd", d) ? "sfd" : m)));
+  let s = SEANCES_BASE(d).map((x) => x.map((m) => (epreuvePassee(m, d) && !epreuvePassee("sfd", d) ? "sfd" : m)));
   const X = matiereDSLe(d);
-  if (X && !epreuvePassee(X, d) && !apresBTS(d)) { const i = s.findIndex((x) => x.includes(X)); s[estWeekEnd(d) || i < 0 ? 1 : i] = [X, X]; }
+  if (X && !epreuvePassee(X, d) && !apresBTS(d)) {
+    const i = s.findIndex((x) => x.includes(X));
+    if (uneSeanceLe(d)) s = [[X, X], estWeekEnd(d) || i < 0 ? s[0] : s[1 - i]];
+    else s[estWeekEnd(d) || i < 0 ? 1 : i] = [X, X];
+  }
+  if (uneSeanceLe(d)) { // la séance 1 déjà faite : c'est dans la séance bonus que la mission continue (le week-end, elle a sa matière)
+    const mM = matiereMissionLe(d), dep = blocsFaitsDuJour(d) >= SPRINTS_PAR_SEANCE ? 1 : 0;
+    const i = mM ? s.findIndex((x, k) => k >= dep && x.includes(mM)) : -1;
+    if (i >= 0 && s[i][0] === mM && s[i][1] !== mM) s[i] = [s[i][1], s[i][0]];
+  }
   return s;
 }
 const NOM_SEANCE = { sfd: "la SFD", cejm: "la CEJM", anglais: "l’anglais", cge: "la culture générale" };
@@ -3150,8 +3179,11 @@ const ROLES_BLOC = {
 };
 /* La journée du carnet de BTS (rythme réglé par Thomas, 20 déc. 2026) : deux séances, chacune deux matières de 3 sprints
    (SEANCES_DU_JOUR, région « rythme ») ; une séance s'arrête après ses 6 sprints (région « seance-tranche »).
-   - La mission imposée passe en premier dans les sprints de sa matière, un seul sprint par jour : si elle n'est pas finie,
-     elle reprend le lendemain sur son brouillon ; si sa matière n'est pas au programme du jour (l'anglais le week-end), elle attend.
+   Depuis le 28 déc. 2026, seule la première est demandée ; la seconde est un bonus (région « seance-bonus »).
+   - Depuis le 28 déc. : la mission imposée prend les 3 sprints de sa matière, d'affilée, après l'autre matière de sa séance ;
+     si elle n'est pas finie, elle reprend sur son brouillon à la prochaine séance qui a sa matière.
+   - Avant : la mission imposée passait en premier dans les sprints de sa matière, un seul sprint par jour : si elle n'était pas finie,
+     elle reprenait le lendemain sur son brouillon ; si sa matière n'est pas au programme du jour (l'anglais le week-end), elle attend.
    - Dans une matière, le même chapitre pour ses sprints de la séance (le premier de son classement ; le week-end, la SFD
      et la CEJM reviennent à la séance 2 avec leur chapitre suivant), cartes et quiz en alternance d'une fois à l'autre.
    - Un sprint bonus (après les 12) : la mission si elle n'est pas finie, sinon la matière la plus en retard sur sa part.
@@ -3225,15 +3257,23 @@ function planSeance(nb, opts) {
     if (bm) blocs.push(bm);
     else { const m = matiereEnRetard(activesLe(actives, auj), minutesParMatiere7j(), null); const b = m ? sprintDe(m, 0) : null; if (b) blocs.push(b); }
   } else {
+    // Depuis le 28 déc. 2026, la mission prend les 3 sprints de sa matière, d'affilée (SEANCES_DU_JOUR l'a mise en second dans
+    // sa séance) : 24 min de travail coupées en tranches de 8 min, une par jour, lui prenaient 3 jours (Ponthieu, du 23 au 25 déc.),
+    // et la mission CEJM s'est arrêtée au milieu d'une phrase. Avant : un seul sprint, le premier de sa matière.
+    const traite = uneSeanceLe(auj), s1Faite = traite && blocsFaitsDuJour(auj) >= SPRINTS_PAR_SEANCE; // séance 1 faite : la mission va au bonus
     let missionPlacee = !bm;
-    SEANCES_DU_JOUR(auj).forEach((mats, iS) => mats.forEach((m) => {
+    SEANCES_DU_JOUR(auj).forEach((mats, iS) => mats.forEach((m, iM) => {
       if (!actives.includes(m)) return;
       const rang = fois[m] || 0; fois[m] = rang + 1;
+      const ici = !missionPlacee && bm.mat === m && (!traite || iM === mats.lastIndexOf(m)) && !(s1Faite && iS === 0);
       for (let k = 0; k < SPRINTS_PAR_MATIERE; k++) {
         let b;
-        if (!missionPlacee && bm.mat === m) { b = bm; missionPlacee = true; } else b = sprintDe(m, rang);
+        if (ici && traite) b = blocMission(M, k + 1, k === SPRINTS_PAR_MATIERE - 1, SPRINTS_PAR_MATIERE);
+        else if (ici && k === 0) b = bm;
+        else b = sprintDe(m, rang);
         if (b) blocs.push(Object.assign(b, { seance: iS + 1 }));
       }
+      if (ici) missionPlacee = true;
     }));
   }
   blocs.forEach((b) => { b.duree = RYTHME_COURT.bloc; });
@@ -3248,7 +3288,8 @@ function blocMission(M, k, dernier, nbM) {
   return { role: "mission", mat: matM, chap: chapM, mission: M.type, file: [["mission"], ...suite],
     revisions: [chapM, ...classementMat(matM).filter((c) => c.id !== chapM).slice(0, 2).map((c) => c.id)],
     titre: M.faite ? `Suite de la mission · ${CHAP[chapM] ? CHAP[chapM].court : def.court}` : `Mission · ${titreMission(M)}${nbM > 1 ? ` (${k}/${nbM})` : ""}`,
-    detail: M.faite ? "mission accomplie : quiz sur son chapitre" : k > 1 || M.commencee ? "suite : tu reprends ton brouillon là où tu t’es arrêtée" : def.detail };
+    detail: M.faite ? "mission accomplie : quiz sur son chapitre" : k > 1 && nbM > 1 && uneSeanceLe() ? "la suite, après la pause : ton brouillon t’attend"
+      : k > 1 || M.commencee ? "suite : tu reprends ton brouillon là où tu t’es arrêtée" : def.detail };
 }
 
 /* ---------- Échéances ---------- */
@@ -4048,7 +4089,7 @@ function afficherFin(zone, minutes, resume, fermer) {
     h("div", { class: "tampon-zone" },
       h("div", { class: "tampon bleu" }, `+${fmtMin(minutes)}`),
       h("p", null, resume || ""),
-      h("p", { class: "sous" }, jourValide(auj) ? "Ta journée est déjà validée : ça, c’est du bonus." : `Ça compte dans tes minutes, mais ça ne remplace pas tes deux séances (${faits} ${mot}${faits > 1 ? "s" : ""} sur ${nb}) : ce sont elles qui valident ta journée.`)),
+      h("p", { class: "sous" }, jourValide(auj) ? "Ta journée est déjà validée : ça, c’est du bonus." : (uneSeanceLe(todayKey()) ? `Ça compte dans tes minutes, mais ça ne remplace pas ta séance du jour (${faits} ${mot}${faits > 1 ? "s" : ""} sur ${nb}) : c’est elle qui valide ta journée.` : `Ça compte dans tes minutes, mais ça ne remplace pas tes deux séances (${faits} ${mot}${faits > 1 ? "s" : ""} sur ${nb}) : ce sont elles qui valident ta journée.`))),
     h("button", { class: "btn grand primaire", type: "button", onclick: fermer }, "Fermer"));
 }
 
@@ -4283,7 +4324,7 @@ function actMission(zone, p, ctx) {
   const entete = (etapes, k) => h("div", { class: "mission-tete" },
     h("div", { class: "repere" }, repere(etapes, k)),
     h("h3", null, `Mission · ${titreMission(M)}`),
-    // carnet de BTS : pas de « En retard » (une mission avance d’un sprint par soir)
+    // carnet de BTS : pas de « En retard » (une mission prend plusieurs sprints, sur un ou plusieurs jours)
     h("div", { class: "puces" }, h("span", { class: "puce bac" }, "Mission imposée")),
     k < etapes.length ? h("p", { class: "petit" }, `${etapes[k].duree.replace(/^./, (c) => c.toUpperCase())}. Ton brouillon est gardé à chaque mot : si le ${motDuJour(jour)} se termine, tu reprendras ici. Astuce : le micro de ton clavier permet de dicter.`) : null);
 
@@ -4391,6 +4432,8 @@ function actMission(zone, p, ctx) {
     return Number.isFinite(n) ? n : null;
   };
   const fmtNombre = (n) => (Math.round(n * 1000) / 1000).toLocaleString("fr-FR");
+  // 28 déc. 2026 : le bon nombre avec le mauvais signe (son BFR de Ponthieu, écrit « −25 500 € » pour 25 500 €) : on le lui dit
+  const signeFauxCalc = (c, v) => v != null && c.valeur !== 0 && v !== 0 && Math.sign(v) !== Math.sign(c.valeur) && Math.abs(Math.abs(v) - Math.abs(c.valeur)) <= (c.tolerance ?? 1);
   const vueCas = (d) => h("div", { class: "doc-texte" }, h("p", { class: "doc-titre" }, d.titre),
     d.entreprise ? h("p", { class: "petit" }, d.entreprise) : null,
     ...(d.texte || []).map((t) => h("p", { lang: "en" }, t)),
@@ -4405,7 +4448,7 @@ function actMission(zone, p, ctx) {
   const resultatsCalc = () => doc.champs ? h("div", { class: "carte" }, h("h3", { class: "h2" }, "Les bons résultats"),
     h("table", { class: "tab" }, h("tbody", null, doc.champs.map((c) => {
       const ok = ((etat.calc || {}).justes || []).includes(c.id);
-      return h("tr", null, h("th", { scope: "row" }, c.label), h("td", { class: "n tnum" }, fmtNombre(c.valeur)), h("td", null, ok ? "✓ juste" : `✗ tu avais ${R[c.id] || "—"}`));
+      return h("tr", null, h("th", { scope: "row" }, c.label), h("td", { class: "n tnum" }, fmtNombre(c.valeur)), h("td", null, ok ? "✓ juste" : `✗ tu avais ${R[c.id] || "—"}${signeFauxCalc(c, lireNombre(R[c.id])) ? " : le nombre est bon, pas le signe" : ""}`));
     }))),
     h("details", { class: "repli" }, h("summary", null, "Les formules et les calculs"), h("ul", null, doc.champs.map((c) => h("li", null, h("b", null, c.label + " : "), c.formule))))) : null;
 
@@ -4540,10 +4583,89 @@ Réponds uniquement avec un objet JSON valide : {"note":12,"points_forts":["..."
   const missionRedigee = () => {
     const etapesA = etapesCas();
     if (!etapesA) return quizSeq();
+    // la mission CEJM pas à pas (28 déc. 2026), quand le cas a son contenu guidé : à la place de l'assistant à deux étapes
+    if (doc.type === "cejm" && Array.isArray(doc.guide) && doc.guide.length) return verifsConsigne(etapesA, () => cejmGuidee(etapesA));
     verifsConsigne(etapesA, () => assistant(etapesA, () => corrigeCas(etapesA)));
   };
 
   // Les calculs : vérifiés dès qu’elle les donne, avec la formule ; une erreur va tout de suite au carnet
+  // Les outils du pas à pas (interpréter un calcul, raisonner en CEJM) : un choix parmi trois, que le carnet explique,
+  // puis sa phrase, commencée pour elle ; l'état (étape, choix, fini) est gardé dans etat.lecture
+  // les conseils dans un ordre mélangé, mais toujours le même pour un cas : après un rechargement, rien ne bouge
+  const ordreStable = (arr, graine) => arr.map((x, i) => [x, (i * 7 + graine) % 11]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
+  const lec = () => (etat.lecture = etat.lecture || { k: 0, choix: {} });
+  // ce qu’elle a ajouté au début de phrase donné : au moins 4 mots
+  const ajoutSuffisant = (txt, debut, min) => motsDe(String(txt || "").startsWith(debut) ? String(txt).slice(debut.length) : txt).length >= min;
+  const phrase = (id, debut, titre, aide, min) => {
+    const msg = h("p", { class: "erreur-champ", "aria-live": "polite" });
+    const ta = h("textarea", { id: "m-" + id, class: "copie courte", oninput: (e) => { R[id] = e.target.value; noterJourChamp(id); if (msg.textContent) { msg.textContent = ""; el.classList.remove("ko"); } sauver(); } });
+    const el = h("div", { class: "champ-mission lire-phrase", hidden: true },
+      h("label", { class: "champ", for: "m-" + id }, h("b", null, titre), h("span", { class: "aide" }, aide)), ta, msg);
+    return { el, ta, msg, montrer: () => { if (!R[id]) R[id] = debut; ta.value = R[id]; el.hidden = false; }, ok: () => ajoutSuffisant(R[id], debut, min) };
+  };
+  const choixGuide = (options, bonne, cle, surChoix, nom) => {
+    const boutons = options.map((lab, i) => h("button", { type: "button", onclick: () => { if (lec().choix[cle] != null) return; lec().choix[cle] = i; surChoix(i, true); } }, lab));
+    const marquer = (i) => boutons.forEach((b, j) => { b.disabled = true; b.setAttribute("aria-pressed", String(j === i)); if (j === bonne) b.classList.add("bon"); else if (j === i) b.classList.add("mauvais"); });
+    return { el: h("div", { class: "qcm lire-choix", role: "group", "aria-label": nom }, ...boutons), marquer, rejouer: (i) => surChoix(i, false) };
+  };
+  const minusculeDebut = (t) => t.replace(/^./, (x) => x.toLowerCase());
+  /* La mission CEJM pas à pas (demande de Thomas du 28 déc. 2026 : que le carnet l'aide vraiment). Ses données du 27 déc. :
+     quiz de méthode 1 sur 6, trois « pas compris » (qualifier les faits, poser le problème), et la mission Vitalys arrêtée au
+     milieu d'une phrase, l'article de loi recopié à la place du problème. Le calcul pas à pas, lui, a marché : Ponthieu, bloquée
+     deux jours sur l'interprétation libre, finie en un sprint le 25 déc. Ici, pour chacun des 5 temps du raisonnement : elle
+     choisit la bonne formulation parmi trois (le carnet dit pourquoi, et une erreur va au carnet d'erreurs), puis écrit sa
+     phrase, commencée pour elle. Ses phrases forment sa copie (faits, problème, règle, application, conclusion), corrigée comme
+     avant (corrigeCas). Un brouillon écrit avant le pas à pas reste à côté, sous « Ton brouillon d'avant » : rien ne se perd. */
+  const cejmGuidee = (etapesA) => {
+    const G = doc.guide, L = lec();
+    const etapesG = G.map((g) => ({ titre: g.titre, duree: g.duree }));
+    if (!L.cejm) {
+      G.forEach((g) => { const t = String(R[g.id] || "").trim(); if (t && !t.startsWith(g.debut.trim())) { R["brouillon-" + g.id] = R[g.id]; R[g.id] = ""; } });
+      L.cejm = true; sauver(true, false);
+    }
+    const graine = (txt) => [...txt].reduce((a, x) => a + x.charCodeAt(0), 0);
+    const ecran = (k) => {
+      if (L.fini || k >= G.length) { L.fini = true; etat.etape = etapesA.length; sauver(true); corrigeCas(etapesA); vider2(); return; }
+      const g = G[k], cle = "cejm-" + g.id, options = ordreStable(g.choix, graine(doc.id + g.id)), bonne = options.indexOf(g.choix[0]);
+      const retour = h("div", { class: "lire-retour", "aria-live": "polite" });
+      const ph = phrase(g.id, g.debut, "② Ta phrase", g.aide, g.min);
+      const msg = h("p", { class: "petit", "aria-live": "polite" });
+      const montrer = (i) => {
+        q.marquer(i); msg.textContent = ""; // « Choisis d’abord… » ne vaut plus une fois qu’elle a choisi
+        // la bonne est encadrée en vert (marquer) ; un lecteur d'écran l'entend en entier
+        retour.replaceChildren(h("p", null, h("b", null, i === bonne ? "Oui. " : "Pas tout à fait : la bonne est en vert. "),
+          i === bonne ? null : h("span", { class: "sr" }, `La bonne : « ${g.choix[0].replace(/\.$/, "")} ». `), g.pourquoi));
+        ph.montrer();
+      };
+      const q = choixGuide(options, bonne, cle, (i, nouveau) => {
+        if (nouveau) {
+          noterJourChamp(g.id);
+          if (i !== bonne) ajouterErreur({ mat, chap, type: "cours", source: "mission", description: `${doc.titre} : ${g.titre.toLowerCase()} : tu avais choisi « ${options[i]} »`, aRetenir: g.pourquoi });
+          sauver(true);
+        }
+        montrer(i);
+      }, g.question);
+      const suite = h("button", { class: "btn grand primaire", type: "button", onclick: () => {
+        if (L.choix[cle] == null) { msg.textContent = "Choisis d’abord la bonne formulation."; return; }
+        const pasFini = !ph.ok() ? `Complète ta phrase : encore quelques mots, au moins ${g.min}.` : g.questionFinale && !String(R[g.id] || "").includes("?") ? "Écris-la sous forme de question, avec un point d’interrogation." : "";
+        if (pasFini) { ph.msg.textContent = pasFini; ph.el.classList.add("ko"); ph.ta.focus(); return; }
+        L.k = k + 1; sauver(true); ecran(L.k); vider2();
+      } }, k + 1 < G.length ? `Suivant : ${G[k + 1].titre.toLowerCase()}` : "Voir le corrigé");
+      const avant = R["brouillon-" + g.id];
+      vider(zone).append(entete(etapesG, k), k === 0 ? consigneCas() : null, // la consigne une fois ; ensuite, le cas replié en bas
+        k === 0 ? bandeau("info", "Le raisonnement juridique en 5 temps. À chaque temps : tu choisis la bonne formulation, le carnet te dit pourquoi, puis tu écris ta phrase.") : null,
+        h("div", { class: "carte lire-indicateur" },
+          h("h3", { class: "h2" }, g.titre), h("p", { class: "sous" }, g.explication),
+          h("p", { class: "champ" }, h("b", null, "① " + g.question)), q.el, msg, retour),
+        ph.el,
+        avant ? h("details", { class: "repli" }, h("summary", null, "Ton brouillon d’avant"), h("p", null, avant)) : null,
+        suite,
+        k > 0 ? h("button", { class: "btn fantome", type: "button", onclick: () => { L.k = k - 1; sauver(true, false); ecran(L.k); vider2(); } }, "Revenir à l’étape précédente") : null,
+        blocCas(k === 0));
+      if (L.choix[cle] != null) montrer(L.choix[cle]);
+    };
+    ecran(Math.min(L.k || 0, G.length));
+  };
   const missionCalcul = () => {
     const etapesI = [{ titre: "Interpréter", duree: "environ 10 min", avant: () => [consigneCas(), resultatsCalc(), blocCas(false)], champs: [
       { id: "interpretation", label: "Ce que montrent ces chiffres", aide: "Pour chaque résultat : ce qu’il veut dire pour l’entreprise, en une phrase au moins.", min: 40, long: true },
@@ -4556,34 +4678,16 @@ Réponds uniquement avec un objet JSON valide : {"note":12,"points_forts":["..."
     const nomIndicateur = (c) => c.label.replace(/\s*\([^)]*\)$/, "");
     // (l’espace fine des milliers se voit à peine dans les titres : une espace insécable normale)
     const valeurIndicateur = (c) => { const v = fmtNombre(c.valeur).replace(/\u202f/g, "\u00a0").replace(/^-/, "−"); return c.sansUnite ? v : /en %/.test(c.label) ? `${v} %` : /jours/.test(c.label) ? `${v} jours` : `${v} €`; };
-    // les conseils dans un ordre mélangé, mais toujours le même pour un cas : après un rechargement, rien ne bouge
-    const ordreStable = (arr, graine) => arr.map((x, i) => [x, (i * 7 + graine) % 11]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
     const guide = doc.champs.every((c) => c.lire && SERT_INDICATEUR[c.id]) && !!doc.conclure;
     const etapesG = [{ titre: "Calculer", duree: "environ 10 min" }, ...doc.champs.map((c) => ({ titre: nomIndicateur(c), duree: "environ 2 min" })), { titre: "Conclure", duree: "environ 3 min" }];
     const affichage = guide ? etapesG : [{ titre: "Calculer", duree: "environ 10 min" }, ...etapesI];
     const interpreter = () => { if (guide) lireGuide(); else assistant(etapesI, () => corrigeCas(etapesI)); vider2(); };
-    const lec = () => (etat.lecture = etat.lecture || { k: 0, choix: {} });
     const lireGuide = () => {
       const L = lec(), k = Math.min(L.k || 0, doc.champs.length);
       if (L.fini) { R.interpretation = phrasesLues(); etat.etape = etapesI.length; corrigeCas(etapesI); return; }
       if (k < doc.champs.length) ecranIndicateur(k); else ecranConclure();
     };
     const phrasesLues = () => doc.champs.map((c) => String(R["lire-" + c.id] || "").trim()).filter(Boolean).join("\n");
-    // ce qu’elle a ajouté au début de phrase donné : au moins 4 mots
-    const ajoutSuffisant = (txt, debut, min) => motsDe(String(txt || "").startsWith(debut) ? String(txt).slice(debut.length) : txt).length >= min;
-    const phrase = (id, debut, titre, aide, min) => {
-      const msg = h("p", { class: "erreur-champ", "aria-live": "polite" });
-      const ta = h("textarea", { id: "m-" + id, class: "copie courte", oninput: (e) => { R[id] = e.target.value; noterJourChamp(id); if (msg.textContent) { msg.textContent = ""; el.classList.remove("ko"); } sauver(); } });
-      const el = h("div", { class: "champ-mission lire-phrase", hidden: true },
-        h("label", { class: "champ", for: "m-" + id }, h("b", null, titre), h("span", { class: "aide" }, aide)), ta, msg);
-      return { el, ta, msg, montrer: () => { if (!R[id]) R[id] = debut; ta.value = R[id]; el.hidden = false; }, ok: () => ajoutSuffisant(R[id], debut, min) };
-    };
-    const choixGuide = (options, bonne, cle, surChoix, nom) => {
-      const boutons = options.map((lab, i) => h("button", { type: "button", onclick: () => { if (lec().choix[cle] != null) return; lec().choix[cle] = i; surChoix(i, true); } }, lab));
-      const marquer = (i) => boutons.forEach((b, j) => { b.disabled = true; b.setAttribute("aria-pressed", String(j === i)); if (j === bonne) b.classList.add("bon"); else if (j === i) b.classList.add("mauvais"); });
-      return { el: h("div", { class: "qcm lire-choix", role: "group", "aria-label": nom }, ...boutons), marquer, rejouer: (i) => surChoix(i, false) };
-    };
-    const minusculeDebut = (t) => t.replace(/^./, (x) => x.toLowerCase());
     const SIGNES = [["bon", "Bon signe", "un bon signe"], ["normal", "Normal", "normal"], ["alerte", "Signal d’alerte", "un signal d’alerte"]];
     const ecranIndicateur = (k) => {
       const c = doc.champs[k], li = c.lire, id = "lire-" + c.id, L = lec();
@@ -4684,6 +4788,7 @@ Réponds uniquement avec un objet JSON valide : {"note":12,"points_forts":["..."
         const uniteEnTrop = x.c.sansUnite && /[%€]/.test(brut);
         if (!uniteEnTrop && Math.abs(v - x.c.valeur) <= (x.c.tolerance ?? 1)) justes.push(x.c.id);
         else if (uniteEnTrop) ajouterErreur({ mat, chap, type: "formule", description: `${doc.titre} : ${x.c.label} écrit « ${brut} » : ce ratio s’écrit sans unité`, aRetenir: `Un ratio comme celui-ci s’écrit sans unité : ${fmtNombre(x.c.valeur)}, pas ${fmtNombre(x.c.valeur)} %.`, source: "mission" });
+        else if (signeFauxCalc(x.c, v)) ajouterErreur({ mat, chap, type: "formule", description: `${doc.titre} : ${x.c.label} = ${fmtNombre(v)} au lieu de ${fmtNombre(x.c.valeur)} (le nombre est bon, pas le signe)`, aRetenir: `Ici, le résultat est ${x.c.valeur < 0 ? "négatif" : "positif"} : ${x.c.formule}`, source: "mission" });
         else ajouterErreur({ mat, chap, type: "formule", description: `${doc.titre} : ${x.c.label} = ${fmtNombre(v)} au lieu de ${fmtNombre(x.c.valeur)}`, aRetenir: x.c.formule, source: "mission" });
       }
       etat.calc = { verifie: true, justes };
@@ -4790,7 +4895,7 @@ const sprintsTravailles = (d) => (etatCoco().journal || []).filter((j) => j.d ==
 function voyageDuSoir(d) {
   d = d || todayKey();
   const graines = grainesDuJour(d), nb = Math.max(1, nbBlocsDuJour(d)), fait = Math.min(sprintsTravailles(d), nb);
-  if (jourValide(d)) return { etape: "nid", p: 1, graines, texte: "Il est rentré au nid, le ventre plein. Bonne nuit !" };
+  if (jourValide(d)) return { etape: "nid", p: 1, graines, texte: "Il est rentré au nid, le ventre plein. À demain !" };
   if (graines < GRAINES_DECOLLAGE) return { etape: "manger", p: 0, graines, texte: `Il mange : ${graines} / ${GRAINES_DECOLLAGE} graines pour décoller. 1 réponse = 1 graine.` };
   if (fait >= nb) { const M = missionDuJour(d); return { etape: "retour", p: 0.95, graines, texte: `Il voit le nid : finis ${M && !M.faite ? "la mission" : "la séance"} pour qu’il se pose.` }; }
   // le vol se partage entre les sprints qui restaient au décollage : l’arbre à mi-chemin, le nid au bout
@@ -4855,7 +4960,7 @@ const COCO_REPLIQUES = {
   aller: ["Je vole vers l’arbre à fruits.", "L’arbre approche. Continue comme ça."],
   retour: ["J’ai mes fruits : je rentre au nid.", "Le nid n’est plus très loin."],
   bonus: ["Je suis déjà au nid. Un sprint bonus, et tu prends de l’avance."],
-  fin: ["Rentré au nid, le ventre plein. Bonne nuit !", "Au nid. Je suis fier de toi."],
+  fin: ["Rentré au nid, le ventre plein. À demain !", "Au nid. Je suis fier de toi."],
   incompris: ["Merci de l’avoir dit : c’est comme ça qu’on finit par comprendre."]
 };
 const cocoDit = (cle) => { const l = COCO_REPLIQUES[cle] || [""]; return l[Math.floor(Math.random() * l.length)]; };
@@ -5375,7 +5480,7 @@ function carteRecre() {
     h("div", { class: "carte-titre" }, h("h2", { id: "titre-recre" }, "Récré · culture générale"), h("span", { class: "puce" }, "Pas du travail")),
     h("p", { class: "sous" }, "Vrai ou faux, avec l’histoire derrière. C’est pour te cultiver : ça ne compte jamais dans tes séances, même si tu y passes des heures."),
     min >= 1 ? h("p", { class: "petit" }, `${fmtMin(min)} de récré aujourd’hui, non comptées comme travail.`) : null,
-    h("button", { class: "btn grand", type: "button", onclick: ouvrirRecre }, seanceFaite ? "Ouvrir la récré" : "Ouvrir la récré (tes séances passent avant)"));
+    h("button", { class: "btn grand", type: "button", onclick: ouvrirRecre }, seanceFaite ? "Ouvrir la récré" : (uneSeanceLe(todayKey()) ? "Ouvrir la récré (ta séance passe avant)" : "Ouvrir la récré (tes séances passent avant)")));
 }
 
 function ouvrirRecre() {
@@ -5411,14 +5516,14 @@ function ouvrirRecre() {
           vusIci++;
           vus = vus.filter((v) => v !== i).concat(i);
           expl.append(h("p", { class: "retour-q" }, h("b", null, `${juste ? "Bien vu" : "Raté"} : c’est ${x.v ? "vrai" : "faux"}. `), x.e),
-            !seanceFaite && vusIci % 8 === 0 ? bandeau("alerte", "Ça fait 8 anecdotes. Tes séances du jour ne sont pas faites : elles passent avant.") : null,
+            !seanceFaite && vusIci % 8 === 0 ? bandeau("alerte", (uneSeanceLe(todayKey()) ? "Ça fait 8 anecdotes. Ta séance du jour n’est pas faite : elle passe avant." : "Ça fait 8 anecdotes. Tes séances du jour ne sont pas faites : elles passent avant.")) : null,
             h("button", { class: "btn primaire", type: "button", onclick: () => { k++; montrer(); } }, "Une autre"));
         };
         const boutons = h("div", { class: "rangee etire" },
           h("button", { class: "btn grand", type: "button", onclick: () => repondre(true) }, "Vrai"),
           h("button", { class: "btn grand", type: "button", onclick: () => repondre(false) }, "Faux"));
         vider(f.corps).append(
-          seanceFaite ? h("p", { class: "petit" }, "Récré : ce temps ne compte pas comme travail.") : bandeau("info", h("b", null, "Récré, pas travail. "), "Tes séances du jour ne sont pas faites : la récré ne les remplace pas et ne compte dans aucune minute."),
+          seanceFaite ? h("p", { class: "petit" }, "Récré : ce temps ne compte pas comme travail.") : bandeau("info", h("b", null, "Récré, pas travail. "), (uneSeanceLe(todayKey()) ? "Ta séance du jour n’est pas faite : la récré ne la remplace pas et ne compte dans aucune minute." : "Tes séances du jour ne sont pas faites : la récré ne les remplace pas et ne compte dans aucune minute.")),
           h("div", { class: "compteur" }, h("span", null, `Anecdote ${vusIci + 1}`), h("span", { class: "tnum" }, vusIci ? `${bons}/${vusIci} bien vues` : "")),
           h("div", { class: "flash" }, h("div", { class: "petit" }, "Vrai ou faux ?"), h("div", { class: "q" }, x.a)),
           boutons, expl);
@@ -5492,7 +5597,9 @@ function lancerSoiree(opts) {
   if (!etat) {
     const nb = blocsRequisLe(todayKey());
     const faits = blocsFaitsDuJour(todayKey());
-    const bonus = !!opts.bonus || faits >= nb;
+    // carnet de BTS : depuis le 28 déc. 2026, une séance est demandée par jour (6 sprints). La séance bonus se lance comme une vraie
+    // séance (les 6 sprints de l'autre paire, comptés dans sa journée) ; le sprint bonus vient seulement après les deux séances.
+    const bonus = !!opts.bonus || faits >= (uneSeanceLe(todayKey()) ? 2 * SPRINTS_PAR_SEANCE : nb);
     const plan = planSeance(bonus ? 1 : nb, { bonus });
     // carnet de BTS : deux séances par jour ; une séance s'arrête au bout de ses 6 sprints, la suivante reprend au 7e
     const debutT = Math.min(faits, plan.blocs.length - 1), finT = faits < SPRINTS_PAR_SEANCE ? SPRINTS_PAR_SEANCE : plan.blocs.length;
@@ -5713,6 +5820,13 @@ function lancerSoiree(opts) {
       const d = seq.length ? activiteDeBloc(seq[etat.kRempl++ % seq.length], etat) : null;
       if (d && !(etat.derniere && etat.derniere.type === d.type && etat.derniere.chap === (d.chap || null))) return d;
     }
+    // carnet de BTS (28 déc. 2026) : plus de révision neuve dans ce sprint. Le 25 déc., après minuit, le même quiz de culture
+    // générale, déjà su (6/6), est revenu 17 fois en deux sprints. D'abord ses questions ratées, toutes matières, 4 fois au plus
+    // par séance (elle en avait 70 à reprendre) ; puis ses erreurs à relire, 2 fois au plus (85 jamais relues au 28 déc.) ;
+    // seulement ensuite le quiz à pièges du chapitre, comme avant.
+    const rat = (etat.ratees || 0) < 4 ? questionsRatees(5) : [];
+    if (rat.length) { etat.ratees = (etat.ratees || 0) + 1; return { type: "quiz", chap: rat[0].chap, ratees: 5, direct: true, titre: "Tes questions ratées" }; }
+    if ((etat.relire || 0) < 2 && erreursNonRelues().length) { etat.relire = (etat.relire || 0) + 1; return { type: "erreurs", titre: "Relire tes erreurs" }; }
     const c = CHAP[b.chap] ? b.chap : chaps[0]; // les sprints sans chapitre (test, points faibles) : le premier de leurs révisions
     return { type: "quiz", chap: c, direct: true, titre: `Quiz à pièges · ${CHAP[c].court}` };
   }
@@ -5747,10 +5861,13 @@ function lancerSoiree(opts) {
     const dernier = etat.iBloc + 1 >= etat.plan.nb;
     const enMission = etat.encours && etat.encours.type === "mission";
     const el = bandeau("alerte",
-      // carnet de BTS : la mission ne prend qu'un sprint par jour ; la suite le lendemain. Une leçon en cours (avant la mission,
+      // carnet de BTS : depuis le 28 déc. 2026, la mission a ses 3 sprints d'affilée (pause, puis elle la reprend ; après le 3e, à sa
+      // prochaine séance de sa matière) ; avant, un sprint par jour et la suite le lendemain. Une leçon en cours (avant la mission,
       // les cartes ou le quiz, ou ouverte après un « pas compris ») est gardée à son étape (src/lecons.js) : elle reprendra là.
       h("b", null, `${dureeBloc()} minutes : ${MOT} terminé.`), " ", f.corps.querySelector(".lecon")
         ? `Ta leçon est gardée à l’étape où tu en es : elle reprendra là la prochaine fois${enMission ? ", avant ta mission" : ""}. Finis-la si tu veux, sinon ${dernier ? "c’est fini pour cette séance." : "pause, puis la suite."}`
+        : enMission && uneSeanceLe(etat.date) && !dernier && (etat.plan.blocs[etat.iBloc + 1] || {}).role === "mission" ? "Ta mission est gardée telle quelle : pause, puis tu la reprends là où tu en es."
+        : enMission && uneSeanceLe(etat.date) ? `Ta mission est gardée telle quelle${quandMissionBTS(etat.date) ? ` : tu la reprendras ${quandMissionBTS(etat.date)}.` : ", mais seulement aujourd’hui : c’est la dernière avant le BTS."}${dernier ? "" : " Pause, puis la suite."}`
         : enMission ? `Ta mission est gardée telle quelle${suiteMissionDemain(etat.date) ? " : tu la reprendras demain." : ", mais seulement aujourd’hui : c’est la dernière avant le BTS."}${dernier ? "" : " Pause, puis la suite."}` : dernier ? "Termine ce que tu fais, puis c’est fini pour cette séance." : "Termine ce que tu fais, puis pause.",
       h("div", { style: "margin-top:8px" }, h("button", { class: "btn petit-btn primaire", type: "button", onclick: async () => {
         const d = etat.encours;
@@ -5839,7 +5956,23 @@ function lancerSoiree(opts) {
     if (!arret) demarrerBloc(false);
   }
   function bilan() {
-    // carnet de BTS : la séance 1 finie (la journée en compte deux) : pas de questionnaire, la séance 2 l'attend
+    // carnet de BTS. Depuis le 28 déc. 2026, la séance 1 (la seule demandée) a son bilan, comme avant les deux séances ; à la fin
+    // de la séance bonus, pas de questionnaire (elle y a répondu après la séance 1) : on fête, avec ses progrès du jour.
+    if (!etat.bonus && uneSeanceLe(etat.date) && ((etat.plan.blocs[0] || {}).seance || 1) === 2) {
+      majChips();
+      etat.phase = "fini"; oublierSeance(); nettoyer();
+      const faitsJ = blocsFaitsDuJour(etat.date);
+      vider(f.corps).append(
+        bulleCoco("Séance bonus finie : tu as fait plus que ta journée. Chapeau !", 64, "nid"),
+        voyageCoco(voyageDuSoir(etat.date)),
+        h("div", { class: "tampon-zone" },
+          h("div", { class: "tampon" }, "Bonus"),
+          h("p", null, `${pluriel(faitsJ, MOT)} · ${fmtMin(minutesDuJour(etat.date))} de travail aujourd’hui.`),
+          ...lignesProgresBTS(etat.date, etat.plan.blocs).map((t) => h("p", null, t))),
+        h("button", { class: "btn grand primaire", type: "button", onclick: () => f.fermer(true) }, "Fermer"));
+      return;
+    }
+    // Avant le 28 déc. : la séance 1 finie (la journée en compte deux) : pas de questionnaire, la séance 2 l'attend
     if (!etat.bonus && blocsFaitsDuJour(etat.date) < blocsRequisLe(etat.date)) {
       majChips();
       etat.phase = "fini"; oublierSeance(); nettoyer();
@@ -5889,15 +6022,18 @@ function lancerSoiree(opts) {
       h("div", { class: "tampon-zone" },
         h("div", { class: "tampon" + (ok ? "" : " bleu") }, ok ? "Validé" : `${faits}/${prevus}`),
         h("p", null, etat.bonus ? `${Mot} bonus : ${fmtMin(minutes)} de plus, ${fmtMin(auj)} aujourd’hui.` : `${pluriel(faits, MOT)} sur ${prevus} · ${fmtMin(auj)} de travail aujourd’hui.`),
-        M ? h("p", { class: M.faite ? "" : "sous" }, M.faite ? `Mission accomplie : ${titreMission(M)}.` : (suiteMissionDemain(etat.date) ? `Mission pas finie : ${titreMission(M)}. Ton brouillon est gardé ; elle passe en premier ${faits >= prevus ? `dans un ${MOT} bonus ou ` : ""}demain.` : `Mission pas finie : ${titreMission(M)}. C’est la dernière avant le BTS : ${faits >= prevus ? `un ${MOT} bonus peut encore la finir aujourd’hui, sinon elle s’arrête là` : "elle s’arrête après aujourd’hui"}.`)) : null,
+        M ? h("p", { class: M.faite ? "" : "sous" }, M.faite ? `Mission accomplie : ${titreMission(M)}.` : (uneSeanceLe(etat.date) ? (quandMissionBTS(etat.date) ? `Mission pas finie : ${titreMission(M)}. Ton brouillon est gardé : tu la reprends ${quandMissionBTS(etat.date)}.` : `Mission pas finie : ${titreMission(M)}. C’est la dernière avant le BTS : elle s’arrête après aujourd’hui.`) : suiteMissionDemain(etat.date) ? `Mission pas finie : ${titreMission(M)}. Ton brouillon est gardé ; elle passe en premier ${faits >= prevus ? `dans un ${MOT} bonus ou ` : ""}demain.` : `Mission pas finie : ${titreMission(M)}. C’est la dernière avant le BTS : ${faits >= prevus ? `un ${MOT} bonus peut encore la finir aujourd’hui, sinon elle s’arrête là` : "elle s’arrête après aujourd’hui"}.`)) : null,
         etat.pauses.length ? h("p", { class: "sous" }, dep ? `Pauses dépassées de ${fmtMin(dep)} au total. Demain, tiens-les.` : "Toutes les pauses tenues.") : null,
-        chrono.decroches ? h("p", { class: "sous" }, `${pluriel(chrono.decroches, "décrochage")} pendant la séance. Fais mieux demain.`) : null),
+        // carnet de BTS (28 déc. 2026) : ce qui la motive, c'est de voir ses progrès (quiz d'adaptation du 20 déc.). Ses anciennes
+        // erreurs devenues justes et ce qu'elle sait à coup sûr, à la place de « N décrochages pendant la séance. Fais mieux demain. »
+        ...lignesProgresBTS(etat.date, etat.plan.blocs).map((t) => h("p", null, t))),
       h("button", { class: "btn grand primaire", type: "button", onclick: () => f.fermer(true) }, "Fermer"));
   }
 
   ouvrirFeuille({
-    // carnet de BTS : « Séance 1 sur 2 », « Séance 2 sur 2 »
-    titre: etat.bonus ? `${Mot} bonus` : `Séance ${(etat.plan.blocs[0] || {}).seance || 1} sur 2`,
+    // carnet de BTS : depuis le 28 déc. 2026, « Ta séance du jour » puis « Séance bonus » ; avant, « Séance 1 sur 2 », « Séance 2 sur 2 »
+    titre: etat.bonus ? `${Mot} bonus` : !uneSeanceLe(etat.date) ? `Séance ${(etat.plan.blocs[0] || {}).seance || 1} sur 2`
+      : ((etat.plan.blocs[0] || {}).seance || 1) === 1 ? "Ta séance du jour" : "Séance bonus",
     avantFermeture: arreter,
     construire: (feuille) => {
       f = feuille;
@@ -6138,7 +6274,13 @@ function ligneMieuxQuHier() {
   if (okAuj) return okHier ? `${serie} jours validés d’affilée : c’est ça, faire mieux ${qu}.` : premierSoir ? "Première journée validée : ta série commence." : `Journée validée : tu as fait mieux ${qu}.`;
   if (okHier) return `${Hier}, journée validée. Aujourd’hui, refais-le : ta série passe à ${serie + 1}.`;
   if (premierSoir) return fa ? `Aujourd’hui : déjà ${pluriel(fa, mot)}. Continue.` : `Aujourd’hui, commence par un ${mot} : c’est le plus dur.`;
-  // carnet de BTS : la journée compte avec ses deux séances ; « mieux qu'hier » le rappelle, sans proposer de faire moins.
+  // carnet de BTS. Depuis le 28 déc. 2026 (ses données : « Hier : 7 sprints sur 12 » après son meilleur dimanche, et rien le
+  // lendemain des grosses journées) : on regarde devant. Un jour d'avant travaillé est dit en positif ; un jour sans rien, pas du tout.
+  if (uneSeanceLe(auj)) {
+    if (fa) return `Ta séance est commencée : déjà ${pluriel(fa, mot)}. Finis-la, et ta journée compte.`;
+    return fh ? `${Hier} : ${pluriel(fh, mot)}. Aujourd’hui, une séance entière, et ta journée compte.` : "Aujourd’hui, une séance, et ta journée compte.";
+  }
+  // Avant : la journée comptait avec ses deux séances ; « mieux qu'hier » le rappelait, sans proposer de faire moins.
   // Le jour d'avant est dit juste : « rien » seulement s'il n'a rien travaillé du tout, ses sprints comptés sur ceux de ce jour-là.
   const avant = fh ? `${pluriel(fh, mot)} sur ${blocsRequisLe(hier)}` : minutesDuJour(hier) ? `pas de séance (${fmtMin(minutesDuJour(hier))} de révisions)` : "rien";
   if (!fh) return fa ? `${Hier} : ${avant}. Aujourd’hui : déjà ${pluriel(fa, mot)}. Termine tes deux séances : ta journée comptera.` : `${Hier} : ${avant}. Aujourd’hui, tes deux séances, et ta journée compte.`;
@@ -6163,14 +6305,23 @@ function carteMission() {
   else if (M.faite) { titre = "Mission accomplie"; texte = `${titreMission(M)}${M.note != null ? ` · note estimée ${fmtNote(M.note)}/20` : ""}. Prochaine : ${MISSIONS[typeMission(M.n + 1)].nom}.`; }
   else {
     titre = `Ta mission · ${titreMission(M)}`;
-    // carnet de BTS : la mission n'occupe qu'un sprint par jour ; elle avance sur son brouillon d'un jour à l'autre
-    // relecture du 22 déc. 2026 : la phrase commence par une majuscule ; le 10 mai (dernière mission avant le BTS), pas de « lendemain »
-    texte = `${majuscule(MISSIONS[M.type].detail)}. Elle passe en premier dans tes sprints de ${NOM_SEANCE[(CHAP[chapitreMission(M)] || {}).mat || MISSIONS[M.type].mat] || "sa matière"}, un sprint par jour : ${suiteMissionDemain(auj) ? "si elle n’est pas finie, tu la reprends le lendemain, là où tu t’es arrêtée" : "c’est la dernière avant le BTS, elle s’arrête après aujourd’hui"}. Imposée : elle ne se saute pas et ne se change pas.`;
+    // carnet de BTS. Depuis le 28 déc. 2026 : la mission prend les 3 sprints de sa matière, d'affilée, après l'autre matière de sa
+    // séance (région « plan ») ; le jour où sa matière n'est que dans la séance bonus, elle l'attend là, ou à la prochaine séance.
+    // Avant : un sprint par jour, en premier. Relecture du 22 déc. : la phrase commence par une majuscule ; le 10 mai (dernière
+    // mission avant le BTS), pas de « lendemain ».
+    if (uneSeanceLe(auj)) {
+      const mM = matiereMissionLe(auj) || MISSIONS[M.type].mat, [s1, s2] = SEANCES_DU_JOUR(auj), suite = quandMissionBTS(auj);
+      const pasDe = mM === "anglais" ? "Pas d’anglais" : `Pas de ${COURT_SEANCE[mM] || "sa matière"}`;
+      const ou = s1.includes(mM) ? `Elle prend 3 sprints d’affilée dans ta séance, après 3 sprints d’échauffement : de quoi la finir aujourd’hui. ${suite ? `Si elle n’est pas finie, tu la reprends ${suite}, là où tu t’es arrêtée.` : "C’est la dernière avant le BTS : elle s’arrête après aujourd’hui."}`
+        : s2 && s2.includes(mM) ? `${pasDe} dans ta séance d’aujourd’hui : elle t’attend dans la séance bonus${suite ? `, ou ${suite}` : " (c’est la dernière avant le BTS)"}, où elle prend 3 sprints d’affilée, après l’échauffement.`
+          : `Elle t’attend ${suite || "à ta prochaine séance"}, où elle prendra 3 sprints d’affilée, après l’échauffement.`;
+      texte = `${majuscule(MISSIONS[M.type].detail)}. ${ou} Imposée : elle ne se saute pas et ne se change pas.`;
+    } else texte = `${majuscule(MISSIONS[M.type].detail)}. Elle passe en premier dans tes sprints de ${NOM_SEANCE[(CHAP[chapitreMission(M)] || {}).mat || MISSIONS[M.type].mat] || "sa matière"}, un sprint par jour : ${suiteMissionDemain(auj) ? "si elle n’est pas finie, tu la reprends le lendemain, là où tu t’es arrêtée" : "c’est la dernière avant le BTS, elle s’arrête après aujourd’hui"}. Imposée : elle ne se saute pas et ne se change pas.`;
   }
   return h("section", { class: "carte mission-carte" + (M && !M.faite ? " a-faire" : ""), "aria-labelledby": "titre-mission" },
     h("div", { class: "carte-titre" }, h("h2", { id: "titre-mission" }, titre), M && !M.faite ? h("span", { class: "puce bac" }, "Imposée") : null),
     h("p", { class: "sous" }, texte),
-    null, // carnet de BTS : pas de compteur de retard (une mission avance d’un sprint par soir, le compte n’a plus de sens)
+    null, // carnet de BTS : pas de compteur de retard (une mission prend plusieurs sprints, sur un ou plusieurs jours : le compte n’a plus de sens)
     M && !M.faite && M.commencee ? h("p", { class: "petit" }, "Ton brouillon est gardé : tu reprends là où tu t’es arrêtée.") : null,
     null); // carnet de BTS : pas la bande « une mission par soir » : une mission prend plusieurs soirs, elle se tromperait
 }
@@ -6189,7 +6340,25 @@ function carteSeance(fait) {
       h("p", { class: "sous" }, enCours.phase === "bilan" ? `Tous les ${motEC}s sont faits : remplis le bilan pour finir.` : `${pluriel(enCours.msBlocs.length, motEC)} fait${enCours.msBlocs.length > 1 ? "s" : ""}. Prochain : ${titreDuBloc(b, enCours.date)}${CHAP[b.chap] && b.role !== "mission" ? ` (${CHAP[b.chap].court})` : ""}.`),
       h("button", { class: "btn grand primaire", type: "button", onclick: () => lancerSoiree({ reprise: lireSeanceEnCours() || enCours }) }, icone("lecture"), "Reprendre la séance"));
   }
-  // carnet de BTS : les deux séances faites, la journée compte (la mission, un sprint par jour, continue demain, sauf le 10 mai)
+  // carnet de BTS. Depuis le 28 déc. 2026 : la séance du jour faite, la journée compte (nb = 6) ; la séance bonus (les 6 sprints
+  // de l'autre paire), puis seulement le sprint bonus. Une mission pas finie reprend à la prochaine séance de sa matière.
+  if (faits >= nb && uneSeanceLe(auj)) {
+    const M = missionDuJour(auj), aFinir = M && !M.faite, suite = quandMissionBTS(auj);
+    const mission = !aFinir ? "" : suite ? ` Ta mission reprend ${suite}, sur ton brouillon.` : " Ta mission, la dernière avant le BTS, s’arrête aujourd’hui.";
+    if (faits < 2 * SPRINTS_PAR_SEANCE) {
+      const enRoute = faits > SPRINTS_PAR_SEANCE;
+      return h("section", { class: "carte", "aria-labelledby": "titre-plan" },
+        h("div", { class: "carte-titre" }, h("h2", { id: "titre-plan" }, enRoute ? "Ta séance bonus continue" : "Journée réussie : ta séance est faite")),
+        h("p", { class: "sous" }, `${pluriel(faits, "sprint")} · ${fmtMin(fait)} de travail aujourd’hui.${enRoute ? "" : " Coco est rentré au nid."}${mission}`),
+        enRoute ? null : h("p", { class: "petit" }, `En bonus, si tu veux : ${matieresSeance(auj, 2)}, ${fmtMin(SPRINTS_PAR_SEANCE * RYTHME_COURT.bloc)} de travail. Elle compte en plus.`),
+        h("button", { class: "btn grand", type: "button", onclick: () => lancerSoiree() }, icone("lecture"), enRoute ? "Continuer la séance bonus" : "Une séance bonus, si tu veux"));
+    }
+    return h("section", { class: "carte", "aria-labelledby": "titre-plan" },
+      h("div", { class: "carte-titre" }, h("h2", { id: "titre-plan" }, "Deux séances aujourd’hui : bravo")),
+      h("p", { class: "sous" }, `${pluriel(faits, "sprint")} · ${fmtMin(fait)} de travail aujourd’hui.${mission}`),
+      h("button", { class: "btn grand", type: "button", onclick: () => lancerSoiree({ bonus: true }) }, icone("lecture"), "Un sprint bonus, si tu veux"));
+  }
+  // avant le 28 déc. : les deux séances faites, la journée compte (la mission, un sprint par jour, continue demain, sauf le 10 mai)
   if (faits >= nb) {
     const M = missionDuJour(auj), aFinir = M && !M.faite;
     return h("section", { class: "carte", "aria-labelledby": "titre-plan" },
@@ -6217,6 +6386,12 @@ function carteSeance(fait) {
   }
   const n = seanceSuivante(faits), enRoute = faits % SPRINTS_PAR_SEANCE > 0;
   const resteSeance = reste.slice(0, Math.max(1, SPRINTS_PAR_SEANCE - (faits % SPRINTS_PAR_SEANCE)));
+  // depuis le 28 déc. 2026 : une seule séance demandée (la carte « Journée réussie » de la région « seance-faite » prend le relais)
+  if (uneSeanceLe(auj)) return h("section", { class: "carte seance-simple", "aria-labelledby": "titre-plan" },
+    h("div", { class: "carte-titre" }, h("h2", { id: "titre-plan" }, enRoute ? "Ta séance continue" : "Ta séance du jour")),
+    h("p", { class: "sous" }, `${majuscule(matieresSeance(auj, 1))} · ${enRoute ? "encore " : ""}${fmtMin(resteSeance.length * RYTHME_COURT.bloc)} de travail, une étape à la fois : l’appli te dit quoi faire.`),
+    // (« Une séance, et ta journée compte » : dit juste en dessous, par la ligne « mieux qu'hier »)
+    h("button", { class: "btn grand primaire", type: "button", onclick: () => lancerSoiree() }, icone("lecture"), enRoute ? "Continuer ma séance" : "Commencer ma séance"));
   return h("section", { class: "carte seance-simple", "aria-labelledby": "titre-plan" },
     h("div", { class: "carte-titre" }, h("h2", { id: "titre-plan" }, enRoute ? `Ta séance ${n} continue` : `Séance ${n} sur 2`)),
     h("p", { class: "sous" }, `${majuscule(matieresSeance(auj, n))} · ${enRoute ? "encore " : ""}${fmtMin(resteSeance.length * RYTHME_COURT.bloc)} de travail, une étape à la fois : l’appli te dit quoi faire.`),
@@ -6411,7 +6586,7 @@ function formMot() {
     let texte = S.config.mot.texte || "";
     f.corps.append(
       h("p", { class: "sous" }, "Il s’affiche en haut de l’écran « Aujourd’hui ». Un encouragement, un défi de la semaine, un rappel."),
-      h("textarea", { id: "mot-txt", value: texte, placeholder: "ex. Défi de la semaine : tes deux séances chaque jour. Si tu tiens, on va manger où tu veux samedi.", oninput: (e) => { texte = e.target.value; } }),
+      h("textarea", { id: "mot-txt", value: texte, placeholder: "ex. Défi de la semaine : ta séance chaque jour. Si tu tiens, on va manger où tu veux samedi.", oninput: (e) => { texte = e.target.value; } }),
       h("div", { class: "pile" },
         h("button", { class: "btn grand primaire", type: "button", onclick: () => { majConfig({ mot: { texte: texte.trim().slice(0, 600), date: todayKey() } }); f.fermer(true); } }, "Publier le mot"),
         S.config.mot.texte ? h("button", { class: "btn danger", type: "button", onclick: () => { majConfig({ mot: { texte: "", date: null } }); f.fermer(true); } }, "Effacer le mot") : null));
@@ -6692,7 +6867,7 @@ function vueProgres() {
   let clsMoy = "";
   if (moy != null && prev) { const ecart = moy - prev; dMoy = `${ecart >= 0 ? "+" : "−"}${fmtNote(Math.abs(ecart))} par rapport à l’an dernier (${fmtNote(prev)})`; clsMoy = ecart >= 0 ? "haut" : "bas"; }
   out.push(h("section", { class: "tuiles", "aria-label": "Résumé" },
-    tuile("Cette semaine", fmtMin(semaine), `${pluriel(joursOk, "jour")} validé${joursOk > 1 ? "s" : ""} (les 2 séances) · visé : ${fmtMin(vise)}`),
+    tuile("Cette semaine", fmtMin(semaine), `${pluriel(joursOk, "jour")} validé${joursOk > 1 ? "s" : ""} (${uneSeanceLe(todayKey()) ? "séance du jour faite" : "les 2 séances"}) · visé : ${fmtMin(vise)}`),
     tuile("Série en cours", pluriel(ser.actuelle, "jour"), `Record : ${pluriel(ser.record, "jour")}`),
     tuile("Moyenne générale", moy != null ? fmtNote(moy) : "—", dMoy, clsMoy),
     tuile("Téléphone par jour (7 j)", tkMoy != null ? `≈ ${fmtMin(tkMoy)}` : "—", tk.length ? `${pluriel(tk.length, "jour")} renseigné${tk.length > 1 ? "s" : ""}` : "Pas encore renseigné")));
@@ -6944,8 +7119,9 @@ function carteProgrammeSuivi() {
   const nomType = (t) => (EXERCICES[t] || {}).nom || "Exercice";
   return h("section", { class: "carte large", "aria-labelledby": "t-prog" },
     h("div", { class: "carte-titre" }, h("h2", { id: "t-prog" }, "Le programme imposé")),
-    // carnet de BTS : une mission avance d’un sprint par soir ; ni bande « une mission par soir », ni compteur de retard
-    h("p", { class: "sous" }, "Une mission passe en premier dans les sprints de sa matière, un sprint par jour : elle avance sur son brouillon jusqu’à ce qu’elle soit finie, puis la suivante arrive."),
+    // carnet de BTS : ni bande « une mission par soir », ni compteur de retard ; depuis le 28 déc. 2026, ses 3 sprints d'affilée
+    h("p", { class: "sous" }, uneSeanceLe(auj) ? "Une mission prend 3 sprints d’affilée dans la séance qui a sa matière, après 3 sprints d’échauffement : elle avance sur son brouillon jusqu’à ce qu’elle soit finie, puis la suivante arrive."
+      : "Une mission passe en premier dans les sprints de sa matière, un sprint par jour : elle avance sur son brouillon jusqu’à ce qu’elle soit finie, puis la suivante arrive."),
     (() => { const M = missionDuJour(auj); return M && !M.faite ? h("p", { class: "petit" }, "En cours : ", h("b", null, titreMission(M)), M.commencee ? " (commencée, brouillon gardé)" : " (pas encore ouverte)") : null; })(),
     h("div", { class: "rangee", style: "flex-wrap:wrap;gap:6px 16px" },
       h("span", null, h("b", { class: "tnum" }, String(faites.length)), ` mission${faites.length > 1 ? "s" : ""} faite${faites.length > 1 ? "s" : ""}`),
@@ -7070,7 +7246,7 @@ function cartePlanning() {
       h("div", { class: "ok" }, h("b", { class: "tnum" }, `${nb("ok")} sur ${prevus}`), h("span", null, nb("bonus") ? `jours complets, + ${nb("bonus")} bonus` : "jours complets")),
       h("div", { class: "mi" }, h("b", { class: "tnum" }, String(nb("mi"))), h("span", null, "commencés, pas finis")),
       h("div", { class: "ko" }, h("b", { class: "tnum" }, String(nb("ko"))), h("span", null, "sans rien"))),
-    h("p", { class: "petit" }, `✓ journée complète (depuis le 21 déc. : les 2 séances ; avant : la séance et la mission) · ◐ commencée, pas finie · ✗ rien${aRepos ? " · – pas de séance prévue (travaillé jusqu’au bout, c’est un bonus)" : ""}. Touche un jour pour le détail.`),
+    h("p", { class: "petit" }, `✓ journée complète (depuis le 28 déc. : sa séance ; du 21 au 27 déc. : les 2 séances ; avant : la séance et la mission) · ◐ commencée, pas finie · ✗ rien${aRepos ? " · – pas de séance prévue (travaillé jusqu’au bout, c’est un bonus)" : ""}. Touche un jour pour le détail.`),
     grille,
     !tout ? h("button", { class: "btn fantome petit-btn", type: "button", onclick: (ev) => { tout = true; dessiner(); ev.currentTarget.remove(); } }, "Voir depuis le début") : null,
     det);
@@ -7267,11 +7443,19 @@ function carteReglagesBTS() {
   const info = (lab, val) => h("div", { style: "border-top:1px solid var(--ligne);padding-top:10px" }, h("span", { class: "petit", style: "display:block" }, lab), h("b", null, val));
   return h("section", { class: "carte", "aria-labelledby": "t-bts" }, h("h2", { id: "t-bts", class: "h2" }, "Mon BTS et mon rythme"),
     h("p", { class: "sous" }, "Réglé par Thomas pour toi. Pour changer quelque chose, demande-lui."),
-    info("Tous les jours, week-end et fêtes compris", `2 séances de ${SPRINTS_PAR_SEANCE} sprints de ${RYTHME_COURT.bloc} min (${fmtMin(SPRINTS_PAR_SEANCE * RYTHME_COURT.bloc)} de travail chacune), ${RYTHME_COURT.pause} min de pause entre chaque sprint`),
-    info("Du lundi au vendredi", `Séance 1 : ${libelleSeance(SEANCES_BASE("2026-12-21")[0])} · Séance 2 : ${libelleSeance(SEANCES_BASE("2026-12-21")[1])}`),
-    info("Le week-end", `${majuscule(libelleSeance(SEANCES_BASE("2026-12-26")[0]))}, aux deux séances`),
-    info("Pour que la journée compte", "Les deux séances. La séance 2 se lance quand tu veux."),
-    info("Les 7 jours avant un DS", "Sa matière prend toute sa séance (le week-end, la séance 2) ; tout redevient normal après le DS."),
+    ...(uneSeanceLe(todayKey()) ? [
+      // depuis le 28 déc. 2026 : une séance demandée par jour, la seconde en bonus (région « rythme » de regions.js)
+      info("Tous les jours, week-end et fêtes compris", `1 séance de ${SPRINTS_PAR_SEANCE} sprints de ${RYTHME_COURT.bloc} min (${fmtMin(SPRINTS_PAR_SEANCE * RYTHME_COURT.bloc)} de travail), ${RYTHME_COURT.pause} min de pause entre chaque sprint ; une 2ᵉ en bonus, si tu veux`),
+      info("Du lundi au vendredi", `Un jour ${libelleSeance(["sfd", "anglais"])}, le lendemain ${libelleSeance(["cejm", "cge"])} ; l’autre paire en bonus`),
+      info("Le week-end", `${majuscule(libelleSeance(SEANCES_BASE("2026-12-26")[0]))}, à la séance comme au bonus`),
+      info("Pour que la journée compte", "Ta séance du jour. La séance bonus se lance quand tu veux, elle compte en plus."),
+      info("Les 7 jours avant un DS", "Sa matière prend toute ta séance du jour ; tout redevient normal après le DS.")
+    ] : [
+      info("Tous les jours, week-end et fêtes compris", `2 séances de ${SPRINTS_PAR_SEANCE} sprints de ${RYTHME_COURT.bloc} min (${fmtMin(SPRINTS_PAR_SEANCE * RYTHME_COURT.bloc)} de travail chacune), ${RYTHME_COURT.pause} min de pause entre chaque sprint`),
+      info("Du lundi au vendredi", `Séance 1 : ${libelleSeance(SEANCES_BASE("2026-12-21")[0])} · Séance 2 : ${libelleSeance(SEANCES_BASE("2026-12-21")[1])}`),
+      info("Le week-end", `${majuscule(libelleSeance(SEANCES_BASE("2026-12-26")[0]))}, aux deux séances`),
+      info("Pour que la journée compte", "Les deux séances. La séance 2 se lance quand tu veux."),
+      info("Les 7 jours avant un DS", "Sa matière prend toute sa séance (le week-end, la séance 2) ; tout redevient normal après le DS.")]),
     info("Pendant le BTS", `Pas de séance les jours d’épreuve. Une matière passée laisse sa place à la SFD. Plus rien d’obligatoire après le ${fmtDateCourte(finDuBTS())}.`),
     c.adaptation && c.adaptation.minutes ? resumeAdaptation() : null,
     h("p", { class: "champ", style: "margin-top:14px" }, h("b", null, "Mes épreuves écrites de mai 2027")),
@@ -7311,9 +7495,35 @@ async function initIA() {
   } catch (e) { /* pas de correction par Claude : l’auto-correction guidée prend le relais */ }
 }
 
+/* ---------- Depuis le 28 déc. 2026 (analyse de ses données du 21 au 28 déc.) ----------
+   « de SFD », « d’anglais » : pour dire où reprend une mission pas finie */
+const deMatiereBTS = (m) => (m === "anglais" ? "d’anglais" : `de ${COURT_SEANCE[m] || "sa matière"}`);
+// « à ta prochaine séance de CEJM » ; le 10 mai, dernière mission avant le BTS : null (pas de suite promise)
+function quandMissionBTS(d) {
+  d = d || todayKey();
+  return suiteMissionDemain(d) ? `à ta prochaine séance ${deMatiereBTS(matiereMissionLe(d))}` : null;
+}
+/* Ses progrès, en fin de séance : ce qui la motive, c'est de les voir (quiz d'adaptation du 20 déc. : « envie : progrès »).
+   Le 27 déc., 15 anciennes erreurs sont devenues justes, et le bilan ne lui parlait que de ses décrochages.
+   - ses anciennes erreurs devenues justes ce jour-là (les mots que Coco apprend : src/perroquet.js) ;
+   - pour chaque matière de la séance, ce qu'elle sait à coup sûr (src/bilan.js, acquisDomaine), s'il a monté d'au moins
+     2 points depuis la photo d'il y a 7 jours ou plus (acquisIlYA7). Rien d'autre : pas de reproche. */
+function lignesProgresBTS(d, blocs) {
+  d = d || todayKey();
+  const out = [], pct = (v) => `${Math.round(v * 100)} %`;
+  const n = ((etatCoco().mots) || []).filter((m) => m && m.d === d).length;
+  if (n) out.push(n > 1 ? `Aujourd’hui, ${n} anciennes erreurs sont devenues justes.` : "Aujourd’hui, une ancienne erreur est devenue juste.");
+  for (const m of [...new Set((blocs || []).map((b) => b && b.mat).filter((m) => MATIERES[m]))]) {
+    const a = acquisDomaine(m), av = acquisIlYA7(m, d);
+    if (av && a - av.v >= 0.02) out.push(`En ${COURT_SEANCE[m]}, ce que tu sais à coup sûr : ${pct(av.v)} le ${fmtDateCourte(av.d)}, ${pct(a)} aujourd’hui.`);
+  }
+  return out;
+}
+
 // Accès réservé aux tests automatisés (navigateur piloté) : rien n’est exposé sur un vrai téléphone
 if (navigator.webdriver) window.__bts = { DOCS, DOCUMENTS, CHAPITRES, MISSIONS, poidsMatiere, classementChapitres, besoinAccueil, bilanDS, series, planSeance,
-  typeMission, matiereDSProche, missionDuJour, choisirContenu, soirPrevu, soirPrevuAvant, SEANCES_DU_JOUR, matiereDSLe, epreuveDuJour, apresBTS };
+  typeMission, matiereDSProche, missionDuJour, choisirContenu, soirPrevu, soirPrevuAvant, SEANCES_DU_JOUR, matiereDSLe, epreuveDuJour, apresBTS,
+  lignesProgresBTS, matiereMissionLe, uneSeanceLe };
 
 /* ============================================================
    QUIZ D'ADAPTATION (module du moteur, chargé par les profils qui le listent dans « ajouts »)
@@ -7679,6 +7889,13 @@ const lireNombreLecon = (s) => {
   return t === "" || isNaN(Number(t)) ? null : Number(t);
 };
 const fmtNombreLecon = (n) => n.toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ").replace(/^-/, "−");
+// Le nombre est bon, mais pas le signe (28 déc. 2026 : son exercice « FRNG 20 000, BFR 26 000 » raté aux trois passages de la
+// leçon, le seul des trois) : on le lui dit tel quel, au lieu d'un « Pas encore » qui ne dit pas ce qui cloche.
+const signeSeulFaux = (n, X) => n != null && typeof X.reponse === "number" && X.reponse !== 0 && n !== 0
+  && Math.abs(Math.abs(n) - Math.abs(X.reponse)) < 0.005 && Math.sign(n) !== Math.sign(X.reponse);
+const phraseSigne = (X) => X.reponse < 0
+  ? `Presque : le nombre est bon, mais il manque le signe moins. On enlève plus qu’on n’a : le résultat est négatif, ${fmtNombreLecon(X.reponse)}${X.unite ? " " + X.unite : ""}.`
+  : `Presque : le nombre est bon, mais pas le signe. Ici, le résultat est positif : ${fmtNombreLecon(X.reponse)}${X.unite ? " " + X.unite : ""}.`;
 
 // styles du module, ajoutés une fois (rien à changer dans les feuilles de style des carnets)
 (() => {
@@ -7708,7 +7925,7 @@ function exerciceLecon(E, suivant, noter) {
   // un essai, une seule réponse : repond(juste, valeur affichée)
   const essai = (X, etiquette, repond) => {
     let fait = false;
-    const fin = (juste, valeur, bloquer) => { if (fait) return; fait = true; bloquer(); repond(juste, valeur); };
+    const fin = (juste, valeur, bloquer, n) => { if (fait) return; fait = true; bloquer(); repond(juste, valeur, n); };
     if (X.choix) {
       const boutons = X.choix.map((c, i) => h("button", { class: "btn", type: "button", onclick: () => fin(i === X.bonne, `« ${c} »`, () =>
         boutons.forEach((b, j) => { b.disabled = true; if (j === X.bonne) b.classList.add("bon"); else if (j === i) b.classList.add("mauvais"); })) }, c));
@@ -7721,23 +7938,23 @@ function exerciceLecon(E, suivant, noter) {
       const n = lireNombreLecon(champ.value);
       if (n == null) { msg.textContent = "Écris un nombre, par exemple 12 000 ou −3 500."; return; }
       msg.textContent = "";
-      fin(Math.abs(n - X.reponse) < 0.005, champ.value.trim(), () => { champ.disabled = true; bouton.disabled = true; saisie.querySelectorAll("button").forEach((b) => { b.disabled = true; }); });
+      fin(Math.abs(n - X.reponse) < 0.005, champ.value.trim(), () => { champ.disabled = true; bouton.disabled = true; saisie.querySelectorAll("button").forEach((b) => { b.disabled = true; }); }, n);
     };
     bouton.addEventListener("click", verifier);
     champ.addEventListener("keydown", (e) => { if (e.key === "Enter") verifier(); });
     return h("div", null, h("label", null, h("b", null, X.question), saisie), bouton, msg);
   };
   const V = E.variante;
-  const premier = essai(E, "Ta réponse", (juste, valeur) => {
+  const premier = essai(E, "Ta réponse", (juste, valeur, n) => {
     if (juste) { fb.append(h("p", { class: "ok" }, h("b", null, "Juste !"), " ", bonne(E))); noter("1"); fb.append(suivant); return; }
-    fb.append(h("p", null, `Pas encore : tu as répondu ${valeur}.`), ...etapes("Voici comment faire, pas à pas :", E.etapes));
+    fb.append(h("p", null, signeSeulFaux(n, E) ? phraseSigne(E) : `Pas encore : tu as répondu ${valeur}.`), ...etapes("Voici comment faire, pas à pas :", E.etapes));
     if (!V) { noter("0"); fb.append(h("p", { class: "petit" }, "Relis le pas à pas, puis passe à la suite."), suivant); return; }
     const fb2 = h("div", { "aria-live": "polite" });
     fb.append(h("div", { class: "lecon-variante" }, h("p", null, h("b", null, V.choix ? "À toi, avec un autre exemple" : "À toi, avec d’autres chiffres")),
-      essai(V, "Ta réponse avec les autres chiffres", (juste2, valeur2) => {
+      essai(V, "Ta réponse avec les autres chiffres", (juste2, valeur2, n2) => {
         if (juste2) { fb2.append(h("p", { class: "ok" }, h("b", null, "Juste !"), ` ${bonne(V)}. Tu as compris la méthode.`)); noter("2"); }
         else {
-          fb2.append(h("p", null, `Pas encore : tu as répondu ${valeur2}.`), ...etapes("Le pas à pas :", V.etapes),
+          fb2.append(h("p", null, signeSeulFaux(n2, V) ? phraseSigne(V) : `Pas encore : tu as répondu ${valeur2}.`), ...etapes("Le pas à pas :", V.etapes),
             h("p", { class: "petit" }, "Ce n’est pas grave : cette leçon reviendra à ta prochaine séance, pour la refaire tranquillement."));
           noter("0");
         }
@@ -7986,7 +8203,8 @@ function vuePlus() {
   // carnet de BTS : profil et séance en lecture seule ; c’est Thomas qui règle
   out.push(h("section", { class: "carte", "aria-labelledby": "t-profil" }, h("h2", { id: "t-profil", class: "h2" }, "Profil et objectif"),
     ligne("Prénom", c.prenom || "Pas renseigné"),
-    ligne("Tes séances", `2 par jour, de ${libelleBlocs(SPRINTS_PAR_SEANCE)} · ${fmtMin(2 * dureeSeance(SPRINTS_PAR_SEANCE))} avec les pauses`),
+    ligne("Tes séances", uneSeanceLe(todayKey()) ? `1 par jour, de ${libelleBlocs(SPRINTS_PAR_SEANCE)} · ${fmtMin(dureeSeance(SPRINTS_PAR_SEANCE))} avec les pauses ; une 2ᵉ en bonus, si tu veux`
+      : `2 par jour, de ${libelleBlocs(SPRINTS_PAR_SEANCE)} · ${fmtMin(2 * dureeSeance(SPRINTS_PAR_SEANCE))} avec les pauses`),
     ligne("Moyenne visée au BTS", c.cible ? fmtNote(c.cible) : "—"))); // remplace aussi les 2 anciennes lignes de textes.json
   const rappels = carteRappels();
   if (rappels) out.push(rappels);
@@ -8004,7 +8222,7 @@ function vuePlus() {
 
   out.push(h("section", { class: "carte", "aria-labelledby": "t-methode" }, h("h2", { id: "t-methode", class: "h2" }, "Comment ça marche"),
     h("ol", { class: "plan" },
-      [["chrono", "Un rendez-vous fixe", `Chaque jour, deux séances de ${SPRINTS_PAR_SEANCE * RYTHME_COURT.bloc} minutes de travail, en sprints de ${RYTHME_COURT.bloc} minutes avec ${RYTHME_COURT.pause} minutes de pause entre deux : la pause n’est jamais loin. La mission imposée passe en premier dans les sprints de sa matière, un sprint par jour. La série compte les jours où les deux séances sont faites.`],
+      [["chrono", "Un rendez-vous fixe", uneSeanceLe(todayKey()) ? `Chaque jour, une séance de ${SPRINTS_PAR_SEANCE * RYTHME_COURT.bloc} minutes de travail, en sprints de ${RYTHME_COURT.bloc} minutes avec ${RYTHME_COURT.pause} minutes de pause entre deux : la pause n’est jamais loin. Une 2ᵉ séance est là en bonus, si tu veux : elle compte en plus. La mission imposée prend 3 sprints d’affilée, après l’échauffement. La série compte les jours où ta séance est faite.` : `Chaque jour, deux séances de ${SPRINTS_PAR_SEANCE * RYTHME_COURT.bloc} minutes de travail, en sprints de ${RYTHME_COURT.bloc} minutes avec ${RYTHME_COURT.pause} minutes de pause entre deux : la pause n’est jamais loin. La mission imposée passe en premier dans les sprints de sa matière, un sprint par jour. La série compte les jours où les deux séances sont faites.`],
        ["calendrier", "Ta route vers le BTS", "Trois phases jusqu’en mai : les bases (déc.–janv.), on rédige (févr.–mars), conditions du BTS (avril–mai). Ton niveau par chapitre se calcule sur tes réponses : une question est sûre après 3 réussites d’affilée."],
        ["chrono", "Le sprint va jusqu’au bout", `Quand une activité est finie avant la fin du sprint, la suivante démarre : cartes, quiz à pièges, explique-le, révision d’un autre chapitre. Les pauses trop longues sont notées.`],
        ["coche", "Après une erreur, on comprend", "Plus de « je ne sais pas » : tu tentes toujours. Après une erreur, tu dis si tu as compris ; si oui, la question revient à la fin pour vérifier ; si non, tu dis ce qui bloque et l’appli t’explique."],
