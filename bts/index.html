@@ -758,7 +758,7 @@ table.tab.annexe th { font-size: var(--t-s); color: inherit; font-weight: 600; w
 
 /* la séance du soir : un seul bouton, bien visible */
 .seance-simple .btn.grand { min-height: 76px; font-size: 1.3rem; }
-/* pause de la séance : la matière qui commence après la pause (rythme en deux séances) */
+/* pause de la séance : la matière qui commence après la pause (deux matières par séance) */
 .pause-matiere { font-weight: 700; margin: 8px 0; }
 
 /* Interpréter pas à pas (missions de calcul, 23 déc. 2026) : la phrase n'apparaît qu'après son choix ;
@@ -3177,7 +3177,7 @@ const ROLES_BLOC = {
   test: { nom: "Test du soir", court: "Test", detail: "imposé : il mesure ce que tu sais vraiment" },
   faibles: { nom: "Points faibles", court: "Faibles", detail: "tes questions ratées, puis tes erreurs à relire" }
 };
-/* La journée du carnet de BTS (rythme réglé par Thomas, 20 déc. 2026) : deux séances, chacune deux matières de 3 sprints
+/* La journée du carnet de BTS (rythme réglé par Thomas, 20 déc. 2026) : sa séance et la séance bonus, chacune deux matières de 3 sprints
    (SEANCES_DU_JOUR, région « rythme ») ; une séance s'arrête après ses 6 sprints (région « seance-tranche »).
    Depuis le 28 déc. 2026, seule la première est demandée ; la seconde est un bonus (région « seance-bonus »).
    - Depuis le 28 déc. : la mission imposée prend les 3 sprints de sa matière, d'affilée, après l'autre matière de sa séance ;
@@ -5478,7 +5478,7 @@ function carteRecre() {
   const seanceFaite = jourValide(auj); // sprints et mission faits
   return h("section", { class: "carte recre-carte", "aria-labelledby": "titre-recre" },
     h("div", { class: "carte-titre" }, h("h2", { id: "titre-recre" }, "Récré · culture générale"), h("span", { class: "puce" }, "Pas du travail")),
-    h("p", { class: "sous" }, "Vrai ou faux, avec l’histoire derrière. C’est pour te cultiver : ça ne compte jamais dans tes séances, même si tu y passes des heures."),
+    h("p", { class: "sous" }, "Vrai ou faux, avec l’histoire derrière. C’est pour te cultiver : ça ne compte jamais dans ta séance, même si tu y passes des heures."),
     min >= 1 ? h("p", { class: "petit" }, `${fmtMin(min)} de récré aujourd’hui, non comptées comme travail.`) : null,
     h("button", { class: "btn grand", type: "button", onclick: ouvrirRecre }, seanceFaite ? "Ouvrir la récré" : (uneSeanceLe(todayKey()) ? "Ouvrir la récré (ta séance passe avant)" : "Ouvrir la récré (tes séances passent avant)")));
 }
@@ -5601,7 +5601,7 @@ function lancerSoiree(opts) {
     // séance (les 6 sprints de l'autre paire, comptés dans sa journée) ; le sprint bonus vient seulement après les deux séances.
     const bonus = !!opts.bonus || faits >= (uneSeanceLe(todayKey()) ? 2 * SPRINTS_PAR_SEANCE : nb);
     const plan = planSeance(bonus ? 1 : nb, { bonus });
-    // carnet de BTS : deux séances par jour ; une séance s'arrête au bout de ses 6 sprints, la suivante reprend au 7e
+    // carnet de BTS : une séance s'arrête au bout de ses 6 sprints ; la suivante (la séance bonus depuis le 28 déc. 2026) reprend au 7e
     const debutT = Math.min(faits, plan.blocs.length - 1), finT = faits < SPRINTS_PAR_SEANCE ? SPRINTS_PAR_SEANCE : plan.blocs.length;
     const blocs = bonus ? plan.blocs : plan.blocs.slice(debutT, Math.max(finT, debutT + 1));
     if (!blocs.length) { toast("Aucune matière à réviser : coche tes épreuves dans l’onglet Plus."); return; }
@@ -5972,8 +5972,9 @@ function lancerSoiree(opts) {
         h("button", { class: "btn grand primaire", type: "button", onclick: () => f.fermer(true) }, "Fermer"));
       return;
     }
-    // Avant le 28 déc. : la séance 1 finie (la journée en compte deux) : pas de questionnaire, la séance 2 l'attend
-    if (!etat.bonus && blocsFaitsDuJour(etat.date) < blocsRequisLe(etat.date)) {
+    // Avant le 28 déc. seulement : la séance 1 finie (la journée en comptait deux), pas de questionnaire, la séance 2 l'attendait.
+    // Depuis, la fin de sa séance mène toujours au bilan (une seule séance demandée, 29 déc. 2026).
+    if (!etat.bonus && !uneSeanceLe(etat.date) && blocsFaitsDuJour(etat.date) < blocsRequisLe(etat.date)) {
       majChips();
       etat.phase = "fini"; oublierSeance(); nettoyer();
       const faitsJ = blocsFaitsDuJour(etat.date), prevusJ = blocsRequisLe(etat.date), nS = seanceSuivante(faitsJ);
@@ -6300,8 +6301,8 @@ function carteMission() {
   let titre, texte;
   if (!M && auj >= finProgramme() && !epreuveSuivante(auj)) { titre = "Épreuves finies : plus de mission"; texte = "Le programme de missions est terminé. Tes cartes restent dans Réviser, si tu veux les revoir."; }
   else if (!M && !soirPrevu(auj)) { titre = "Jour d’épreuve : pas de mission"; texte = "Rien n’est demandé aujourd’hui : garde tes forces pour ton épreuve."; }
-  else if (!M && auj >= finProgramme()) { titre = "Pendant les épreuves : pas de mission"; texte = "Aujourd’hui, tes séances revoient tes cartes et tes quiz à pièges. Aucune mission n’est en retard."; }
-  else if (!M) { titre = "Dimanche : pas de mission"; texte = "Aucune mission en retard : aujourd’hui, tes séances revoient tes cartes et tes quiz à pièges. Elles comptent comme les autres jours."; }
+  else if (!M && auj >= finProgramme()) { titre = "Pendant les épreuves : pas de mission"; texte = "Aujourd’hui, ta séance revoit tes cartes et tes quiz à pièges. Aucune mission n’est en retard."; }
+  else if (!M) { titre = "Dimanche : pas de mission"; texte = "Aucune mission en retard : aujourd’hui, ta séance revoit tes cartes et tes quiz à pièges. Elle compte comme les autres jours."; }
   else if (M.faite) { titre = "Mission accomplie"; texte = `${titreMission(M)}${M.note != null ? ` · note estimée ${fmtNote(M.note)}/20` : ""}. Prochaine : ${MISSIONS[typeMission(M.n + 1)].nom}.`; }
   else {
     titre = `Ta mission · ${titreMission(M)}`;
@@ -6354,7 +6355,7 @@ function carteSeance(fait) {
         h("button", { class: "btn grand", type: "button", onclick: () => lancerSoiree() }, icone("lecture"), enRoute ? "Continuer la séance bonus" : "Une séance bonus, si tu veux"));
     }
     return h("section", { class: "carte", "aria-labelledby": "titre-plan" },
-      h("div", { class: "carte-titre" }, h("h2", { id: "titre-plan" }, "Deux séances aujourd’hui : bravo")),
+      h("div", { class: "carte-titre" }, h("h2", { id: "titre-plan" }, "Séance bonus faite : bravo")),
       h("p", { class: "sous" }, `${pluriel(faits, "sprint")} · ${fmtMin(fait)} de travail aujourd’hui.${mission}`),
       h("button", { class: "btn grand", type: "button", onclick: () => lancerSoiree({ bonus: true }) }, icone("lecture"), "Un sprint bonus, si tu veux"));
   }
@@ -6376,7 +6377,7 @@ function carteSeance(fait) {
       h("span", { class: "lbl" }, h("b", null, `${faits + k + 1}. ${b.titre}`), h("span", null, `${CHAP[b.chap] ? CHAP[b.chap].court + " · " : ""}${b.detail || ROLES_BLOC[b.role].detail}`)),
       h("span", { class: "min tnum" }, `${b.duree || DUREE_BLOC} min`)));
   });
-  // carnet de BTS : deux séances par jour, un seul gros bouton ; la séance guide une étape à la fois.
+  // carnet de BTS : un seul gros bouton (depuis le 28 déc. 2026, sa séance du jour ; la séance bonus vient après) ; la séance guide une étape à la fois.
   // Un jour d'épreuve du BTS, et après le BTS : pas de séance demandée (choix de Will du 21 déc. 2026)
   if (!soirPrevu(auj) && auj >= DEBUT_DEUX_SEANCES) {
     const ep = epreuveDuJour(auj);
@@ -7169,7 +7170,7 @@ function etatJourTravail(d, mpj, auj) {
 }
 function detailJourTravail(e, auj) {
   const out = [];
-  const titre = `${fmtDateLongue(e.d)}${e.statut === "ok" ? " · séance complète" : e.statut === "bonus" ? " · séance bonus complète" : e.statut === "repos" ? " · repos" : e.statut === "mi" ? " · commencée, pas finie" : e.statut === "ko" ? " · rien" : ""}`;
+  const titre = `${fmtDateLongue(e.d)}${e.statut === "ok" ? " · journée complète" : e.statut === "bonus" ? " · séance bonus complète" : e.statut === "repos" ? " · repos" : e.statut === "mi" ? " · commencée, pas finie" : e.statut === "ko" ? " · rien" : ""}`;
   if (e.statut === "futur") return [titre, "À venir."];
   if (e.statut === "repos" && (e.d > auj || (!e.ses.length && !e.reponses))) return [titre, "Pas de séance prévue ce jour-là."];
   const ligneMission = () => {
@@ -7180,7 +7181,7 @@ function detailJourTravail(e, auj) {
   if (!e.ses.length && !e.reponses) return [titre, e.d === auj ? "Rien pour l’instant aujourd’hui." : "Aucune ouverture de l’appli ce jour-là.", ligneMission()].filter(Boolean);
   if (e.ses.length) {
     const debs = e.ses.map((x) => x.debut).filter(Boolean), fins = e.ses.map((x) => x.fin).filter(Boolean);
-    out.push(`${pluriel(e.ses.length, "séance")} · ${fmtMin(e.minutes)} comptées${debs.length && fins.length ? ` · de ${heureDe(Math.min(...debs))} à ${heureDe(Math.max(...fins))}` : ""}.`);
+    out.push(`${e.ses.length > 1 ? `En ${e.ses.length} fois · ` : ""}${fmtMin(e.minutes)} comptées${debs.length && fins.length ? ` · de ${heureDe(Math.min(...debs))} à ${heureDe(Math.max(...fins))}` : ""}.`);
     if (e.prevus) out.push(enRythmeCourt(e.d) ? `Sprints de ${RYTHME_COURT.bloc} min : ${e.blocs} sur ${e.prevus}.` : `Blocs de ${DUREE_BLOC} min : ${e.blocs} sur ${e.prevus}.`);
     const et = e.ses.flatMap((x) => x.etapes || []);
     const quiz = et.filter((x) => x.type === "quiz" && /\d+\/\d+/.test(x.resume || ""));
@@ -7246,7 +7247,7 @@ function cartePlanning() {
       h("div", { class: "ok" }, h("b", { class: "tnum" }, `${nb("ok")} sur ${prevus}`), h("span", null, nb("bonus") ? `jours complets, + ${nb("bonus")} bonus` : "jours complets")),
       h("div", { class: "mi" }, h("b", { class: "tnum" }, String(nb("mi"))), h("span", null, "commencés, pas finis")),
       h("div", { class: "ko" }, h("b", { class: "tnum" }, String(nb("ko"))), h("span", null, "sans rien"))),
-    h("p", { class: "petit" }, `✓ journée complète (depuis le 28 déc. : sa séance ; du 21 au 27 déc. : les 2 séances ; avant : la séance et la mission) · ◐ commencée, pas finie · ✗ rien${aRepos ? " · – pas de séance prévue (travaillé jusqu’au bout, c’est un bonus)" : ""}. Touche un jour pour le détail.`),
+    h("p", { class: "petit" }, `✓ journée complète : ta séance du jour faite (avant le 28 déc., il en fallait 2 ; avant le 21, la séance et la mission) · ◐ commencée, pas finie · ✗ rien${aRepos ? " · – pas de séance prévue (travaillé jusqu’au bout, c’est un bonus)" : ""}. Touche un jour pour le détail.`),
     grille,
     !tout ? h("button", { class: "btn fantome petit-btn", type: "button", onclick: (ev) => { tout = true; dessiner(); ev.currentTarget.remove(); } }, "Voir depuis le début") : null,
     det);
@@ -7445,11 +7446,11 @@ function carteReglagesBTS() {
     h("p", { class: "sous" }, "Réglé par Thomas pour toi. Pour changer quelque chose, demande-lui."),
     ...(uneSeanceLe(todayKey()) ? [
       // depuis le 28 déc. 2026 : une séance demandée par jour, la seconde en bonus (région « rythme » de regions.js)
-      info("Tous les jours, week-end et fêtes compris", `1 séance de ${SPRINTS_PAR_SEANCE} sprints de ${RYTHME_COURT.bloc} min (${fmtMin(SPRINTS_PAR_SEANCE * RYTHME_COURT.bloc)} de travail), ${RYTHME_COURT.pause} min de pause entre chaque sprint ; une 2ᵉ en bonus, si tu veux`),
+      info("Tous les jours, week-end et fêtes compris", `1 séance de ${SPRINTS_PAR_SEANCE} sprints de ${RYTHME_COURT.bloc} min (${fmtMin(SPRINTS_PAR_SEANCE * RYTHME_COURT.bloc)} de travail), ${RYTHME_COURT.pause} min de pause entre chaque sprint ; une séance bonus, si tu veux`),
       info("Du lundi au vendredi", `Un jour ${libelleSeance(["sfd", "anglais"])}, le lendemain ${libelleSeance(["cejm", "cge"])} ; l’autre paire en bonus`),
       info("Le week-end", `${majuscule(libelleSeance(SEANCES_BASE("2026-12-26")[0]))}, à la séance comme au bonus`),
       info("Pour que la journée compte", "Ta séance du jour. La séance bonus se lance quand tu veux, elle compte en plus."),
-      info("Les 7 jours avant un DS", "Sa matière prend toute ta séance du jour ; tout redevient normal après le DS.")
+      info("Les 7 jours avant un DS", "Sa matière prend toute ta séance du jour, et tout redevient normal après le DS.")
     ] : [
       info("Tous les jours, week-end et fêtes compris", `2 séances de ${SPRINTS_PAR_SEANCE} sprints de ${RYTHME_COURT.bloc} min (${fmtMin(SPRINTS_PAR_SEANCE * RYTHME_COURT.bloc)} de travail chacune), ${RYTHME_COURT.pause} min de pause entre chaque sprint`),
       info("Du lundi au vendredi", `Séance 1 : ${libelleSeance(SEANCES_BASE("2026-12-21")[0])} · Séance 2 : ${libelleSeance(SEANCES_BASE("2026-12-21")[1])}`),
@@ -7585,7 +7586,7 @@ function terminerAdaptation() {
   location.hash = "#ce-soir";
   planifierRendu();
   // un profil qui fixe lui-même le rythme (SEANCES_DU_JOUR, carnet de BTS) : la durée choisie ne règle plus les séances
-  toast(typeof SEANCES_DU_JOUR === "function" ? "C’est noté, merci. Tes séances t’attendent dans « Aujourd’hui »." : `C’est réglé : ${minutes} minutes par soir, du lundi au vendredi.`);
+  toast(typeof SEANCES_DU_JOUR === "function" ? "C’est noté, merci. Ta séance t’attend dans « Aujourd’hui »." : `C’est réglé : ${minutes} minutes par soir, du lundi au vendredi.`);
 }
 
 // lundiDe(d) : celui du moteur (src/core.js)
@@ -8203,7 +8204,7 @@ function vuePlus() {
   // carnet de BTS : profil et séance en lecture seule ; c’est Thomas qui règle
   out.push(h("section", { class: "carte", "aria-labelledby": "t-profil" }, h("h2", { id: "t-profil", class: "h2" }, "Profil et objectif"),
     ligne("Prénom", c.prenom || "Pas renseigné"),
-    ligne("Tes séances", uneSeanceLe(todayKey()) ? `1 par jour, de ${libelleBlocs(SPRINTS_PAR_SEANCE)} · ${fmtMin(dureeSeance(SPRINTS_PAR_SEANCE))} avec les pauses ; une 2ᵉ en bonus, si tu veux`
+    ligne("Tes séances", uneSeanceLe(todayKey()) ? `1 par jour, de ${libelleBlocs(SPRINTS_PAR_SEANCE)} · ${fmtMin(dureeSeance(SPRINTS_PAR_SEANCE))} avec les pauses ; une séance bonus, si tu veux`
       : `2 par jour, de ${libelleBlocs(SPRINTS_PAR_SEANCE)} · ${fmtMin(2 * dureeSeance(SPRINTS_PAR_SEANCE))} avec les pauses`),
     ligne("Moyenne visée au BTS", c.cible ? fmtNote(c.cible) : "—"))); // remplace aussi les 2 anciennes lignes de textes.json
   const rappels = carteRappels();
@@ -8222,7 +8223,7 @@ function vuePlus() {
 
   out.push(h("section", { class: "carte", "aria-labelledby": "t-methode" }, h("h2", { id: "t-methode", class: "h2" }, "Comment ça marche"),
     h("ol", { class: "plan" },
-      [["chrono", "Un rendez-vous fixe", uneSeanceLe(todayKey()) ? `Chaque jour, une séance de ${SPRINTS_PAR_SEANCE * RYTHME_COURT.bloc} minutes de travail, en sprints de ${RYTHME_COURT.bloc} minutes avec ${RYTHME_COURT.pause} minutes de pause entre deux : la pause n’est jamais loin. Une 2ᵉ séance est là en bonus, si tu veux : elle compte en plus. La mission imposée prend 3 sprints d’affilée, après l’échauffement. La série compte les jours où ta séance est faite.` : `Chaque jour, deux séances de ${SPRINTS_PAR_SEANCE * RYTHME_COURT.bloc} minutes de travail, en sprints de ${RYTHME_COURT.bloc} minutes avec ${RYTHME_COURT.pause} minutes de pause entre deux : la pause n’est jamais loin. La mission imposée passe en premier dans les sprints de sa matière, un sprint par jour. La série compte les jours où les deux séances sont faites.`],
+      [["chrono", "Un rendez-vous fixe", uneSeanceLe(todayKey()) ? `Chaque jour, une séance de ${SPRINTS_PAR_SEANCE * RYTHME_COURT.bloc} minutes de travail, en sprints de ${RYTHME_COURT.bloc} minutes avec ${RYTHME_COURT.pause} minutes de pause entre deux : la pause n’est jamais loin. Une séance bonus est là, si tu veux : elle compte en plus. La mission imposée prend 3 sprints d’affilée, après l’échauffement. La série compte les jours où ta séance est faite.` : `Chaque jour, deux séances de ${SPRINTS_PAR_SEANCE * RYTHME_COURT.bloc} minutes de travail, en sprints de ${RYTHME_COURT.bloc} minutes avec ${RYTHME_COURT.pause} minutes de pause entre deux : la pause n’est jamais loin. La mission imposée passe en premier dans les sprints de sa matière, un sprint par jour. La série compte les jours où les deux séances sont faites.`],
        ["calendrier", "Ta route vers le BTS", "Trois phases jusqu’en mai : les bases (déc.–janv.), on rédige (févr.–mars), conditions du BTS (avril–mai). Ton niveau par chapitre se calcule sur tes réponses : une question est sûre après 3 réussites d’affilée."],
        ["chrono", "Le sprint va jusqu’au bout", `Quand une activité est finie avant la fin du sprint, la suivante démarre : cartes, quiz à pièges, explique-le, révision d’un autre chapitre. Les pauses trop longues sont notées.`],
        ["coche", "Après une erreur, on comprend", "Plus de « je ne sais pas » : tu tentes toujours. Après une erreur, tu dis si tu as compris ; si oui, la question revient à la fin pour vérifier ; si non, tu dis ce qui bloque et l’appli t’explique."],
