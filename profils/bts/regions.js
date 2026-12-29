@@ -134,7 +134,7 @@ const matieresSeance = (d, n) => libelleSeance(SEANCES_DU_JOUR(d)[n - 1]);
 // le numéro de la séance qui vient (1 ou 2), d'après les sprints déjà faits aujourd'hui
 const seanceSuivante = (faits) => (faits < SPRINTS_PAR_SEANCE ? 1 : 2);
 //== plan
-/* La journée du carnet de BTS (rythme réglé par Thomas, 20 déc. 2026) : deux séances, chacune deux matières de 3 sprints
+/* La journée du carnet de BTS (rythme réglé par Thomas, 20 déc. 2026) : sa séance et la séance bonus, chacune deux matières de 3 sprints
    (SEANCES_DU_JOUR, région « rythme ») ; une séance s'arrête après ses 6 sprints (région « seance-tranche »).
    Depuis le 28 déc. 2026, seule la première est demandée ; la seconde est un bonus (région « seance-bonus »).
    - Depuis le 28 déc. : la mission imposée prend les 3 sprints de sa matière, d'affilée, après l'autre matière de sa séance ;
@@ -755,7 +755,7 @@ for (const morceau of ["avec le laurier", "créé par Napoléon en 1808", "amour
   if (i >= 0) RECRE.splice(i, 1);
 }
 //== seance-carte
-  // carnet de BTS : deux séances par jour, un seul gros bouton ; la séance guide une étape à la fois.
+  // carnet de BTS : un seul gros bouton (depuis le 28 déc. 2026, sa séance du jour ; la séance bonus vient après) ; la séance guide une étape à la fois.
   // Un jour d'épreuve du BTS, et après le BTS : pas de séance demandée (choix de Will du 21 déc. 2026)
   if (!soirPrevu(auj) && auj >= DEBUT_DEUX_SEANCES) {
     const ep = epreuveDuJour(auj);
@@ -784,7 +784,7 @@ for (const morceau of ["avec le laurier", "créé par Napoléon en 1808", "amour
   // carnet de BTS : profil et séance en lecture seule ; c’est Thomas qui règle
   out.push(h("section", { class: "carte", "aria-labelledby": "t-profil" }, h("h2", { id: "t-profil", class: "h2" }, "Profil et objectif"),
     ligne("Prénom", c.prenom || "Pas renseigné"),
-    ligne("Tes séances", uneSeanceLe(todayKey()) ? `1 par jour, de ${libelleBlocs(SPRINTS_PAR_SEANCE)} · ${fmtMin(dureeSeance(SPRINTS_PAR_SEANCE))} avec les pauses ; une 2ᵉ en bonus, si tu veux`
+    ligne("Tes séances", uneSeanceLe(todayKey()) ? `1 par jour, de ${libelleBlocs(SPRINTS_PAR_SEANCE)} · ${fmtMin(dureeSeance(SPRINTS_PAR_SEANCE))} avec les pauses ; une séance bonus, si tu veux`
       : `2 par jour, de ${libelleBlocs(SPRINTS_PAR_SEANCE)} · ${fmtMin(2 * dureeSeance(SPRINTS_PAR_SEANCE))} avec les pauses`),
     ligne("Moyenne visée au BTS", c.cible ? fmtNote(c.cible) : "—"))); // remplace aussi les 2 anciennes lignes de textes.json
 //== expliquer-plus
@@ -843,7 +843,7 @@ for (const morceau of ["avec le laurier", "créé par Napoléon en 1808", "amour
   // gardent leur règle : la séance et la mission du soir.
   return d >= DEBUT_DEUX_SEANCES || d < debutProgramme() || d >= finProgramme() || estDimanche(d) || !!missionFaiteLe(d);
 //== seance-tranche
-    // carnet de BTS : deux séances par jour ; une séance s'arrête au bout de ses 6 sprints, la suivante reprend au 7e
+    // carnet de BTS : une séance s'arrête au bout de ses 6 sprints ; la suivante (la séance bonus depuis le 28 déc. 2026) reprend au 7e
     const debutT = Math.min(faits, plan.blocs.length - 1), finT = faits < SPRINTS_PAR_SEANCE ? SPRINTS_PAR_SEANCE : plan.blocs.length;
     const blocs = bonus ? plan.blocs : plan.blocs.slice(debutT, Math.max(finT, debutT + 1));
 //== bilan-debut
@@ -863,8 +863,9 @@ for (const morceau of ["avec le laurier", "créé par Napoléon en 1808", "amour
         h("button", { class: "btn grand primaire", type: "button", onclick: () => f.fermer(true) }, "Fermer"));
       return;
     }
-    // Avant le 28 déc. : la séance 1 finie (la journée en compte deux) : pas de questionnaire, la séance 2 l'attend
-    if (!etat.bonus && blocsFaitsDuJour(etat.date) < blocsRequisLe(etat.date)) {
+    // Avant le 28 déc. seulement : la séance 1 finie (la journée en comptait deux), pas de questionnaire, la séance 2 l'attendait.
+    // Depuis, la fin de sa séance mène toujours au bilan (une seule séance demandée, 29 déc. 2026).
+    if (!etat.bonus && !uneSeanceLe(etat.date) && blocsFaitsDuJour(etat.date) < blocsRequisLe(etat.date)) {
       majChips();
       etat.phase = "fini"; oublierSeance(); nettoyer();
       const faitsJ = blocsFaitsDuJour(etat.date), prevusJ = blocsRequisLe(etat.date), nS = seanceSuivante(faitsJ);
@@ -901,7 +902,7 @@ for (const morceau of ["avec le laurier", "créé par Napoléon en 1808", "amour
         h("button", { class: "btn grand", type: "button", onclick: () => lancerSoiree() }, icone("lecture"), enRoute ? "Continuer la séance bonus" : "Une séance bonus, si tu veux"));
     }
     return h("section", { class: "carte", "aria-labelledby": "titre-plan" },
-      h("div", { class: "carte-titre" }, h("h2", { id: "titre-plan" }, "Deux séances aujourd’hui : bravo")),
+      h("div", { class: "carte-titre" }, h("h2", { id: "titre-plan" }, "Séance bonus faite : bravo")),
       h("p", { class: "sous" }, `${pluriel(faits, "sprint")} · ${fmtMin(fait)} de travail aujourd’hui.${mission}`),
       h("button", { class: "btn grand", type: "button", onclick: () => lancerSoiree({ bonus: true }) }, icone("lecture"), "Un sprint bonus, si tu veux"));
   }

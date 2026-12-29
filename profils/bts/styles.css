@@ -9,7 +9,7 @@ table.tab.annexe th { font-size: var(--t-s); color: inherit; font-weight: 600; w
 
 /* la séance du soir : un seul bouton, bien visible */
 .seance-simple .btn.grand { min-height: 76px; font-size: 1.3rem; }
-/* pause de la séance : la matière qui commence après la pause (rythme en deux séances) */
+/* pause de la séance : la matière qui commence après la pause (deux matières par séance) */
 .pause-matiere { font-weight: 700; margin: 8px 0; }
 
 /* Interpréter pas à pas (missions de calcul, 23 déc. 2026) : la phrase n'apparaît qu'après son choix ;

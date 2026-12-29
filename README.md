@@ -228,7 +228,7 @@ motivée par ses progrès. D'où, sans rien changer à la durée d'une séance (
   comptés ; le sprint bonus vient après les deux. En semaine, la séance du jour alterne d'un jour à l'autre (`jourCEJM`) :
   SFD puis anglais, puis CEJM puis culture générale (le 28 déc., SFD puis anglais : la séance qu'elle a faite ce soir-là ; la
   règle vaut dès ce jour-là) ; le week-end, SFD puis CEJM. Accueil
-  « Ta séance du jour », « Journée réussie », « Deux séances aujourd'hui » ; à la fin de la séance bonus, pas de questionnaire.
+  « Ta séance du jour », « Journée réussie », « Séance bonus faite » ; à la fin de la séance bonus, pas de questionnaire.
   « Mieux qu'hier » regarde devant : un jour d'avant travaillé est dit en positif, un jour sans rien n'est pas rappelé.
 - **La mission d'une traite** : elle prend 3 sprints d'affilée, après 3 sprints d'échauffement (sa matière passe en second
   dans sa séance, `SEANCES_DU_JOUR`) ; pas finie, elle reprend à la prochaine séance de sa matière (`quandMissionBTS`) — le
@@ -242,6 +242,12 @@ motivée par ses progrès. D'où, sans rien changer à la durée d'une séance (
 - **Ses progrès en fin de séance** (région moteur `finale-decroches`, `lignesProgresBTS`) : ses anciennes erreurs devenues
   justes ce jour-là et ce qu'elle sait à coup sûr par matière, à la place de « N décrochages… Fais mieux demain ».
 - Les jours d'avant gardent leur règle (12 sprints du 21 au 27 déc.). Tests : `test/une_seance_test.py`, `test/debloquer_test.py`.
+- **Plus rien de deux séances** (demande de Will du 29 déc.) : « séance bonus » partout (jamais « 2ᵉ séance ») ; la carte
+  mission des jours d'épreuve et la récré au singulier ; le détail d'un jour (Progrès) dit « journée complète » et
+  « En 2 fois » pour une séance faite en plusieurs fois (plus « 2 séances ») ; la légende du planning commence par la règle
+  du jour ; la fin de séance « La moitié du chemin… » ne vaut plus qu'avant le 28 déc. Rappel de 10 h : « Louise, ta séance du
+  jour t'attend. Coco a faim ! » (`carnet.rappels` et `serveur/carnet-rappels/migration.sql`). Le balayage
+  `test/vocabulaire_bts_test.py` (82 écrans, perchoir et « Arrêter la séance ? » compris) refuse ces textes.
 
 ## Deux séances par jour, du 21 au 27 déc. 2026 (profil BTS)
 

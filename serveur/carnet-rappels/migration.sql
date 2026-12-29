@@ -234,5 +234,5 @@ grant execute on function public.carnet_rappels_calendrier(uuid, date[], date) t
 insert into carnet.rappels (carnet_id, heure, titre, corps, sauter_si) values
   (:'carnet_mathieu', '10:00', 'Ta séance de ce soir', 'Mathieu, ce soir c’est séance. Coco compte sur toi !', 'journee'),
   (:'carnet_mathieu', '22:00', 'Ta journée n’est pas finie', 'Mathieu, ta journée n’est pas encore validée : il est encore temps. Coco compte sur toi !', 'journee'),
-  (:'carnet_louise', '10:00', 'C’est l’heure de ta séance', 'Louise, ta première séance du jour t’attend. Coco a faim !', 'seance'),
+  (:'carnet_louise', '10:00', 'C’est l’heure de ta séance', 'Louise, ta séance du jour t’attend. Coco a faim !', 'seance'),
   (:'carnet_louise', '18:00', 'Ta journée n’est pas finie', 'Louise, il te reste du travail aujourd’hui : ouvre ton carnet, Coco attend son repas.', 'journee');

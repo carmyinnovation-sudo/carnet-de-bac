@@ -174,11 +174,11 @@ function carteReglagesBTS() {
     h("p", { class: "sous" }, "Réglé par Thomas pour toi. Pour changer quelque chose, demande-lui."),
     ...(uneSeanceLe(todayKey()) ? [
       // depuis le 28 déc. 2026 : une séance demandée par jour, la seconde en bonus (région « rythme » de regions.js)
-      info("Tous les jours, week-end et fêtes compris", `1 séance de ${SPRINTS_PAR_SEANCE} sprints de ${RYTHME_COURT.bloc} min (${fmtMin(SPRINTS_PAR_SEANCE * RYTHME_COURT.bloc)} de travail), ${RYTHME_COURT.pause} min de pause entre chaque sprint ; une 2ᵉ en bonus, si tu veux`),
+      info("Tous les jours, week-end et fêtes compris", `1 séance de ${SPRINTS_PAR_SEANCE} sprints de ${RYTHME_COURT.bloc} min (${fmtMin(SPRINTS_PAR_SEANCE * RYTHME_COURT.bloc)} de travail), ${RYTHME_COURT.pause} min de pause entre chaque sprint ; une séance bonus, si tu veux`),
       info("Du lundi au vendredi", `Un jour ${libelleSeance(["sfd", "anglais"])}, le lendemain ${libelleSeance(["cejm", "cge"])} ; l’autre paire en bonus`),
       info("Le week-end", `${majuscule(libelleSeance(SEANCES_BASE("2026-12-26")[0]))}, à la séance comme au bonus`),
       info("Pour que la journée compte", "Ta séance du jour. La séance bonus se lance quand tu veux, elle compte en plus."),
-      info("Les 7 jours avant un DS", "Sa matière prend toute ta séance du jour ; tout redevient normal après le DS.")
+      info("Les 7 jours avant un DS", "Sa matière prend toute ta séance du jour, et tout redevient normal après le DS.")
     ] : [
       info("Tous les jours, week-end et fêtes compris", `2 séances de ${SPRINTS_PAR_SEANCE} sprints de ${RYTHME_COURT.bloc} min (${fmtMin(SPRINTS_PAR_SEANCE * RYTHME_COURT.bloc)} de travail chacune), ${RYTHME_COURT.pause} min de pause entre chaque sprint`),
       info("Du lundi au vendredi", `Séance 1 : ${libelleSeance(SEANCES_BASE("2026-12-21")[0])} · Séance 2 : ${libelleSeance(SEANCES_BASE("2026-12-21")[1])}`),

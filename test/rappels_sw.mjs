@@ -25,8 +25,8 @@ for (const [fichier, dossier, titreDefaut, autre] of cas) {
   assert.ok(ecouteurs.push && ecouteurs.notificationclick, `${fichier} : les rappels ne sont pas écoutés`);
 
   const pousser = async (data) => { const ps = []; ecouteurs.push({ data, waitUntil: (p) => ps.push(p) }); assert.equal(ps.length, 1, "le message doit attendre son affichage"); await Promise.all(ps); return montrees.at(-1); };
-  let n = await pousser({ json: () => ({ titre: "C’est l’heure de ta séance", corps: "Louise, ta première séance du jour t’attend. Coco a faim !", tag: "rappel-1000" }), text: () => "" });
-  assert.deepEqual([n.titre, n.body, n.tag, n.icon, n.lang], ["C’est l’heure de ta séance", "Louise, ta première séance du jour t’attend. Coco a faim !", "rappel-1000", "icon-192.png", "fr"], fichier);
+  let n = await pousser({ json: () => ({ titre: "C’est l’heure de ta séance", corps: "Louise, ta séance du jour t’attend. Coco a faim !", tag: "rappel-1000" }), text: () => "" });
+  assert.deepEqual([n.titre, n.body, n.tag, n.icon, n.lang], ["C’est l’heure de ta séance", "Louise, ta séance du jour t’attend. Coco a faim !", "rappel-1000", "icon-192.png", "fr"], fichier);
   n = await pousser({ json: () => { throw new SyntaxError("pas du JSON"); }, text: () => "texte brut" });
   assert.deepEqual([n.titre, n.body, n.tag], [titreDefaut, "texte brut", "rappel"], `${fichier} : message mal formé`);
   n = await pousser(null);

@@ -58,7 +58,7 @@ function terminerAdaptation() {
   location.hash = "#ce-soir";
   planifierRendu();
   // un profil qui fixe lui-même le rythme (SEANCES_DU_JOUR, carnet de BTS) : la durée choisie ne règle plus les séances
-  toast(typeof SEANCES_DU_JOUR === "function" ? "C’est noté, merci. Tes séances t’attendent dans « Aujourd’hui »." : `C’est réglé : ${minutes} minutes par soir, du lundi au vendredi.`);
+  toast(typeof SEANCES_DU_JOUR === "function" ? "C’est noté, merci. Ta séance t’attend dans « Aujourd’hui »." : `C’est réglé : ${minutes} minutes par soir, du lundi au vendredi.`);
 }
 
 // lundiDe(d) : celui du moteur (src/core.js)

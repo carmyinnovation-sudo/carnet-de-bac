@@ -133,7 +133,7 @@ try:
         assert "Ta concentration" not in t and "Aujourd’hui, une ancienne erreur est devenue juste." in t, t[:600]
         V(pg).locator(".btn.grand", has_text="Fermer").click(); pg.wait_for_timeout(500)
         t = carte(pg)
-        assert t.startswith("Deux séances aujourd’hui : bravo") and "12 sprints" in t and "Un sprint bonus, si tu veux" in t, t
+        assert t.startswith("Séance bonus faite : bravo") and "12 sprints" in t and "Un sprint bonus, si tu veux" in t, t
         sess = [v for (k, d), v in docs.items() if k == "sessions" and v["date"] == "2026-12-30"]
         assert sorted(s["blocs"]["faits"] for s in sess) == [6, 6] and all(not s["blocs"]["bonus"] for s in sess), sess
         c.close()
@@ -203,11 +203,11 @@ try:
         # H) Plus
         c, pg = ouvrir(base(), "2026-12-29T09:00:00+01:00", "#plus")
         t = T(pg.locator("section[aria-labelledby=t-bts]"))
-        for x in ["1 séance de 6 sprints de 8 min (48 min de travail), 3 min de pause entre chaque sprint ; une 2ᵉ en bonus, si tu veux",
+        for x in ["1 séance de 6 sprints de 8 min (48 min de travail), 3 min de pause entre chaque sprint ; une séance bonus, si tu veux",
                   "Un jour SFD puis anglais, le lendemain CEJM puis culture générale ; l’autre paire en bonus", "SFD puis CEJM, à la séance comme au bonus",
                   "Ta séance du jour. La séance bonus se lance quand tu veux, elle compte en plus.", "Sa matière prend toute ta séance du jour"]:
             assert x in t, (x, t)
-        assert "1 par jour, de 6 sprints de 8 min · 1 h 03 avec les pauses ; une 2ᵉ en bonus, si tu veux" in T(pg.locator("section[aria-labelledby=t-profil]"))
+        assert "1 par jour, de 6 sprints de 8 min · 1 h 03 avec les pauses ; une séance bonus, si tu veux" in T(pg.locator("section[aria-labelledby=t-profil]"))
         c.close()
         nav.close()
 finally:
